@@ -396,7 +396,7 @@ function setStayRange(range) {
   }
   const floorHasRoom = tab => roomNumbers[tab.dataset.floor]?.some(number => demoFree(range, number));
   const nextFloor = floorHasRoom(floorTabs[activeFloor]) ? floorTabs[activeFloor] :
-    floorTabs.find(floorHasRoom) ?? floorTabs[0];
+    floorTabs.find(floorHasRoom) ?? floorTabs.find(tab => roomNumbers[tab.dataset.floor]);
   selectFloor(nextFloor, true);
 }
 
