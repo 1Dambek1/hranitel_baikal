@@ -4,7 +4,7 @@
   const answer = document.querySelector('#faq-answer');
   const canned = {
     dates: { title: 'Даты и цены',
-      reply: 'Выберите даты и гостей, чтобы рассчитать стоимость. Наличие номера подтвердит администратор',
+      reply: 'Выберите даты, чтобы попробовать бронирование. Для уточнения наличия напишите администратору',
       action: 'Выбрать даты' },
     rooms: { title: 'Номера',
       reply: 'Есть Семейный, Семейный комфорт, Комфорт+, Люкс и Президентский',
@@ -37,23 +37,12 @@
       if (url && (!profileUrl.test(receptionLink.href) || profileUrl.test(url))) {
         for (const link of document.querySelectorAll('[data-reception]')) link.href = url;
       }
-      for (const [id, value] of [['stay-online', contact.hotelBookingUrl], ['gastro-booking', contact.gastroBookingUrl]]) {
-        if (!value) continue;
-        try {
-          const page = new URL(value);
-          if (page.protocol !== 'https:' || page.username || page.password) continue;
-          const link = document.getElementById(id);
-          link.href = page.href;
-          if (id === 'stay-online') {
-            if (booking.open) updateOnlineBookingLink();
-          } else {
-            link.href = page.href;
-            link.hidden = false;
-          }
-        } catch {
-          // Keep the existing reception or phone action for this section.
-        }
-      }
+      if (!contact.gastroBookingUrl) return;
+      const page = new URL(contact.gastroBookingUrl);
+      if (page.protocol !== 'https:' || page.username || page.password) return;
+      const link = document.getElementById('gastro-booking');
+      link.href = page.href;
+      link.hidden = false;
     } catch {
       // The contact embedded in the page remains available.
     }
@@ -125,7 +114,7 @@
       else if (/^room-\d{1,2}$/.test(target)) {
         const roomNumber = Number(target.slice(5));
         const floor = Object.keys(roomNumbers).find(key => roomNumbers[key].includes(roomNumber));
-        if (floor) selectFloor(floorTabs.find(tab => tab.dataset.floor === floor));
+        if (floor) selectFloor(floorTabs.find(tab => tab.dataset.floor === floor), true);
         go('floor-title', true);
       } else if (target === 'arrival') go('map', true);
       else if (Object.hasOwn(canned, target) && canned[target].destination) go(canned[target].destination, true);

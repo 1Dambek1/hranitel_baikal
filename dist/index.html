@@ -6,18 +6,17 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" media="(max-width: 680px)" content="#ffffff">
   <meta name="theme-color" content="#172c29">
-  <meta name="baikal-availability-url" content="">
   <meta name="description" content="Хранитель Байкала — отель на берегу озера в Листвянке">
   <meta name="robots" content="noindex">
   <title>Хранитель Байкала · Отель в Листвянке</title>
   <link rel="preload" as="image" href="photos/winter-cover.webp" imagesrcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" imagesizes="(max-width: 680px) 100vw, 60vw">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
-  <script src="app.js?v=23" defer></script>
-  <script src="room-directory.js?v=23" defer></script>
-  <script src="concierge.js?v=23" defer></script>
+  <script src="app.js?v=24" defer></script>
+  <script src="room-directory.js?v=24" defer></script>
+  <script src="concierge.js?v=24" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -33,6 +32,7 @@
     <symbol id="i-route" viewBox="0 0 24 24"><path d="m4 11 16-7-7 16-2-7Z"/></symbol>
     <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4m-4 12h4v-4M8 20H4v-4"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m3 9 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
   </svg>
 
   <header class="site-header" id="home">
@@ -87,44 +87,54 @@
         <button type="button" data-gallery="rooms" aria-pressed="false">Номера</button>
       </div>
       <div class="gallery-grid" id="gallery-grid" aria-label="Фотографии отеля"></div>
-      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><a class="button primary" href="#rooms">Выбрать даты <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><button class="button primary" type="button" data-stay-calendar aria-haspopup="dialog">Выбрать даты <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
     </section>
 
     <section class="floor-panel" id="rooms" aria-labelledby="floor-title">
       <div class="section floor-inner">
-        <div id="floor-tabs">
-          <div class="floor-row">
-            <div class="floor-heading"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><h2 id="floor-title">Номера по этажам</h2></div>
-
+        <div class="stay-cover">
+          <div class="stay-intro">
+            <p class="stay-mode">Демо-бронирование</p>
+            <h2 id="floor-title">Номера<br>по этажам</h2>
+            <p>Выберите даты и посмотрите, как работает бронь</p>
           </div>
-          <form id="stay-form" class="stay-form">
-            <div class="dates"><label>Заезд<input type="date" name="arrival" required></label><label>Выезд<input type="date" name="departure" required></label></div>
-            <button class="button primary" type="submit">Найти свободные номера <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-          </form>
-          <div id="stay-feedback" class="stay-feedback" hidden>
-            <p id="stay-status" role="status"></p>
-            <button class="text-link" type="button" id="stay-reset">Сбросить даты</button>
-            <a class="text-link" id="stay-online" href="https://hranitel-baikala.vercel.app/#booking" target="_blank" rel="noopener noreferrer" hidden>Открыть онлайн-бронирование</a>
+          <button type="button" class="stay-picker" data-stay-calendar aria-haspopup="dialog">
+            <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg></span>
+            <span class="stay-picker-text"><strong id="stay-picker-title">Выбрать даты</strong><small id="stay-picker-note">Заезд и выезд</small></span>
+            <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+          </button>
+        </div>
+        <div class="floor-toolbar" id="floor-picker">
+          <div>
+            <h3 id="floor-picker-title">Выберите этаж</h3>
+            <button type="button" class="stay-reset floor-dates" id="floor-dates" data-stay-calendar aria-haspopup="dialog" hidden></button>
           </div>
-          <div class="floor-tabs" aria-label="Выбор этажа">
-            <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-selection">
-              <img src="photos/album-gastro-1.webp" alt="" loading="lazy" decoding="async"><span>1</span>
-            </button>
-            <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-selection">
-              <img src="photos/album-lobby-2.webp" alt="" loading="lazy" decoding="async"><span>2</span>
-            </button>
-            <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-selection">
-              <img src="photos/floor-3-winter.webp" alt="" loading="lazy" decoding="async"><span>3</span>
+          <button type="button" class="stay-reset" id="stay-reset" hidden>Сбросить даты</button>
+        </div>
+        <div id="floor-tabs" class="floor-tabs" role="group" aria-labelledby="floor-picker-title">
+            <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-selection">
+              <img src="photos/album-pres-2.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>5 этаж</strong><small>5 номеров</small></span>
             </button>
             <button type="button" data-floor="4" aria-pressed="false" aria-label="4 этаж" aria-controls="floor-selection">
-              <img src="photos/album-unit9-2.webp" alt="" loading="lazy" decoding="async"><span>4</span>
+              <img src="photos/album-unit9-2.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>4 этаж</strong><small>5 номеров</small></span>
             </button>
-            <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-selection">
-              <img src="photos/album-pres-2.webp" alt="" loading="lazy" decoding="async"><span>5</span>
+            <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-selection">
+              <img src="photos/floor-3-winter.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>3 этаж</strong><small>5 номеров</small></span>
             </button>
-          </div>
+            <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-selection">
+              <img src="photos/album-lobby-2.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>2 этаж</strong><small>2 номера</small></span>
+            </button>
+            <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-selection">
+              <img src="photos/album-gastro-1.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>1 этаж</strong><small>Гастродом</small></span>
+            </button>
         </div>
-        <div id="floor-selection" class="floor-selection" aria-live="polite" hidden></div>
+        <div id="floor-results" class="floor-results">
+          <div class="floor-toolbar floor-summary">
+            <div><h3 id="floor-current"></h3><p id="stay-status" role="status"></p></div>
+            <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Только свободные</button>
+          </div>
+          <div id="floor-selection"></div>
+        </div>
       </div>
     </section>
 
@@ -180,41 +190,44 @@
     <a href="#rooms"><svg class="icon"><use href="#i-bed"/></svg>Номера</a>
     <a href="#map"><svg class="icon"><use href="#i-map"/></svg>Карта</a>
     <button type="button" data-help><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>Вопросы</button>
-    <button class="tab-book" type="button" data-book><svg class="icon"><use href="#i-cal"/></svg>Бронь</button>
+    <button class="tab-book" type="button" data-stay-calendar aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Бронь</button>
   </nav>
 
-  <dialog class="sheet booking-dialog" id="booking" aria-labelledby="booking-title">
-    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
-    <h2 id="booking-title">Ваши даты</h2>
-    <p id="booking-unit" class="booking-unit" hidden></p>
-    <form id="booking-form">
-      <div class="dates"><label>Заезд<input type="date" name="arrival" required></label><label>Выезд<input type="date" name="departure" required></label></div>
-      <button class="text-link booking-calendar" id="booking-calendar" type="button" hidden>Календарь номера</button>
-      <label>Категория<select name="room" required></select></label>
-      <label>Гости<select name="guests" required></select></label>
-      <div id="extra-guest-fields"></div>
-      <button class="button primary" id="booking-submit" type="submit">Рассчитать стоимость <svg class="icon"><use href="#i-arrow"/></svg></button>
-      <button class="button outline" id="booking-all" type="submit" formnovalidate hidden>Проверить все категории</button>
-    </form>
-    <div id="estimate" class="estimate" role="status" hidden></div>
-    <a class="button primary booking-contact" id="hotel-booking" target="_blank" rel="noopener noreferrer" hidden>Забронировать онлайн</a>
-    <a class="button outline booking-contact" data-reception href="tel:+79953235878" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>Связаться по брони</a>
+  <dialog class="sheet booking-sheet" id="booking" aria-labelledby="booking-title">
+    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <p class="stay-mode">Демо-бронирование</p>
+    <h2 id="booking-title">Проверьте бронь</h2>
+    <div class="booking-review">
+      <img id="booking-photo" alt="" width="620" height="340" hidden>
+      <div>
+        <strong id="booking-unit"></strong>
+        <p id="booking-dates"></p>
+        <p id="booking-price" hidden></p>
+      </div>
+    </div>
+    <p id="booking-status" class="booking-note" role="status">Это пример брони</p>
+    <button class="button stay-cta" id="booking-confirm" type="button">Подтвердить демобронь</button>
+    <button class="button stay-cta" id="booking-done" type="button" data-close hidden>Готово</button>
   </dialog>
 
-  <dialog class="sheet" id="room-unit" aria-labelledby="unit-title">
-    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть номер"><svg class="icon"><use href="#i-close"/></svg></button>
-    <h2 id="unit-title"></h2>
+  <dialog class="sheet booking-sheet" id="room-unit" aria-labelledby="unit-title">
+    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть номер"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     <p class="unit-context" id="unit-context"></p>
+    <h2 id="unit-title"></h2>
     <p class="unit-stay" id="unit-stay" hidden></p>
     <div class="unit-photos" id="unit-photos"></div>
     <div id="unit-details" class="unit-details" hidden></div>
     <div class="room-photo-actions" id="unit-actions"></div>
   </dialog>
 
-  <dialog class="sheet room-calendar" id="room-calendar" aria-labelledby="calendar-title">
-    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть календарь"><svg class="icon"><use href="#i-close"/></svg></button>
-    <h2 id="calendar-title">Выбор даты</h2>
-    <p class="unit-context" id="calendar-context"></p>
+  <dialog class="sheet booking-sheet room-calendar" id="room-calendar" aria-labelledby="calendar-title">
+    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть календарь"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <p class="stay-mode" id="calendar-context">Демо-бронирование</p>
+    <h2 id="calendar-title">Даты поездки</h2>
+    <div class="calendar-range" aria-label="Выбранные даты">
+      <div id="calendar-arrival"><span>Заезд</span><strong>Выберите день</strong></div>
+      <div id="calendar-departure"><span>Выезд</span><strong>Выберите день</strong></div>
+    </div>
     <div class="calendar-month">
       <button class="icon-button" type="button" data-month-step="-1" aria-label="Предыдущий месяц"><svg class="icon"><use href="#i-back"/></svg></button>
       <strong id="calendar-month-label" aria-live="polite"></strong>
@@ -222,32 +235,15 @@
     </div>
     <div class="calendar-grid" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
     <div class="calendar-grid" id="calendar-days" aria-label="Дни месяца"></div>
-    <div class="calendar-legend">
-      <span data-night="free">Свободно</span><span data-night="busy">Недоступно</span><span data-night="unknown">Не проверено</span>
+    <div class="calendar-legend" id="calendar-legend">
+      <span data-night="free">Свободно</span><span data-night="busy">Занято</span>
     </div>
     <p id="calendar-status" class="unit-context" role="status"></p>
-    <button class="button primary calendar-apply" id="calendar-apply" type="button" disabled>Выбрать даты</button>
-  </dialog>
-
-  <dialog class="sheet" id="room-qr" aria-labelledby="room-qr-title">
-    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть оплату"><svg class="icon"><use href="#i-close"/></svg></button>
-    <h2 id="room-qr-title">Оплата по QR</h2>
-    <p class="unit-context">Администратор пришлёт платёжный QR для вашей брони</p>
-    <a class="button primary booking-contact" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Получить QR у администратора</a>
-  </dialog>
-
-  <dialog class="sheet" id="room-hold" aria-labelledby="room-hold-title">
-    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть"><svg class="icon"><use href="#i-close"/></svg></button>
-    <h2 id="room-hold-title">Фиксация брони</h2>
-    <p class="unit-context">Администратор проверит даты и скажет, до какого времени сможет удержать номер без оплаты</p>
-    <a class="button primary booking-contact" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Попросить удержать номер</a>
+    <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled>Показать номера</button>
   </dialog>
 
   <template id="room-actions-template">
-    <button class="button primary" type="button" data-unit-action="book">Бронь</button>
-    <button class="button outline" type="button" data-unit-action="hold">Фиксация брони</button>
-    <button class="button outline" type="button" data-unit-action="calendar">Выбор даты</button>
-    <button class="button outline" type="button" data-unit-action="qr">Оплата по QR</button>
+    <button class="button stay-cta" type="button">Выбрать даты</button>
   </template>
 
   <dialog class="sheet reception-help" id="help" aria-labelledby="help-title">

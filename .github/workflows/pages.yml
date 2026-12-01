@@ -21,8 +21,6 @@ jobs:
         env:
           BAIKAL_ADMIN_PHONE: ${{ vars.BAIKAL_ADMIN_PHONE }}
           BAIKAL_ADMIN_CHAT_URL: ${{ vars.BAIKAL_ADMIN_CHAT_URL }}
-          BAIKAL_API_ORIGIN: ${{ vars.BAIKAL_API_ORIGIN }}
-          BAIKAL_HOTEL_BOOKING_URL: ${{ vars.BAIKAL_HOTEL_BOOKING_URL }}
           BAIKAL_GASTRO_BOOKING_URL: ${{ vars.BAIKAL_GASTRO_BOOKING_URL }}
         run: |
           node <<'NODE'
@@ -31,22 +29,12 @@ jobs:
           const { BAIKAL_ADMIN_PHONE: p, BAIKAL_ADMIN_CHAT_URL: c } = process.env;
           const phone = /^\+7\d{10}$/.test(p ?? '') ? p : fallback.phone;
           const chatUrl = /^https:\/\/max\.ru\/u\/[A-Za-z0-9_-]+\/?$/.test(c ?? '') ? c : null;
-          const hotelBookingUrl = process.env.BAIKAL_HOTEL_BOOKING_URL || undefined;
           const gastroBookingUrl = process.env.BAIKAL_GASTRO_BOOKING_URL || undefined;
-          fs.writeFileSync('dist/hotel-contact.json', JSON.stringify({ chatUrl, phone, hotelBookingUrl, gastroBookingUrl }) + '\n');
+          fs.writeFileSync('dist/hotel-contact.json', JSON.stringify({ chatUrl, phone, gastroBookingUrl }) + '\n');
           const page = fs.readFileSync('dist/index.html', 'utf8');
           const href = chatUrl ?? 'tel:' + phone;
-          let availabilityUrl = '';
-          if (process.env.BAIKAL_API_ORIGIN) {
-            const api = new URL(process.env.BAIKAL_API_ORIGIN);
-            if (api.protocol !== 'https:' || api.username || api.password || api.pathname !== '/' || api.search || api.hash) {
-              throw new Error('BAIKAL_API_ORIGIN must be an HTTPS origin');
-            }
-            availabilityUrl = api.origin + '/api/availability';
-          }
           fs.writeFileSync('dist/index.html', page
-            .replaceAll('data-reception href="tel:+79953235878"', 'data-reception href="' + href + '"')
-            .replace('name="baikal-availability-url" content=""', 'name="baikal-availability-url" content="' + availabilityUrl + '"'));
+            .replaceAll('data-reception href="tel:+79953235878"', 'data-reception href="' + href + '"'));
           NODE
       - uses: actions/upload-pages-artifact@v5
         with:

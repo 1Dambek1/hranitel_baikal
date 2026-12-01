@@ -48,13 +48,7 @@ export default {
       'Cache-Control': path.startsWith('/photos/') ? 'public, max-age=86400' : 'no-cache',
       'X-Content-Type-Options': 'nosniff',
     };
-    let body = request.method === 'HEAD' ? null : Uint8Array.from(atob(embeddedFiles[path]), char => char.charCodeAt(0));
-    if (path === '/index.html' && body && ecviAvailabilitySettings(env)) {
-      body = new TextDecoder().decode(body).replace(
-        'name="baikal-availability-url" content=""',
-        'name="baikal-availability-url" content="./api/availability"',
-      );
-    }
+    const body = request.method === 'HEAD' ? null : Uint8Array.from(atob(embeddedFiles[path]), char => char.charCodeAt(0));
     return new Response(body, { headers });
   },
 };
