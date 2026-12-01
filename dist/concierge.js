@@ -37,14 +37,19 @@
       if (url && (!profileUrl.test(receptionLink.href) || profileUrl.test(url))) {
         for (const link of document.querySelectorAll('[data-reception]')) link.href = url;
       }
-      for (const [id, value] of [['hotel-booking', contact.hotelBookingUrl], ['gastro-booking', contact.gastroBookingUrl]]) {
+      for (const [id, value] of [['stay-online', contact.hotelBookingUrl], ['gastro-booking', contact.gastroBookingUrl]]) {
         if (!value) continue;
         try {
           const page = new URL(value);
           if (page.protocol !== 'https:' || page.username || page.password) continue;
           const link = document.getElementById(id);
           link.href = page.href;
-          link.hidden = false;
+          if (id === 'stay-online') {
+            if (booking.open) updateOnlineBookingLink();
+          } else {
+            link.href = page.href;
+            link.hidden = false;
+          }
         } catch {
           // Keep the existing reception or phone action for this section.
         }
@@ -98,7 +103,7 @@
     action.addEventListener('click', () => {
       chat.close();
       if (topic.destination) go(topic.destination);
-      else openBooking();
+      else goToStay();
     });
     answer.replaceChildren(message, action);
   });
@@ -114,7 +119,7 @@
     if (typeof target !== 'string' || openedInitial) return;
     openedInitial = true;
     requestAnimationFrame(() => {
-      if (target === 'dates') openBooking();
+      if (target === 'dates') go('rooms', true);
       else if (target === 'floor') go('floor-title', true);
       else if (target === 'walk') go('gallery', true);
       else if (/^room-\d{1,2}$/.test(target)) {

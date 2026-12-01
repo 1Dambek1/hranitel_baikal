@@ -121,12 +121,15 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .floor-tabs button[aria-pressed="true"] span { background: var(--gold); color: var(--ink); }
 .floor-tabs button[aria-pressed="true"] img { transform: scale(1.065); }
 .floor-tabs button:focus-visible { outline-color: #76522e; outline-offset: 2px; }
+.floor-tabs button[data-free]:not([data-free=""])::before { content: attr(data-free); position: absolute; z-index: 1; top: 5px; right: 5px; min-width: 20px; padding: 2px 4px; border-radius: 6px; background: #e4f2e7; color: #20432f; font-size: 11px; font-weight: 650; }
+.floor-tabs button[data-free="0"]::before { background: #f0eeea; color: #4a4b41; }
 .floor-selection { margin-top: 11px; overflow: clip; }
 .floor-content { display: grid; gap: 7px; }
 .floor-options, .floor-feature { background: var(--white); border: 1px solid var(--border); border-radius: 16px; }
 .floor-options { padding: 10px 11px; }
 .floor-options p { margin-bottom: 7px; color: var(--muted); font-size: 13px; }
 .floor-options > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.floor-options .floor-feature { width: auto; min-width: min(230px, 100%); }
 .floor-chip { display: inline-flex; align-items: center; min-height: 42px; padding: 0 10px; border-radius: 10px; background: var(--sage); font-size: 13px; font-weight: 650; transition: background .22s var(--ease), transform .22s var(--ease); }
 .floor-chip:has(small) { flex-direction: column; justify-content: center; align-items: start; padding-block: 5px; }
 .floor-chip small { color: var(--muted); font-size: 11px; font-weight: 500; }
@@ -195,6 +198,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .event-content summary { cursor: pointer; }
 .gastro-actions { display: grid; justify-items: start; gap: 4px; }
 .gastro-actions .text-link { min-height: 44px; }
+.gastro-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gastro-gallery button { overflow: hidden; border-radius: 10px; }
+.gastro-gallery img { aspect-ratio: 1.65; }
 #equipment { font-size: 13px; }
 #equipment div { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0; }
 #equipment dd { margin: 0; flex: none; }
@@ -242,6 +248,10 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .available-categories small { color: var(--muted); }
 .booking-contact { display: flex; justify-content: flex-start; margin-top: 9px; }
 .booking-unit, .unit-context { color: var(--muted); font-size: 14px; }
+.unit-stay { margin-block: 8px; color: #315947; font-size: 14px; font-weight: 650; }
+.unit-details { margin-bottom: 12px; }
+.unit-details summary { cursor: pointer; min-height: 42px; align-content: center; color: #355644; font-weight: 650; }
+.unit-details details p { margin: 4px 0 8px; color: var(--muted); font-size: 14px; }
 .booking-unit, .booking-calendar { margin-bottom: 7px; }
 .unit-photos { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; margin-block: 12px; }
 .unit-photos > p { grid-column: 1 / -1; }
@@ -250,6 +260,15 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .unit-photos button:active img { transform: scale(1.05); }
 .room-photo-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
 .room-photo-actions .button { min-width: 0; padding-inline: 6px; min-height: 44px; }
+.stay-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-block: 13px 15px; }
+.stay-form .dates { flex: 1 1 240px; }
+.stay-form label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 650; }
+.stay-form input { width: 100%; min-width: 0; min-height: 48px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); }
+.stay-form > button { flex: 1 0 auto; }
+.stay-feedback { margin-block: 4px 12px; font-size: 14px; }
+.stay-feedback .text-link { display: inline-flex; min-height: 44px; margin-right: 12px; }
+.gallery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
+.gallery-actions .gallery-more { min-width: auto; margin: 0; }
 .photo-dialog:has(#viewer-room-actions:not([hidden])) img { height: min(52svh, 640px); }
 .photo-dialog .room-photo-actions { margin: 3px 5px 5px; }
 .calendar-month { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-block: 10px; text-transform: capitalize; }

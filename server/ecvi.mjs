@@ -23,13 +23,14 @@ function ecviSettings(env, external = false) {
         !base.pathname.replace(/\/+$/, '').endsWith(apiPath)) return null;
     base.pathname = base.pathname.replace(/\/+$/, '') + '/';
     const token = (external ? env.ECVI_EXT_PMS_HOTEL_TOKEN : env.ECVI_HOTEL_TOKEN)?.trim();
-    if (token) return { base, hotelId, external, authorization: { 'Hotel-Token': token } };
     const username = env[prefix + '_USERNAME'];
     const password = env[prefix + '_PASSWORD'];
-    if (!username || username.includes(':') || !password) return null;
-    const credentials = new TextEncoder().encode(username + ':' + password);
-    const basic = btoa(Array.from(credentials, byte => String.fromCharCode(byte)).join(''));
-    return { base, hotelId, external, authorization: { Authorization: 'Basic ' + basic } };
+    const authorization = token ? { 'Hotel-Token': token } : {};
+    if (username && !username.includes(':') && password) {
+      const credentials = new TextEncoder().encode(username + ':' + password);
+      authorization.Authorization = 'Basic ' + btoa(Array.from(credentials, byte => String.fromCharCode(byte)).join(''));
+    }
+    return Object.keys(authorization).length ? { base, hotelId, external, authorization } : null;
   } catch {
     return null;
   }
@@ -61,6 +62,54 @@ async function readEcvi(path, filter, settings, signal) {
 
 function ecviStayFilter(segment, arrival, departure) {
   return { SegmentID: segment, CheckIn: arrival + ' 14:00:00', CheckOut: departure + ' 12:00:00' };
+}
+
+async function ecviRoomSegment(env, settings, signal) {
+  if (env.ECVI_SEGMENT_ID?.trim()) return env.ECVI_SEGMENT_ID.trim();
+  if (settings.external) return null;
+  const segments = await readEcvi('segments', {}, settings, signal);
+  return segments?.length === 1 && segments[0]?.SegmentID ? String(segments[0].SegmentID) : null;
+}
+
+function ecviNumberedResources(env) {
+  const raw = JSON.parse(env.ECVI_ROOM_RESOURCE_IDS || '{}');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid room resources');
+  return new Map(Object.entries(raw).flatMap(([number, id]) =>
+    /^(?:[1-9]|1[0-7])$/.test(number) && typeof id === 'string' && id.trim() ? [[number, id.trim()]] : []));
+}
+
+function ecviAvailableResourceIds(rows) {
+  if (!rows || rows.some(item => {
+    const id = item?.ResourceID;
+    return !(typeof id === 'string' && id.trim()) && !Number.isSafeInteger(id);
+  })) return null;
+  return new Set(rows.map(item => String(item.ResourceID).trim()));
+}
+
+async function checkEcviStayRooms(requestUrl, env, origin) {
+  const respond = ecviJsonResponder(env, origin);
+  const arrival = requestUrl.searchParams.get('arrival');
+  const departure = requestUrl.searchParams.get('departure');
+  const start = parseCalendar(arrival);
+  const nights = (parseCalendar(departure) - start) / overnight;
+  if (!Number.isInteger(nights) || nights < 1 || nights > 365 || start < parseCalendar(dateInListvyanka.format(new Date()))) {
+    return respond('invalid_dates', {}, 400);
+  }
+  const settings = ecviSettings(env);
+  if (!settings) return respond('not_configured');
+  try {
+    const mapped = ecviNumberedResources(env);
+    if (!mapped.size || new Set(mapped.values()).size !== mapped.size) return respond('room_unmapped');
+    const signal = AbortSignal.timeout(6500);
+    const segment = await ecviRoomSegment(env, settings, signal);
+    if (!segment) return respond('segment_unmapped');
+    const available = ecviAvailableResourceIds(await readEcvi('avaliable_resources', ecviStayFilter(segment, arrival, departure), settings, signal));
+    if (!available) return respond('source_unavailable');
+    const nightsByRoom = Object.fromEntries([...mapped].map(([number, id]) => [number, available.has(id) ? 'free' : 'busy']));
+    return respond('live', { rooms: nightsByRoom });
+  } catch {
+    return respond('source_unavailable');
+  }
 }
 
 function configuredRoomType(room, env) {

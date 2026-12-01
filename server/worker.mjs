@@ -33,6 +33,9 @@ export default {
     if (pathname === '/api/calendar' && request.method === 'GET') {
       return checkEcviCalendar(requestUrl, env, request.headers.get('Origin'));
     }
+    if (pathname === '/api/stay-rooms' && request.method === 'GET') {
+      return checkEcviStayRooms(requestUrl, env, request.headers.get('Origin'));
+    }
     if (pathname === '/hotel-contact.json') {
       const phone = /^\+7\d{10}$/.test(env.MAX_ADMIN_PHONE ?? '') ? env.MAX_ADMIN_PHONE : '+79953235878';
       return Response.json({ chatUrl: adminContact(env), phone, hotelBookingUrl: env.BAIKAL_HOTEL_BOOKING_URL,

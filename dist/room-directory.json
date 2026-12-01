@@ -1,1 +1,4 @@
-{}
+{
+  "9": { "roomId": "comfort", "photos": ["album-unit9-1.webp", "album-unit9-2.webp", "album-unit9-3.webp"] },
+  "17": { "roomId": "comfort", "photos": ["album-unit17-1.webp", "album-unit17-2.webp", "album-unit17-3.webp"] }
+}

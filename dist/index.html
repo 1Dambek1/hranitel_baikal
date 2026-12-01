@@ -13,11 +13,11 @@
   <link rel="preload" as="image" href="photos/winter-cover.webp" imagesrcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" imagesizes="(max-width: 680px) 100vw, 60vw">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
-  <script src="app.js?v=20" defer></script>
-  <script src="room-directory.js?v=18" defer></script>
-  <script src="concierge.js?v=17" defer></script>
+  <script src="app.js?v=23" defer></script>
+  <script src="room-directory.js?v=23" defer></script>
+  <script src="concierge.js?v=23" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -56,7 +56,7 @@
           <a class="hero-location" href="#map"><svg class="icon"><use href="#i-map"/></svg>Листвянка, Байкал</a>
           <h1 id="hero-title">Хранитель<br>Байкала</h1>
           <p>Отель между лесом и озером</p>
-          <button class="button gold" type="button" data-book>Выбрать даты <svg class="icon"><use href="#i-arrow"/></svg></button>
+          <a class="button gold" href="#gallery">Посмотреть отель <svg class="icon"><use href="#i-arrow"/></svg></a>
         </div>
         <div class="hero-controls">
           <div class="scene-tabs" id="scene-tabs" aria-label="Фото на обложке">
@@ -68,47 +68,12 @@
       </div>
     </section>
 
-    <section class="floor-panel" aria-labelledby="floor-title">
-      <div class="section floor-inner">
-        <div id="floor-tabs">
-          <div class="floor-row">
-            <div class="floor-heading"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><h2 id="floor-title">Этажи Байкала</h2></div>
-            <button class="floor-all" type="button" data-floor="all" aria-pressed="true" aria-controls="floor-selection">Все этажи</button>
-          </div>
-          <div class="floor-tabs">
-            <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-selection">
-              <img src="photos/dining.webp" alt="" loading="lazy" decoding="async"><span>1</span>
-            </button>
-            <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-selection">
-              <img src="photos/lobby-staircase.webp" alt="" loading="lazy" decoding="async"><span>2</span>
-            </button>
-            <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-selection">
-              <img src="photos/sunlit-bedroom.webp" alt="" loading="lazy" decoding="async"><span>3</span>
-            </button>
-            <button type="button" data-floor="4" aria-pressed="false" aria-label="4 этаж" aria-controls="floor-selection">
-              <img src="photos/lake-window.webp" alt="" loading="lazy" decoding="async"><span>4</span>
-            </button>
-            <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-selection">
-              <img src="photos/presidential-view.webp" alt="" loading="lazy" decoding="async"><span>5</span>
-            </button>
-          </div>
-        </div>
-        <div id="floor-selection" class="floor-selection" aria-live="polite" hidden></div>
-      </div>
-    </section>
-
-    <section class="section rooms" id="rooms">
-      <div class="section-heading reveal"><h2>Номера</h2><p>Пять категорий · от 6 100 ₽ за ночь</p></div>
-      <div class="room-selector" aria-label="Категории номеров" id="room-options"></div>
-      <article class="room-detail" id="room-detail" aria-live="polite"></article>
-    </section>
-
     <section class="hotel-story" id="hotel">
       <div class="section story-inner">
-        <figure class="reception-photo reveal"><img src="photos/lobby.webp" width="1160" height="778" alt="Ресепшен со стеклянной лестницей" loading="lazy" decoding="async"></figure>
+        <figure class="reception-photo reveal"><img src="photos/album-lobby-1.webp" width="1080" height="724" alt="Ресепшен со стеклянной лестницей" loading="lazy" decoding="async"></figure>
         <div class="hotel-description reveal">
           <h2>У самого Байкала</h2>
-          <p>Утром можно выйти с чаем на балкон, вечером — спуститься к ужину в гастродом. Из номеров открывается вид на озеро или лес</p>
+          <p>Отель стоит на берегу Байкала в Листвянке. В части номеров есть свои балконы, а из окон видны озеро или лес. На первом этаже открыт Гастродом, а для деловых встреч есть зал с панорамной верандой</p>
           <a class="text-link" href="#map">Как к нам добраться <svg class="icon"><use href="#i-arrow"/></svg></a>
         </div>
       </div>
@@ -122,17 +87,61 @@
         <button type="button" data-gallery="rooms" aria-pressed="false">Номера</button>
       </div>
       <div class="gallery-grid" id="gallery-grid" aria-label="Фотографии отеля"></div>
-      <button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button>
+      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><a class="button primary" href="#rooms">Выбрать даты <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+    </section>
+
+    <section class="floor-panel" id="rooms" aria-labelledby="floor-title">
+      <div class="section floor-inner">
+        <div id="floor-tabs">
+          <div class="floor-row">
+            <div class="floor-heading"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg><h2 id="floor-title">Номера по этажам</h2></div>
+
+          </div>
+          <form id="stay-form" class="stay-form">
+            <div class="dates"><label>Заезд<input type="date" name="arrival" required></label><label>Выезд<input type="date" name="departure" required></label></div>
+            <button class="button primary" type="submit">Найти свободные номера <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </form>
+          <div id="stay-feedback" class="stay-feedback" hidden>
+            <p id="stay-status" role="status"></p>
+            <button class="text-link" type="button" id="stay-reset">Сбросить даты</button>
+            <a class="text-link" id="stay-online" href="https://hranitel-baikala.vercel.app/#booking" target="_blank" rel="noopener noreferrer" hidden>Открыть онлайн-бронирование</a>
+          </div>
+          <div class="floor-tabs" aria-label="Выбор этажа">
+            <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-selection">
+              <img src="photos/album-gastro-1.webp" alt="" loading="lazy" decoding="async"><span>1</span>
+            </button>
+            <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-selection">
+              <img src="photos/album-lobby-2.webp" alt="" loading="lazy" decoding="async"><span>2</span>
+            </button>
+            <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-selection">
+              <img src="photos/floor-3-winter.webp" alt="" loading="lazy" decoding="async"><span>3</span>
+            </button>
+            <button type="button" data-floor="4" aria-pressed="false" aria-label="4 этаж" aria-controls="floor-selection">
+              <img src="photos/album-unit9-2.webp" alt="" loading="lazy" decoding="async"><span>4</span>
+            </button>
+            <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-selection">
+              <img src="photos/album-pres-2.webp" alt="" loading="lazy" decoding="async"><span>5</span>
+            </button>
+          </div>
+        </div>
+        <div id="floor-selection" class="floor-selection" aria-live="polite" hidden></div>
+      </div>
     </section>
 
     <section class="section events" id="events" aria-label="Гастродом и конференц-зал">
       <details class="event-card" id="gastro">
         <summary>
-          <img src="photos/dining.webp" alt="" loading="lazy" decoding="async">
+          <img src="photos/album-gastro-1.webp" alt="" loading="lazy" decoding="async">
           <div><h2>Гастродом</h2><p>10:00–22:00 · до 50 гостей</p></div><svg class="icon"><use href="#i-next"/></svg>
         </summary>
         <div class="event-content">
-          <p>Столики, банкеты и свадьбы. Завтрак — 500 ₽ за гостя</p>
+          <p>Гастродом на первом этаже отеля. В зале с большими окнами можно позавтракать, пообедать или собраться за ужином</p>
+          <div class="gastro-gallery">
+            <button type="button" data-gastro-photo="0" aria-label="Открыть фото зала"><img src="photos/album-gastro-2.webp" alt="" loading="lazy" decoding="async"></button>
+            <button type="button" data-gastro-photo="1" aria-label="Открыть фото столиков"><img src="photos/album-gastro-3.webp" alt="" loading="lazy" decoding="async"></button>
+          </div>
+          <p>Завтрак — 500 ₽ за гостя. В меню есть закуски, салаты, супы, паста, горячие блюда и десерты</p>
+          <p>Проводим свадьбы, банкеты и другие мероприятия до 50 гостей. Банкетное меню и условия подскажет администратор Гастродома</p>
           <div class="gastro-actions">
             <a class="button primary" href="https://hranitelbaikala.myresto.online/ru/category/zakuski" target="_blank" rel="noopener noreferrer">Открыть меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             <a class="text-link" id="gastro-booking" target="_blank" rel="noopener noreferrer" hidden>Забронировать столик онлайн</a>
@@ -142,7 +151,7 @@
       </details>
       <details class="event-card" id="conference">
         <summary>
-          <img src="photos/conference-room.webp" alt="" loading="lazy" decoding="async">
+          <img src="photos/album-conf-1.webp" alt="" loading="lazy" decoding="async">
           <div><h2>Конференц-зал</h2><p>40 мест · 1 500 ₽ в час</p></div><svg class="icon"><use href="#i-next"/></svg>
         </summary>
         <div class="event-content"><p>Зал для встреч и презентаций с выходом на панорамную веранду</p><details><summary>Оборудование и сопровождение</summary><dl id="equipment"></dl></details></div>
@@ -196,7 +205,9 @@
     <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть номер"><svg class="icon"><use href="#i-close"/></svg></button>
     <h2 id="unit-title"></h2>
     <p class="unit-context" id="unit-context"></p>
+    <p class="unit-stay" id="unit-stay" hidden></p>
     <div class="unit-photos" id="unit-photos"></div>
+    <div id="unit-details" class="unit-details" hidden></div>
     <div class="room-photo-actions" id="unit-actions"></div>
   </dialog>
 

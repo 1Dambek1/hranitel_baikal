@@ -2,6 +2,8 @@ const setViewerActions = (() => {
   const unit = document.querySelector('#room-unit');
   const unitPhotos = document.querySelector('#unit-photos');
   const unitActions = document.querySelector('#unit-actions');
+  const unitDetails = document.querySelector('#unit-details');
+  const unitStay = document.querySelector('#unit-stay');
   const viewerActions = document.querySelector('#viewer-room-actions');
   const actionTemplate = document.querySelector('#room-actions-template');
   const calendar = document.querySelector('#room-calendar');
@@ -13,7 +15,7 @@ const setViewerActions = (() => {
   const fullDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'full', timeZone: 'UTC' });
   const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const statuses = { free: 'свободно', busy: 'недоступно', unknown: 'не проверено' };
-  let unitNumber;
+  let unitSelection;
   let calendarContext;
   let currentMonth;
   let firstNight;
@@ -43,7 +45,7 @@ const setViewerActions = (() => {
         roomDirectory.set(number, { roomId, images });
       }
       updateFloorRoomCategories();
-      if (unit.open) populateRoom(unitNumber);
+      if (unit.open && unitSelection) populateRoom(unitSelection);
     } catch {
       // Numbered rooms remain navigable when their catalog is unavailable.
     }
@@ -60,20 +62,30 @@ const setViewerActions = (() => {
       if (!action) return;
       parent.close();
       if (action === 'book') openBooking(context);
-      if (action === 'calendar') openCalendar(context);
+      if (action === 'calendar') openCalendar(context, stayRange ?? {});
       if (action === 'hold') document.querySelector('#room-hold').showModal();
       if (action === 'qr') document.querySelector('#room-qr').showModal();
     };
   }
 
-  function populateRoom(number) {
+  function populateRoom({ number, roomId }) {
     const details = roomDirectory.get(number);
-    const category = rooms.find(room => room.id === details?.roomId);
-    document.querySelector('#unit-title').textContent = 'Номер № ' + number;
-    document.querySelector('#unit-context').textContent = roomFloor(number) + ' этаж · ' +
-      (category?.name ?? 'Категория уточняется');
+    const category = rooms.find(room => room.id === (roomId ?? details?.roomId));
+    const title = number ? 'Номер № ' + number : category.name;
+    document.querySelector('#unit-title').textContent = title;
+    document.querySelector('#unit-context').textContent = number ? roomFloor(number) + ' этаж · ' +
+      (category?.name ?? 'Категория уточняется') : category.floor + ' этаж';
+    unitStay.hidden = !stayRange;
+    if (stayRange) {
+      unitStay.textContent = shortDate.format(Date.parse(stayRange.arrival)) + ' — ' +
+        shortDate.format(Date.parse(stayRange.departure)) +
+        (stayRoomStatus?.[number] === 'free' ? ' · свободен по данным ECVI' : '');
+    }
+    unitDetails.hidden = !category;
+    unitDetails.innerHTML = category ? roomDetailsMarkup(category) : '';
     unitPhotos.replaceChildren();
-    const collection = (details?.images ?? []).map((file, index) => [file, 'Номер № ' + number + ' · фото ' + (index + 1)]);
+    const images = number ? details?.images ?? [] : category.images;
+    const collection = images.map((file, index) => [file, title + ' · фото ' + (index + 1)]);
     const context = { number, roomId: category?.id };
     if (collection.length) {
       for (const [index, [file, description]] of collection.entries()) {
@@ -101,10 +113,13 @@ const setViewerActions = (() => {
   }
 
   floorSelection.addEventListener('click', event => {
-    const number = Number(event.target.closest('[data-unit]')?.dataset.unit);
-    if (!roomFloor(number)) return;
-    unitNumber = number;
-    populateRoom(number);
+    const button = event.target.closest('[data-unit], [data-category]');
+    if (!button) return;
+    const number = Number(button.dataset.unit);
+    const roomId = button.dataset.category;
+    if (!roomFloor(number) && !rooms.some(room => room.id === roomId && room.floor)) return;
+    unitSelection = { number: number || undefined, roomId };
+    populateRoom(unitSelection);
     unit.showModal();
   });
   void loadRoomDirectory();

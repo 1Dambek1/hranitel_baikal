@@ -4,13 +4,10 @@ const ecviCalendarDate = timestamp => new Date(timestamp).toISOString().slice(0,
 async function loadEcviCalendar(env, settings, from, until) {
   const inventory = new Map();
   const signal = AbortSignal.timeout(20000);
-  let segment = env.ECVI_SEGMENT_ID?.trim();
+  let segment;
   try {
-    if (!segment) {
-      const segments = await readEcvi('segments', {}, settings, signal);
-      if (segments?.length !== 1 || !segments[0]?.SegmentID) return inventory;
-      segment = String(segments[0].SegmentID);
-    }
+    segment = await ecviRoomSegment(env, settings, signal);
+    if (!segment) return inventory;
   } catch {
     return inventory;
   }
@@ -18,12 +15,9 @@ async function loadEcviCalendar(env, settings, from, until) {
     try {
       const arrival = ecviCalendarDate(timestamp);
       const departure = ecviCalendarDate(timestamp + overnight);
-      const result = await readEcvi('avaliable_resources', ecviStayFilter(segment, arrival, departure), settings, signal);
-      if (!result || result.some(item => {
-        const id = item?.ResourceID;
-        return !(typeof id === 'string' && id.trim()) && !Number.isSafeInteger(id);
-      })) return false;
-      inventory.set(arrival, new Set(result.map(item => String(item.ResourceID).trim())));
+      const result = ecviAvailableResourceIds(await readEcvi('avaliable_resources', ecviStayFilter(segment, arrival, departure), settings, signal));
+      if (!result) return false;
+      inventory.set(arrival, result);
       return true;
     } catch {
       return false;
@@ -85,8 +79,9 @@ async function checkEcviCalendar(requestUrl, env, origin) {
   if (!settings) return respond('not_configured');
   let resourceId;
   try {
-    const mapping = JSON.parse(env.ECVI_ROOM_RESOURCE_IDS ?? '{}');
-    resourceId = mapping && Object.hasOwn(mapping, room) ? mapping[room] : null;
+    const mapped = ecviNumberedResources(env);
+    if (new Set(mapped.values()).size !== mapped.size) return respond('room_unmapped');
+    resourceId = mapped.get(room);
   } catch {
     return respond('room_unmapped');
   }
