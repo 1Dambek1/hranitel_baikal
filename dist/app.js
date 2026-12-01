@@ -51,8 +51,9 @@ const photos = [hotelGallery[0], ...premiumGallery.slice(0, 2), ...hotelGallery.
   ...rooms.filter(room => !['presidential', 'suite'].includes(room.id)).flatMap(room =>
     room.images.map(file => [file, room.name]))];
 const gastroGallery = [
-  ['album-gastro-2.webp', 'Зал Гастродома'],
-  ['album-gastro-3.webp', 'Столики в Гастродоме'],
+  ['album-gastro-1.webp', 'Зал Гастродома'],
+  ['album-gastro-2.webp', 'Столики у окон Гастродома'],
+  ['album-gastro-3.webp', 'Зал Гастродома с диванами'],
 ];
 
 const equipment = [
@@ -253,8 +254,7 @@ floorFilter.addEventListener('click', () => {
 floorSelection.addEventListener('click', event => {
   if (!event.target.closest('[data-floor-gastro]')) return;
   const gastro = document.querySelector('#gastro');
-  gastro.open = true;
-  gastro.querySelector('summary').focus({ preventScroll: true });
+  document.querySelector('#gastro-title').focus({ preventScroll: true });
   gastro.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 });
 selectFloor(floorTabs[0]);

@@ -42,7 +42,10 @@
       if (page.protocol !== 'https:' || page.username || page.password) return;
       const link = document.getElementById('gastro-booking');
       link.href = page.href;
-      link.hidden = false;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', 'Забронировать столик онлайн');
+      link.querySelector('use').setAttribute('href', '#i-arrow');
     } catch {
       // The contact embedded in the page remains available.
     }
