@@ -12,9 +12,9 @@
   <link rel="preload" as="image" href="photos/winter-cover.webp" imagesrcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" imagesizes="(max-width: 680px) 100vw, 60vw">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=30">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
-  <script src="app.js?v=29" defer></script>
+  <script src="app.js?v=30" defer></script>
   <script src="room-directory.js?v=29" defer></script>
   <script src="concierge.js?v=27" defer></script>
 </head>
@@ -102,22 +102,32 @@
           </button>
         </div>
         <div class="floor-toolbar" id="floor-picker">
-          <h3 id="floor-picker-title">Выберите этаж</h3>
+          <h3 id="floor-picker-title"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Выберите этаж</h3>
           <button type="button" class="stay-reset" id="stay-reset" hidden>Сбросить даты</button>
-        </div>
-        <div id="floor-tabs" class="floor-tabs" role="group" aria-labelledby="floor-picker-title">
-          <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-selection">1</button>
-          <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-selection">2</button>
-          <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-selection">3</button>
-          <button type="button" data-floor="4" aria-pressed="false" aria-label="4 этаж" aria-controls="floor-selection">4</button>
-          <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-selection">5</button>
-        </div>
-        <div id="floor-results" class="floor-results">
-          <div class="floor-toolbar floor-summary">
-            <div><h3 id="floor-current"></h3><p id="stay-status" role="status"></p></div>
-            <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Показать занятые</button>
+          <div id="floor-tabs" class="floor-tabs" role="group" aria-labelledby="floor-picker-title">
+            <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-deck">1</button>
+            <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-deck">2</button>
+            <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-deck">3</button>
+            <button type="button" data-floor="4" aria-pressed="false" aria-label="4 этаж" aria-controls="floor-deck">4</button>
+            <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-deck">5</button>
           </div>
-          <div id="floor-selection"></div>
+        </div>
+        <div class="floor-deck" id="floor-deck">
+          <figure class="floor-preview" id="floor-preview">
+            <button type="button" class="floor-preview-photo" id="floor-preview-photo" aria-haspopup="dialog">
+              <img src="photos/album-pres-1.webp" width="800" height="537" alt="" loading="lazy" decoding="async">
+              <span><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg><span id="floor-photo-count">Смотреть фото</span></span>
+            </button>
+            <figcaption class="floor-photo-caption"><strong id="floor-photo-title">Президентский</strong><span id="floor-photo-source">5 этаж</span></figcaption>
+            <span class="lift-door lift-door-left" aria-hidden="true"></span><span class="lift-door lift-door-right" aria-hidden="true"></span>
+          </figure>
+          <div id="floor-results" class="floor-results">
+            <div class="floor-summary">
+              <div><h3 id="floor-current"></h3><p id="stay-status" role="status"></p></div>
+              <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Показать занятые</button>
+            </div>
+            <div id="floor-selection"></div>
+          </div>
         </div>
       </div>
     </section>

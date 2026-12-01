@@ -55,6 +55,20 @@ const gastroGallery = [
   ['album-gastro-2.webp', 'Столики у окон Гастродома'],
   ['album-gastro-3.webp', 'Зал Гастродома с диванами'],
 ];
+const categoryPhotos = (id, additional) => {
+  const room = rooms.find(item => item.id === id);
+  return [...room.images, ...(additional ? [additional] : [])].map(file => [file, room.name]);
+};
+const floorPreviews = {
+  1: { title: 'Гастродом', source: '1 этаж', photos: gastroGallery },
+  2: { title: 'Семейный и Семейный комфорт', source: 'Фото категорий отеля',
+    photos: [...categoryPhotos('family', 'floor-family.webp'), ...categoryPhotos('family-comfort')] },
+  3: { title: 'Люкс и Комфорт+', source: 'Фото категорий отеля',
+    photos: [...categoryPhotos('suite', 'floor-suite.webp'), ...categoryPhotos('comfort', 'floor-comfort.webp')] },
+  4: { title: 'Комфорт+ · номер 9', source: '4 этаж', number: 9,
+    photos: [['album-unit9-1.webp', 'Комфорт+ · номер 9']] },
+  5: { title: 'Президентский', source: '5 этаж', photos: categoryPhotos('presidential', 'floor-presidential.webp') },
+};
 
 const equipment = [
   ['Мультимедиа проектор', '4 000 ₽/день'],
@@ -94,6 +108,12 @@ function roomDetailsMarkup(room) {
 
 const floors = document.querySelector('#floor-tabs');
 const floorSelection = document.querySelector('#floor-selection');
+const floorPreview = document.querySelector('#floor-preview');
+const floorPreviewPhoto = document.querySelector('#floor-preview-photo');
+const floorPreviewImage = floorPreviewPhoto.querySelector('img');
+const floorPhotoTitle = document.querySelector('#floor-photo-title');
+const floorPhotoSource = document.querySelector('#floor-photo-source');
+const floorPhotoCount = document.querySelector('#floor-photo-count');
 const floorCurrent = document.querySelector('#floor-current');
 const floorFilter = document.querySelector('#floor-filter');
 const stayStatus = document.querySelector('#stay-status');
@@ -117,6 +137,7 @@ const localHotelDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk
 const shortStayDay = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const longStayDay = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 let activeFloor = -1;
+let activeFloorPhotos = [];
 let stayRange = null;
 let freeOnly = false;
 
@@ -153,11 +174,32 @@ function floorRow({ title, description, photo, attributes, status }) {
     (description ? '<small>' + description + '</small>' : '') + '</span>' + image + icon('next') + '</button></li>';
 }
 
+function showFloorPreview(floor, animate) {
+  const preview = floorPreviews[floor];
+  const unitPhotos = roomDirectory.get(preview.number)?.images;
+  activeFloorPhotos = unitPhotos?.length ? unitPhotos.map(file => [file, preview.title]) : preview.photos;
+  const image = 'photos/' + activeFloorPhotos[0][0];
+  if (floorPreviewImage.getAttribute('src') !== image) floorPreviewImage.src = image;
+  floorPhotoTitle.textContent = preview.title;
+  floorPhotoSource.textContent = preview.source;
+  floorPhotoCount.textContent = activeFloorPhotos.length > 1 ? 'Смотреть фото · ' + activeFloorPhotos.length : 'Смотреть фото';
+  floorPreviewPhoto.setAttribute('aria-label', 'Смотреть фото: ' + preview.title);
+  if (!animate || reducedMotion.matches) return;
+  floorPreview.querySelectorAll('.lift-door').forEach((door, index) => {
+    door.getAnimations?.().forEach(animation => animation.cancel());
+    door.animate?.([
+      { transform: 'translateX(0)' },
+      { transform: 'translateX(' + (index === 0 ? '-102%' : '102%') + ')' },
+    ], { duration: 430, easing: 'cubic-bezier(.58,.04,.16,1)' });
+  });
+}
+
 function renderFloor(animate = false) {
   const tab = floorTabs[activeFloor];
   if (!tab) return;
   const floor = tab.dataset.floor;
   const inventory = roomNumbers[floor] ?? [];
+  showFloorPreview(floor, animate);
   const available = stayRange ? inventory.filter(number => demoFree(stayRange, number)) : [];
   for (const button of floorTabs) {
     const value = button.dataset.floor;
@@ -168,7 +210,8 @@ function renderFloor(animate = false) {
   }
 
   floorCurrent.textContent = floor + ' этаж';
-  stayStatus.textContent = !stayRange || !inventory.length ? '' : 'Свободно ' + available.length + ' из ' + inventory.length + ' · демо';
+  stayStatus.textContent = !inventory.length ? 'Ресторан отеля' :
+    stayRange ? 'Свободно ' + available.length + ' из ' + inventory.length + ' · демо' : 'Выберите номер';
   floorFilter.hidden = !stayRange || available.length === inventory.length;
   floorFilter.setAttribute('aria-pressed', String(!freeOnly));
 
@@ -213,6 +256,7 @@ function selectFloor(tab) {
   if (nextFloor < 0) return;
   const changed = activeFloor >= 0 && nextFloor !== activeFloor;
   activeFloor = nextFloor;
+  floors.style.setProperty('--lift-floor', activeFloor);
   for (const button of floorTabs) button.setAttribute('aria-pressed', String(button === tab));
   renderFloor(changed);
 }
@@ -232,15 +276,16 @@ floors.addEventListener('keydown', event => {
 });
 floorFilter.addEventListener('click', () => {
   freeOnly = !freeOnly;
-  renderFloor(true);
+  renderFloor();
 });
+floorPreviewPhoto.addEventListener('click', () => openViewer(activeFloorPhotos, 0));
 floorSelection.addEventListener('click', event => {
   if (!event.target.closest('[data-floor-gastro]')) return;
   const gastro = document.querySelector('#gastro');
   document.querySelector('#gastro-title').focus({ preventScroll: true });
   gastro.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 });
-selectFloor(firstRoomFloor);
+selectFloor(floorTabs.at(-1));
 
 const gallery = document.querySelector('#gallery-grid');
 const galleryFilters = document.querySelector('#gallery-filters');
