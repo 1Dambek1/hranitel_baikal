@@ -397,9 +397,10 @@ const bookingPhoto = document.querySelector('#booking-photo');
 const bookingPrice = document.querySelector('#booking-price');
 const bookingStatus = document.querySelector('#booking-status');
 const bookingConfirm = document.querySelector('#booking-confirm');
+const bookingEdit = document.querySelector('#booking-edit');
 const bookingDone = document.querySelector('#booking-done');
 
-function openBooking(context, range) {
+function openBooking(context, range, openCalendar) {
   if (!demoFree(range, context.number)) return;
   const details = roomDirectory.get(context.number);
   const category = rooms.find(room => room.id === (context.roomId ?? details?.roomId));
@@ -423,6 +424,11 @@ function openBooking(context, range) {
   }
   bookingStatus.textContent = 'Пробное бронирование без оплаты';
   bookingConfirm.hidden = false;
+  bookingEdit.hidden = false;
+  bookingEdit.onclick = () => {
+    booking.close();
+    openCalendar(context, range);
+  };
   bookingDone.hidden = true;
   booking.showModal();
 }
@@ -431,6 +437,7 @@ bookingConfirm.addEventListener('click', () => {
   bookingTitle.textContent = 'Демобронь готова';
   bookingStatus.textContent = 'Вы прошли пробное бронирование';
   bookingConfirm.hidden = true;
+  bookingEdit.hidden = true;
   bookingDone.hidden = false;
   bookingDone.focus();
 });

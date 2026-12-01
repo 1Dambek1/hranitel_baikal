@@ -12,10 +12,10 @@
   <link rel="preload" as="image" href="photos/winter-cover.webp" imagesrcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" imagesizes="(max-width: 680px) 100vw, 60vw">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=27">
+  <link rel="stylesheet" href="style.css?v=28">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
-  <script src="app.js?v=27" defer></script>
-  <script src="room-directory.js?v=27" defer></script>
+  <script src="app.js?v=28" defer></script>
+  <script src="room-directory.js?v=28" defer></script>
   <script src="concierge.js?v=27" defer></script>
 </head>
 <body>
@@ -202,6 +202,7 @@
     </div>
     <p id="booking-status" class="booking-note" role="status">Это пример брони</p>
     <button class="button stay-cta" id="booking-confirm" type="button">Подтвердить демобронь</button>
+    <button class="booking-edit" id="booking-edit" type="button">Изменить даты</button>
     <button class="button stay-cta" id="booking-done" type="button" data-close hidden>Готово</button>
   </dialog>
 
@@ -219,22 +220,26 @@
     <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть календарь"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     <p class="stay-mode" id="calendar-context">Демо-бронирование</p>
     <h2 id="calendar-title">Даты поездки</h2>
-    <div class="calendar-range" aria-label="Выбранные даты">
-      <div id="calendar-arrival"><span>Заезд</span><strong>Выберите день</strong></div>
-      <div id="calendar-departure"><span>Выезд</span><strong>Выберите день</strong></div>
+    <div class="calendar-range" role="group" aria-label="Какую дату изменить">
+      <button id="calendar-arrival" type="button" aria-pressed="true"><span>Заезд</span><strong>Выберите дату</strong></button>
+      <button id="calendar-departure" type="button" aria-pressed="false" disabled><span>Выезд</span><strong>Выберите дату</strong></button>
     </div>
-    <div class="calendar-month">
-      <button class="icon-button" type="button" data-month-step="-1" aria-label="Предыдущий месяц"><svg class="icon"><use href="#i-back"/></svg></button>
-      <strong id="calendar-month-label" aria-live="polite"></strong>
-      <button class="icon-button" type="button" data-month-step="1" aria-label="Следующий месяц"><svg class="icon"><use href="#i-next"/></svg></button>
+    <div class="calendar-body">
+      <div class="calendar-month">
+        <button class="icon-button" type="button" data-month-step="-1" aria-label="Предыдущий месяц"><svg class="icon"><use href="#i-back"/></svg></button>
+        <strong id="calendar-month-label" aria-live="polite"></strong>
+        <button class="icon-button" type="button" data-month-step="1" aria-label="Следующий месяц"><svg class="icon"><use href="#i-next"/></svg></button>
+      </div>
+      <div class="calendar-grid" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+      <div class="calendar-grid" id="calendar-days" role="group" aria-label="Дни месяца"></div>
+      <div class="calendar-legend" id="calendar-legend">
+        <span data-night="free">Есть номера</span><span data-night="busy">Всё занято</span>
+      </div>
     </div>
-    <div class="calendar-grid" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
-    <div class="calendar-grid" id="calendar-days" aria-label="Дни месяца"></div>
-    <div class="calendar-legend" id="calendar-legend">
-      <span data-night="free">Свободно</span><span data-night="busy">Занято</span>
+    <div class="calendar-footer">
+      <p id="calendar-status" class="unit-context" role="status"></p>
+      <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled>Показать номера</button>
     </div>
-    <p id="calendar-status" class="unit-context" role="status"></p>
-    <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled>Показать номера</button>
   </dialog>
 
   <template id="room-actions-template">

@@ -102,18 +102,18 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 
 /* Shared colors for the floor browser, calendar and booking preview. */
 .floor-panel, .booking-sheet, #viewer-room-actions {
-  --stay-ink: #1d3446;
-  --stay-accent: #254c66;
-  --stay-muted: #4e6575;
-  --stay-wash: #ecf2f5;
-  --stay-line: #d7e2e8;
-  --stay-free: #e0efe8;
-  --stay-free-ink: #285643;
-  --stay-busy: #f3e7df;
+  --stay-ink: var(--ink);
+  --stay-accent: var(--forest);
+  --stay-muted: var(--muted);
+  --stay-wash: #edf1e9;
+  --stay-line: #dce3d8;
+  --stay-free: #e7eee2;
+  --stay-free-ink: #2f523e;
+  --stay-busy: #f3eae2;
   --stay-busy-ink: #734736;
   color: var(--stay-ink);
 }
-.floor-panel { background: #fff; border-block: 1px solid #e2e9ed; }
+.floor-panel { background: #fff; border-block: 1px solid var(--stay-line); }
 .floor-inner { width: min(100% - var(--edge) * 2, 768px); padding-block: clamp(24px, 5vw, 52px); }
 .floor-header { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; }
 .floor-header h2 { font-size: clamp(42px, 6vw, 58px); text-wrap: initial; line-height: .96; }
@@ -126,8 +126,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .stay-picker-icon { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 10px; background: #ffffff19; }
 .stay-picker-text { display: grid; gap: 3px; }
 .stay-picker strong { font-size: 16px; font-weight: 650; line-height: 1.16; }
-.stay-picker small { color: #e0ebf2; font-size: 12px; }
-.stay-picker > .icon { width: 16px; color: #e0ebf2; }
+.stay-picker small { color: #e3e9dd; font-size: 12px; }
+.stay-picker > .icon { width: 16px; color: #e3e9dd; }
 .stay-picker, .floor-room, .floor-filter, .stay-cta, .stay-secondary {
   transition: background-color .24s var(--ease), color .24s var(--ease), transform .23s var(--ease);
 }
@@ -335,7 +335,7 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .unit-photos button:first-child img { aspect-ratio: 1.85; }
 .unit-photos button:active img { transform: scale(1.045); }
 .room-photo-actions { display: grid; gap: 6px; }
-.booking-sheet { width: min(100% - 24px, 510px); padding: clamp(17px, 5vw, 27px); background: #fff; }
+.booking-sheet { width: min(100% - 24px, 510px); padding: clamp(17px, 5vw, 27px); background: var(--white); }
 .booking-sheet .stay-mode, .booking-sheet .unit-context { color: var(--stay-muted); }
 .booking-sheet h2 { margin: 5px 0 15px; text-wrap: initial; }
 .booking-sheet .icon-button { background: var(--stay-wash); color: var(--stay-accent); }
@@ -350,36 +350,49 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .booking-review p { color: var(--stay-muted); margin-top: 4px; font-size: 14px; }
 .booking-review #booking-price { color: var(--stay-ink); font-weight: 650; }
 .booking-note { margin: 12px 0; font-size: 13px; color: var(--stay-muted); }
+.booking-edit { width: 100%; min-height: 44px; margin-top: 4px; color: var(--stay-accent); font-size: 14px; font-weight: 650; }
 #booking-done { animation: rise-in .27s var(--ease) both; }
 .gallery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 .gallery-actions .gallery-more { min-width: auto; margin: 0; }
 .photo-dialog:has(#viewer-room-actions:not([hidden])) img { height: min(52svh, 640px); }
 .photo-dialog .room-photo-actions { margin: 3px 5px 5px; }
-.calendar-range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.calendar-range div { display: grid; gap: 2px; min-height: 62px; align-content: center; padding: 8px 11px; border: 1px solid var(--stay-line); border-radius: 12px; }
-.calendar-range .is-current { background: var(--stay-wash); border-color: #abc2d1; }
+.room-calendar[open] { display: flex; flex-direction: column; overflow: hidden; }
+.calendar-range { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.calendar-range button {
+  display: grid; gap: 2px; min-height: 61px; align-content: center; padding: 8px 11px;
+  border: 1px solid var(--stay-line); border-radius: 12px; text-align: left;
+  transition: background-color .2s var(--ease), border-color .2s var(--ease);
+}
+.calendar-range button[aria-pressed="true"] { background: var(--stay-wash); border-color: #718b77; }
+.calendar-range button:disabled { opacity: .63; cursor: default; }
 .calendar-range span { font-size: 12px; color: var(--stay-muted); }
 .calendar-range strong { font-size: 14px; font-weight: 650; }
-.calendar-month { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-block: 13px 10px; }
+.calendar-body { min-height: 0; overflow: auto; overscroll-behavior: contain; margin-inline: -3px; padding-inline: 3px; }
+.calendar-month { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-block: 11px 8px; }
 .calendar-month strong::first-letter { text-transform: uppercase; }
 .calendar-month button:disabled { opacity: .4; cursor: default; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 3px; text-align: center; }
 .calendar-grid[aria-hidden] { margin-bottom: 5px; font-size: 12px; color: var(--stay-muted); }
 .calendar-grid button {
-  min-width: 0; min-height: 39px; border: 1px solid transparent; border-radius: 8px; font-weight: 650;
-  transition: background-color .16s ease, transform .16s ease;
+  min-width: 0; min-height: 40px; border: 1px solid transparent; border-radius: 9px; font-weight: 650;
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
 }
 .calendar-grid button:active { transform: scale(.9); }
-.room-calendar [data-night="free"], .floor-row-status[data-night="free"] { background: var(--stay-free); color: var(--stay-free-ink); }
-.room-calendar [data-night="busy"], .floor-row-status[data-night="busy"] { background: var(--stay-busy); color: var(--stay-busy-ink); }
-.calendar-grid button:disabled { opacity: .37; cursor: default; }
-.calendar-grid button[data-night="busy"]:disabled { opacity: .85; }
-.calendar-grid button.calendar-in-range { background: var(--stay-wash); color: var(--stay-accent); }
+.floor-row-status[data-night="free"] { background: var(--stay-free); color: var(--stay-free-ink); }
+.floor-row-status[data-night="busy"], .calendar-grid button[data-night="busy"] { background: var(--stay-busy); color: var(--stay-busy-ink); }
+.calendar-grid button[data-night="free"] { background: #f5f7f1; }
+.calendar-grid button:disabled { opacity: .46; cursor: default; }
+.calendar-grid button[data-night="busy"]:disabled:not([aria-pressed="true"]) { text-decoration: line-through; opacity: .82; }
+.calendar-grid button.calendar-in-range { background: var(--stay-free); color: var(--stay-accent); opacity: 1; }
 .calendar-grid button[aria-pressed="true"] { background: var(--stay-accent); color: #fff; border-color: var(--stay-accent); opacity: 1; }
-.calendar-legend { display: flex; gap: 5px; margin-block: 10px; font-size: 12px; }
-.calendar-legend span { padding: 4px 8px; border-radius: 7px; }
-#calendar-status { margin-top: 11px; min-height: 22px; font-size: 13px; }
-.calendar-apply { margin-top: 9px; }
+.calendar-grid button:focus-visible { outline-offset: -2px; }
+.calendar-legend { display: flex; flex-wrap: wrap; gap: 5px 15px; margin-block: 11px; color: var(--stay-muted); font-size: 12px; }
+.calendar-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.calendar-legend span::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--stay-free); border: 1px solid #cad7c7; }
+.calendar-legend [data-night="busy"]::before { background: var(--stay-busy); border-color: #dcc8b5; }
+.calendar-footer { flex: none; border-top: 1px solid var(--stay-line); padding-top: 8px; }
+#calendar-status { min-height: 20px; font-size: 13px; }
+.calendar-apply { margin-top: 6px; }
 .calendar-apply:disabled { cursor: default; background: var(--stay-wash); color: var(--stay-muted); opacity: 1; }
 .reception-help h2 { font-size: clamp(34px, 8vw, 49px); }
 .reception-contact { display: flex; justify-content: space-between; margin-bottom: 14px; }
@@ -407,11 +420,10 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
   .primary:hover, .bottom-nav .tab-book:hover { background: #2a483d; }
   .outline:hover, .bottom-nav > :not(.tab-book):hover { background: var(--sage); }
   .header-chat:hover { background: #ffffff1f; }
-  .stay-picker:hover { background: #1b3d55; }
-  .floor-room:hover, .floor-tabs button[aria-pressed="false"]:hover { background: #f1f6f8; }
-  .stay-cta:not(:disabled):hover { background: #1b3d55; }
-  .stay-secondary:hover { background: var(--stay-wash); }
-  .calendar-grid button:not(:disabled):not([aria-pressed="true"]):hover { border-color: #a4b9c9; }
+  .stay-picker:hover, .stay-cta:not(:disabled):hover { background: #2a483d; }
+  .floor-room:hover, .floor-tabs button[aria-pressed="false"]:hover { background: #f4f6f0; }
+  .stay-secondary:hover, .booking-edit:hover, .calendar-range button:not(:disabled):hover { background: var(--stay-wash); }
+  .calendar-grid button:not(:disabled):not([aria-pressed="true"]):hover { border-color: #a3b5a3; }
   .gallery-item:hover img { transform: scale(1.045); }
   .gastro-photo:hover img { transform: scale(1.045); }
   .gastro-cover:hover > span { transform: translateY(-2px); background: #fff; }
@@ -474,12 +486,11 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 @media (max-height: 650px) {
   .room-calendar { padding-block: 14px max(12px, env(safe-area-inset-bottom, 0px)); }
   .room-calendar h2 { font-size: clamp(35px, 10.5vw, 46px); margin-bottom: 10px; }
-  .calendar-range div { min-height: 53px; }
+  .calendar-range button { min-height: 53px; }
   .calendar-month { margin-block: 8px 6px; }
   .calendar-month .icon-button { width: 39px; height: 39px; }
   .calendar-grid button { min-height: 34px; }
   .calendar-legend { margin-block: 7px; }
-  #calendar-status { margin-top: 7px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
