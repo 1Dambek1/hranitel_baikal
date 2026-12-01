@@ -137,10 +137,15 @@ const setViewerActions = (() => {
   }
 
   function blockedStay(start, end) {
-    for (let night = start; start && night < end; night += oneDay) {
+    for (let night = start; start && night <= end; night += oneDay) {
       if (readNight(night) === 'busy') return true;
     }
     return false;
+  }
+
+  function canArrive(time) {
+    return time >= firstNight && time < lastDay &&
+      readNight(time) === 'free' && readNight(time + oneDay) === 'free';
   }
 
   function updateApply() {
@@ -155,9 +160,9 @@ const setViewerActions = (() => {
   }
 
   function lastCheckout() {
-    let checkout = dayStart;
-    while (checkout < lastDay && readNight(checkout) !== 'busy') checkout += oneDay;
-    return checkout;
+    let checkout = dayStart + oneDay;
+    while (checkout <= lastDay && readNight(checkout) === 'free') checkout += oneDay;
+    return checkout - oneDay;
   }
 
   function showMonth() {
@@ -182,7 +187,7 @@ const setViewerActions = (() => {
       day.setAttribute('aria-label', fullDate.format(time) + ', ' +
         (state === 'free' ? freeLegend.textContent.toLowerCase() : busyLegend.textContent.toLowerCase()) +
         (time === dayStart ? ', заезд' : time === dayEnd ? ', выезд' : ''));
-      day.disabled = checkout === null ? time < firstNight || time >= lastDay || state === 'busy' :
+      day.disabled = checkout === null ? !canArrive(time) :
         time <= dayStart || time > checkout;
       if (dayStart && dayEnd && time > dayStart && time < dayEnd) day.classList.add('calendar-in-range');
       contents.append(day);
@@ -208,8 +213,7 @@ const setViewerActions = (() => {
     lastDay = firstNight + 365 * oneDay;
     const requestedStart = Date.parse(dates?.arrival);
     const requestedEnd = Date.parse(dates?.departure);
-    dayStart = requestedStart >= firstNight && requestedStart < lastDay && readNight(requestedStart) !== 'busy'
-      ? requestedStart : null;
+    dayStart = canArrive(requestedStart) ? requestedStart : null;
     dayEnd = dayStart && requestedEnd > dayStart && requestedEnd <= lastDay && !blockedStay(dayStart, requestedEnd)
       ? requestedEnd : null;
     editingDate = dayStart ? 'departure' : 'arrival';

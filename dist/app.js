@@ -138,7 +138,7 @@ function demoNight(day, number) {
 }
 
 function demoFree(range, number) {
-  for (let day = Date.parse(range.arrival), end = Date.parse(range.departure); day < end; day += oneDay) {
+  for (let day = Date.parse(range.arrival), end = Date.parse(range.departure); day <= end; day += oneDay) {
     if (demoNight(day, number) === 'busy') return false;
   }
   return true;
