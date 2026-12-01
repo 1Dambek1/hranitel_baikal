@@ -112,13 +112,13 @@
     openedInitial = true;
     requestAnimationFrame(() => {
       if (target === 'dates') go('rooms', true);
-      else if (target === 'floor') go('floor-title', true);
+      else if (target === 'floor') go('rooms', true);
       else if (target === 'walk') go('gallery', true);
       else if (/^room-\d{1,2}$/.test(target)) {
         const roomNumber = Number(target.slice(5));
         const floor = Object.keys(roomNumbers).find(key => roomNumbers[key].includes(roomNumber));
-        if (floor) selectFloor(floorTabs.find(tab => tab.dataset.floor === floor), true);
-        go('floor-title', true);
+        if (floor) selectFloor(floorTabs.find(tab => tab.dataset.floor === floor));
+        go('rooms', true);
       } else if (target === 'arrival') go('map', true);
       else if (Object.hasOwn(canned, target) && canned[target].destination) go(canned[target].destination, true);
     });

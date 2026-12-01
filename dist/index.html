@@ -12,11 +12,11 @@
   <link rel="preload" as="image" href="photos/winter-cover.webp" imagesrcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" imagesizes="(max-width: 680px) 100vw, 60vw">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=25">
+  <link rel="stylesheet" href="style.css?v=27">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
-  <script src="app.js?v=26" defer></script>
-  <script src="room-directory.js?v=24" defer></script>
-  <script src="concierge.js?v=25" defer></script>
+  <script src="app.js?v=27" defer></script>
+  <script src="room-directory.js?v=27" defer></script>
+  <script src="concierge.js?v=27" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -93,12 +93,8 @@
 
     <section class="floor-panel" id="rooms" aria-labelledby="floor-title">
       <div class="section floor-inner">
-        <div class="stay-cover">
-          <div class="stay-intro">
-            <p class="stay-mode">Демо-бронирование</p>
-            <h2 id="floor-title">Номера<br>по этажам</h2>
-            <p>Выберите даты и посмотрите, как работает бронь</p>
-          </div>
+        <div class="floor-header">
+          <h2 id="floor-title">Номера по этажам</h2>
           <button type="button" class="stay-picker" data-stay-calendar aria-haspopup="dialog">
             <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg></span>
             <span class="stay-picker-text"><strong id="stay-picker-title">Выбрать даты</strong><small id="stay-picker-note">Заезд и выезд</small></span>
@@ -106,33 +102,20 @@
           </button>
         </div>
         <div class="floor-toolbar" id="floor-picker">
-          <div>
-            <h3 id="floor-picker-title">Выберите этаж</h3>
-            <button type="button" class="stay-reset floor-dates" id="floor-dates" data-stay-calendar aria-haspopup="dialog" hidden></button>
-          </div>
+          <h3 id="floor-picker-title">Выберите этаж</h3>
           <button type="button" class="stay-reset" id="stay-reset" hidden>Сбросить даты</button>
         </div>
         <div id="floor-tabs" class="floor-tabs" role="group" aria-labelledby="floor-picker-title">
-            <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-selection">
-              <img src="photos/album-gastro-1.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>1 этаж</strong><small>Гастродом</small></span>
-            </button>
-            <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-selection">
-              <img src="photos/album-lobby-2.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>2 этаж</strong><small>2 номера</small></span>
-            </button>
-            <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-selection">
-              <img src="photos/floor-3-winter.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>3 этаж</strong><small>5 номеров</small></span>
-            </button>
-            <button type="button" data-floor="4" aria-pressed="false" aria-label="4 этаж" aria-controls="floor-selection">
-              <img src="photos/album-unit9-2.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>4 этаж</strong><small>5 номеров</small></span>
-            </button>
-            <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-selection">
-              <img src="photos/album-pres-2.webp" alt="" loading="lazy" decoding="async"><span class="floor-tab-copy"><strong>5 этаж</strong><small>5 номеров</small></span>
-            </button>
+          <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-selection">1</button>
+          <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-selection">2</button>
+          <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-selection">3</button>
+          <button type="button" data-floor="4" aria-pressed="false" aria-label="4 этаж" aria-controls="floor-selection">4</button>
+          <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-selection">5</button>
         </div>
         <div id="floor-results" class="floor-results">
           <div class="floor-toolbar floor-summary">
             <div><h3 id="floor-current"></h3><p id="stay-status" role="status"></p></div>
-            <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Только свободные</button>
+            <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Показать занятые</button>
           </div>
           <div id="floor-selection"></div>
         </div>

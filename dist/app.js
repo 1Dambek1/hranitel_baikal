@@ -98,7 +98,7 @@ const floorCurrent = document.querySelector('#floor-current');
 const floorFilter = document.querySelector('#floor-filter');
 const stayStatus = document.querySelector('#stay-status');
 const stayReset = document.querySelector('#stay-reset');
-const floorDates = document.querySelector('#floor-dates');
+const stayPicker = document.querySelector('.stay-picker');
 const stayPickerTitle = document.querySelector('#stay-picker-title');
 const stayPickerNote = document.querySelector('#stay-picker-note');
 const roomNumbers = {
@@ -110,6 +110,7 @@ const roomNumbers = {
 const roomDirectory = new Map();
 const hotelRoomNumbers = Object.values(roomNumbers).flat();
 const floorTabs = [...floors.querySelectorAll('[data-floor]')];
+const firstRoomFloor = floorTabs.find(tab => roomNumbers[tab.dataset.floor]);
 const countEnding = new Intl.PluralRules('ru');
 const oneDay = 86400000;
 const localHotelDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
@@ -143,20 +144,16 @@ function demoFree(range, number) {
   return true;
 }
 
-function floorCard({ title, description, photo, attributes, number, status }) {
-  const visual = photo ? '<img src="photos/' + photo + '" alt="" width="620" height="340" decoding="async">' :
-    '<span class="floor-card-placeholder" aria-hidden="true">' + icon('bed') + '</span>';
-  const badge = status ? '<small class="floor-card-status" data-night="' + status + '">' +
+function floorRow({ title, description, photo, attributes, status }) {
+  const image = photo ? '<img src="photos/' + photo + '" alt="" width="58" height="42" loading="lazy" decoding="async">' : '';
+  const badge = status ? '<small class="floor-row-status" data-night="' + status + '">' +
     (status === 'free' ? 'Свободен' : 'Занят') + '</small>' : '';
-  return '<button type="button" class="floor-card' + (photo ? '' : ' floor-card-numbered') + '" ' + attributes + '>' +
-    '<span class="floor-card-visual">' + visual + (photo ? badge : '') +
-    (photo && number ? '<span class="floor-room-number">№ ' + number + '</span>' : '') + '</span>' +
-    '<span class="floor-card-copy"><span><strong>' + title + '</strong>' +
-    (description ? '<small>' + description + '</small>' : '') + (photo ? '' : badge) +
-    '</span>' + icon('next') + '</span></button>';
+  return '<li><button type="button" class="floor-room" ' + attributes + '><span class="floor-room-copy">' +
+    '<span class="floor-room-heading"><strong>' + title + '</strong>' + badge + '</span>' +
+    (description ? '<small>' + description + '</small>' : '') + '</span>' + image + icon('next') + '</button></li>';
 }
 
-function renderFloor(direction = 0) {
+function renderFloor(animate = false) {
   const tab = floorTabs[activeFloor];
   if (!tab) return;
   const floor = tab.dataset.floor;
@@ -166,77 +163,63 @@ function renderFloor(direction = 0) {
     const value = button.dataset.floor;
     const numbers = roomNumbers[value] ?? [];
     const count = stayRange && numbers.length ? numbers.filter(number => demoFree(stayRange, number)).length : null;
-    const label = count === null ? (value === '1' ? 'Гастродом' : numbers.length + (numbers.length === 2 ? ' номера' : ' номеров')) :
-      count + ' свободно';
-    button.querySelector('small').textContent = label;
-    button.setAttribute('aria-label', value + ' этаж · ' + label);
+    const note = value === '1' ? ' · Гастродом' : count === null ? '' : ' · свободно ' + count;
+    button.setAttribute('aria-label', value + ' этаж' + note);
   }
 
-  floorCurrent.textContent = floor === '1' ? 'На первом этаже' : floor + ' этаж';
-  stayStatus.textContent = !stayRange || floor === '1' ? '' : 'Свободно ' + available.length + ' из ' + inventory.length + ' · демо';
-  floorFilter.hidden = !stayRange || !inventory.length;
-  floorFilter.setAttribute('aria-pressed', String(freeOnly));
+  floorCurrent.textContent = floor + ' этаж';
+  stayStatus.textContent = !stayRange || !inventory.length ? '' : 'Свободно ' + available.length + ' из ' + inventory.length + ' · демо';
+  floorFilter.hidden = !stayRange || available.length === inventory.length;
+  floorFilter.setAttribute('aria-pressed', String(!freeOnly));
 
+  const list = [];
   if (floor === '1') {
-    floorSelection.innerHTML = '<div class="floor-rooms"><div class="floor-showcase">' + floorCard({
-      title: 'Гастродом', description: '10:00–22:00 · меню, столики и банкеты',
+    list.push(floorRow({
+      title: 'Гастродом', description: 'Меню и бронь столика',
       photo: 'album-gastro-1.webp', attributes: 'data-floor-gastro',
-    }) + '</div></div>';
+    }));
   } else {
     const premium = !stayRange && rooms.find(room => room.floor === Number(floor));
     const numbers = stayRange && freeOnly ? available : inventory;
-    const pictured = [];
-    const numbered = [];
-    if (premium) pictured.push(floorCard({
+    if (premium) list.push(floorRow({
       title: premium.name, description: 'от ' + formatPrice(premium.weekday) + ' за ночь',
       photo: premium.images[0], attributes: 'data-category="' + premium.id + '" aria-haspopup="dialog"',
     }));
     for (const number of numbers) {
       const room = roomDirectory.get(number);
       const category = rooms.find(item => room?.roomId === item.id);
-      const photo = room?.images?.[0];
-      (photo ? pictured : numbered).push(floorCard({
-        title: category?.name ?? 'Номер № ' + number,
-        description: category ? 'от ' + formatPrice(category.weekday) + ' за ночь' : '',
-        photo, number,
+      list.push(floorRow({
+        title: 'Номер ' + number,
+        description: category ? category.name + ' · от ' + formatPrice(category.weekday) + ' за ночь' : '',
+        photo: room?.images?.[0],
         attributes: 'data-unit="' + number + '" aria-haspopup="dialog"',
         status: stayRange ? (available.includes(number) ? 'free' : 'busy') : '',
       }));
     }
-    floorSelection.innerHTML = pictured.length || numbered.length ? '<div class="floor-rooms">' +
-      (pictured.length ? '<div class="floor-showcase">' + pictured.join('') + '</div>' : '') +
-      (numbered.length ? '<div class="floor-numbers">' + numbered.join('') + '</div>' : '') + '</div>' :
-      '<div class="floor-empty"><strong>На эти даты этот этаж занят</strong><p>Выберите другой этаж или измените даты</p>' +
-        '<button type="button" class="stay-reset" data-stay-calendar aria-haspopup="dialog">Изменить даты</button></div>';
   }
+  floorSelection.innerHTML = list.length ? '<ul class="floor-rooms">' + list.join('') + '</ul>' :
+    '<div class="floor-empty"><strong>На эти даты свободных номеров нет</strong><p>Выберите другой этаж или измените даты</p></div>';
 
-  if (direction && !reducedMotion.matches) {
+  if (animate && !reducedMotion.matches) {
     floorSelection.firstElementChild.animate?.([
-      { opacity: .35, transform: 'translate(' + direction * 13 + 'px, 5px)' },
-      { opacity: 1, transform: 'translate(0, 0)' },
-    ], { duration: 280, easing: 'cubic-bezier(.2,.75,.22,1)' });
+      { opacity: .55, transform: 'translateY(4px)' },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: 210, easing: 'cubic-bezier(.2,.75,.22,1)' });
   }
 }
 
-function selectFloor(tab, scroll = false) {
+function selectFloor(tab) {
   const nextFloor = floorTabs.indexOf(tab);
   if (nextFloor < 0) return;
-  const direction = activeFloor < 0 || nextFloor === activeFloor ? 0 : Math.sign(nextFloor - activeFloor);
+  const changed = activeFloor >= 0 && nextFloor !== activeFloor;
   activeFloor = nextFloor;
   for (const button of floorTabs) button.setAttribute('aria-pressed', String(button === tab));
-  renderFloor(direction);
-  if (scroll) {
-    const strip = floors.getBoundingClientRect();
-    const card = tab.getBoundingClientRect();
-    if (card.left < strip.left || card.right > strip.right) {
-      floors.scrollTo({ left: floors.scrollLeft + card.left - strip.left, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-    }
-  }
+  renderFloor(changed);
 }
 
 floors.addEventListener('click', event => {
   const tab = event.target.closest('[data-floor]');
-  if (tab) selectFloor(tab, true);
+  if (tab) selectFloor(tab);
 });
 floors.addEventListener('keydown', event => {
   if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -245,11 +228,11 @@ floors.addEventListener('keydown', event => {
   event.preventDefault();
   const tab = floorTabs[(index + (event.key === 'ArrowRight' ? 1 : -1) + floorTabs.length) % floorTabs.length];
   tab.focus({ preventScroll: true });
-  selectFloor(tab, true);
+  selectFloor(tab);
 });
 floorFilter.addEventListener('click', () => {
   freeOnly = !freeOnly;
-  renderFloor(1);
+  renderFloor(true);
 });
 floorSelection.addEventListener('click', event => {
   if (!event.target.closest('[data-floor-gastro]')) return;
@@ -257,7 +240,7 @@ floorSelection.addEventListener('click', event => {
   document.querySelector('#gastro-title').focus({ preventScroll: true });
   gastro.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 });
-selectFloor(floorTabs[0]);
+selectFloor(firstRoomFloor);
 
 const gallery = document.querySelector('#gallery-grid');
 const galleryFilters = document.querySelector('#gallery-filters');
@@ -383,10 +366,9 @@ function setStayRange(range) {
   stayRange = range;
   freeOnly = Boolean(range);
   stayReset.hidden = !range;
-  floorDates.hidden = !range;
-  floorDates.textContent = range ? stayLabel(range) : '';
-  floorDates.setAttribute('aria-label', range ? 'Изменить даты, ' + floorDates.textContent : 'Изменить даты');
-  stayPickerTitle.textContent = range ? floorDates.textContent : 'Выбрать даты';
+  const dates = range ? stayLabel(range) : '';
+  stayPickerTitle.textContent = dates || 'Выбрать даты';
+  stayPicker.setAttribute('aria-label', range ? 'Изменить даты, ' + dates : 'Выбрать даты заезда и выезда');
   stayPickerNote.textContent = range
     ? nightsLabel((Date.parse(range.departure) - Date.parse(range.arrival)) / oneDay) + ' · изменить даты'
     : 'Заезд и выезд';
@@ -396,17 +378,17 @@ function setStayRange(range) {
   }
   const floorHasRoom = tab => roomNumbers[tab.dataset.floor]?.some(number => demoFree(range, number));
   const nextFloor = floorHasRoom(floorTabs[activeFloor]) ? floorTabs[activeFloor] :
-    floorTabs.find(floorHasRoom) ?? floorTabs.find(tab => roomNumbers[tab.dataset.floor]);
-  selectFloor(nextFloor, true);
+    floorTabs.find(floorHasRoom) ?? firstRoomFloor;
+  selectFloor(nextFloor);
 }
 
 function goToStay() {
-  document.querySelector('.stay-picker').click();
+  stayPicker.click();
 }
 
 stayReset.addEventListener('click', () => {
   setStayRange(null);
-  document.querySelector('.stay-picker').focus({ preventScroll: true });
+  stayPicker.focus({ preventScroll: true });
 });
 
 const booking = document.querySelector('#booking');

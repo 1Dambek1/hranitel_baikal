@@ -250,7 +250,7 @@ const setViewerActions = (() => {
     if (calendarContext) {
       openBooking(calendarContext, range);
     } else {
-      const results = document.querySelector('#floor-picker');
+      const results = document.querySelector('#rooms');
       floorTabs[activeFloor].focus({ preventScroll: true });
       results.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
     }
