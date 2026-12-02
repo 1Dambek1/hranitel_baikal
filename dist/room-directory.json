@@ -1,4 +1,18 @@
 {
-  "9": { "roomId": "comfort", "photos": ["album-unit9-1.webp", "album-unit9-2.webp", "album-unit9-3.webp"] },
-  "17": { "roomId": "comfort", "photos": ["album-unit17-1.webp", "album-unit17-2.webp", "album-unit17-3.webp"] }
+  "1": {"roomId": "comfort"},
+  "2": {"roomId": "family-comfort"},
+  "3": {"roomId": "suite"},
+  "4": {"roomId": "comfort"},
+  "5": {"roomId": "family"},
+  "6": {"roomId": "comfort"},
+  "7": {"roomId": "comfort"},
+  "8": {"roomId": "suite"},
+  "9": {"roomId": "comfort", "photos": ["album-unit9-1.webp", "album-unit9-2.webp", "album-unit9-3.webp"]},
+  "10": {"roomId": "family"},
+  "11": {"roomId": "comfort"},
+  "12": {"roomId": "comfort"},
+  "13": {"roomId": "presidential"},
+  "14": {"roomId": "comfort"},
+  "15": {"roomId": "family"},
+  "17": {"roomId": "comfort", "photos": ["album-unit17-1.webp", "album-unit17-2.webp", "album-unit17-3.webp"]}
 }

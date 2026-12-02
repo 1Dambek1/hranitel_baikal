@@ -64,6 +64,41 @@ function ecviStayFilter(segment, arrival, departure) {
   return { SegmentID: segment, CheckIn: arrival + ' 14:00:00', CheckOut: departure + ' 12:00:00' };
 }
 
+export async function collectPublicAvailability(env, days = 35) {
+  const settings = ecviSettings(env);
+  if (!settings) return { status: 'unavailable' };
+  const segment = await ecviRoomSegment(env, settings, AbortSignal.timeout(8000));
+  if (!segment) return { status: 'unavailable' };
+  const first = parseCalendar(dateInListvyanka.format(new Date()));
+  const iso = timestamp => new Date(timestamp).toISOString().slice(0, 10);
+  const nights = {};
+  const rooms = {};
+  let next = 0;
+  const checkedAt = new Date().toISOString();
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (next < days) {
+      const start = first + next++ * overnight;
+      const date = iso(start);
+      try {
+        const filter = ecviStayFilter(segment, date, iso(start + overnight));
+        const rows = await readEcvi('avaliable_resources', filter, settings, AbortSignal.timeout(9000));
+        if (!rows || rows.some(row => typeof row?.ResourceName !== 'string')) continue;
+        const free = [];
+        for (const row of rows) {
+          const number = row.ResourceName.trim();
+          if (!/^(?:[1-9]|1[0-7])$/.test(number)) continue;
+          free.push(Number(number));
+          rooms[number] = String(row.ResourceTypeID);
+        }
+        nights[date] = [...new Set(free)].sort((left, right) => left - right);
+      } catch {
+        // A failed day stays unknown in the public calendar.
+      }
+    }
+  }));
+  return Object.keys(nights).length ? { status: 'live', checkedAt, nights, rooms } : { status: 'unavailable' };
+}
+
 async function ecviRoomSegment(env, settings, signal) {
   if (env.ECVI_SEGMENT_ID?.trim()) return env.ECVI_SEGMENT_ID.trim();
   if (settings.external) return null;

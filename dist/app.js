@@ -61,10 +61,10 @@ const categoryPhotos = (id, additional) => {
 };
 const floorPreviews = {
   1: { title: 'Гастродом', source: '1 этаж', photos: gastroGallery },
-  2: { title: 'Семейный и Семейный комфорт', source: 'Фото категорий отеля',
-    photos: [...categoryPhotos('family', 'floor-family.webp'), ...categoryPhotos('family-comfort')] },
-  3: { title: 'Люкс и Комфорт+', source: 'Фото категорий отеля',
-    photos: [...categoryPhotos('suite', 'floor-suite.webp'), ...categoryPhotos('comfort', 'floor-comfort.webp')] },
+  2: { title: 'Комфорт+ и Семейный комфорт', source: 'Фото категорий',
+    photos: [...categoryPhotos('comfort', 'floor-comfort.webp'), ...categoryPhotos('family-comfort')] },
+  3: { title: 'Люкс, Комфорт+ и Семейный', source: 'Фото категорий',
+    photos: [...categoryPhotos('suite', 'floor-suite.webp'), ...categoryPhotos('comfort'), ...categoryPhotos('family', 'floor-family.webp')] },
   4: { title: 'Комфорт+ · номер 9', source: '4 этаж', number: 9,
     photos: [['album-unit9-1.webp', 'Комфорт+ · номер 9']] },
   5: { title: 'Президентский', source: '5 этаж', photos: categoryPhotos('presidential', 'floor-presidential.webp') },
@@ -140,6 +140,9 @@ let activeFloor = -1;
 let activeFloorPhotos = [];
 let stayRange = null;
 let freeOnly = false;
+let availabilityData;
+let availabilityRequest;
+let lastAvailabilityRequest = 0;
 
 function nightsLabel(count) {
   return count + ' ' + ({ one: 'ночь', few: 'ночи' }[countEnding.select(count)] ?? 'ночей');
@@ -152,23 +155,50 @@ function stayLabel(range) {
   return dayFormat.format(start) + ' — ' + dayFormat.format(end);
 }
 
-// A repeatable sample occupancy pattern is shared by the calendar and the floor results.
-function demoNight(day, number) {
-  const date = new Date(day).getUTCDate();
-  return date === 11 || date === 12 || (Math.floor(day / oneDay) + (number ?? 19) * 7) % 19 < 4 ? 'busy' : 'free';
+function refreshAvailability() {
+  if (availabilityRequest) return availabilityRequest;
+  if (Date.now() - lastAvailabilityRequest < 60_000) return Promise.resolve();
+  lastAvailabilityRequest = Date.now();
+  availabilityRequest = fetch('./availability.json', { cache: 'no-store', signal: AbortSignal.timeout?.(5500) })
+    .then(response => response.ok ? response.json() : null)
+    .then(data => {
+      if (data?.status === 'live' && data.nights && data.rooms && Number.isFinite(Date.parse(data.checkedAt))) {
+        availabilityData = data;
+      }
+    })
+    .catch(() => {})
+    .finally(() => { availabilityRequest = null; });
+  return availabilityRequest;
 }
 
-function demoFree(range, number) {
-  for (let day = Date.parse(range.arrival), end = Date.parse(range.departure); day <= end; day += oneDay) {
-    if (demoNight(day, number) === 'busy') return false;
+function currentAvailability() {
+  return availabilityData && Date.now() - Date.parse(availabilityData.checkedAt) <= 120 * 60_000 ? availabilityData : null;
+}
+
+function nightAvailability(day, snapshot = currentAvailability()) {
+  const free = snapshot?.nights[new Date(day).toISOString().slice(0, 10)];
+  return Array.isArray(free) ? free : null;
+}
+
+function rangeRoomStatus(start, end, number, snapshot = currentAvailability()) {
+  if (!snapshot?.rooms[number] || !Number.isFinite(start) || !Number.isFinite(end) || end < start) return 'unknown';
+  let unknown = false;
+  for (let day = start; day <= end; day += oneDay) {
+    const free = nightAvailability(day, snapshot);
+    if (!free) unknown = true;
+    else if (!free.includes(number)) return 'busy';
   }
-  return true;
+  return unknown ? 'unknown' : 'free';
+}
+
+function stayRoomStatus(range, number) {
+  return rangeRoomStatus(Date.parse(range.arrival), Date.parse(range.departure), number);
 }
 
 function floorRow({ title, description, photo, attributes, status }) {
   const image = photo ? '<img src="photos/' + photo + '" alt="" width="58" height="42" loading="lazy" decoding="async">' : '';
   const badge = status ? '<small class="floor-row-status" data-night="' + status + '">' +
-    (status === 'free' ? 'Свободен' : 'Занят') + '</small>' : '';
+    ({ free: 'Свободен', busy: 'Занят', unknown: 'Уточнить' }[status]) + '</small>' : '';
   return '<li><button type="button" class="floor-room" ' + attributes + '><span class="floor-room-copy">' +
     '<span class="floor-room-heading"><strong>' + title + '</strong>' + badge + '</span>' +
     (description ? '<small>' + description + '</small>' : '') + '</span>' + image + icon('next') + '</button></li>';
@@ -200,18 +230,18 @@ function renderFloor(animate = false) {
   const floor = tab.dataset.floor;
   const inventory = roomNumbers[floor] ?? [];
   showFloorPreview(floor, animate);
-  const available = stayRange ? inventory.filter(number => demoFree(stayRange, number)) : [];
+  const available = stayRange ? inventory.filter(number => stayRoomStatus(stayRange, number) === 'free') : [];
   for (const button of floorTabs) {
     const value = button.dataset.floor;
     const numbers = roomNumbers[value] ?? [];
-    const count = stayRange && numbers.length ? numbers.filter(number => demoFree(stayRange, number)).length : null;
+    const count = stayRange && numbers.length ? numbers.filter(number => stayRoomStatus(stayRange, number) === 'free').length : null;
     const note = value === '1' ? ' · Гастродом' : count === null ? '' : ' · свободно ' + count;
     button.setAttribute('aria-label', value + ' этаж' + note);
   }
 
   floorCurrent.textContent = floor + ' этаж';
   stayStatus.textContent = !inventory.length ? 'Ресторан отеля' :
-    stayRange ? 'Свободно ' + available.length + ' из ' + inventory.length + ' · демо' : 'Выберите номер';
+    stayRange ? 'Свободных номеров: ' + available.length : 'Выберите номер';
   floorFilter.hidden = !stayRange || available.length === inventory.length;
   floorFilter.setAttribute('aria-pressed', String(!freeOnly));
 
@@ -222,21 +252,16 @@ function renderFloor(animate = false) {
       photo: 'album-gastro-1.webp', attributes: 'data-floor-gastro',
     }));
   } else {
-    const premium = !stayRange && rooms.find(room => room.floor === Number(floor));
     const numbers = stayRange && freeOnly ? available : inventory;
-    if (premium) list.push(floorRow({
-      title: premium.name, description: 'от ' + formatPrice(premium.weekday) + ' за ночь',
-      photo: premium.images[0], attributes: 'data-category="' + premium.id + '" aria-haspopup="dialog"',
-    }));
     for (const number of numbers) {
       const room = roomDirectory.get(number);
       const category = rooms.find(item => room?.roomId === item.id);
       list.push(floorRow({
-        title: 'Номер ' + number,
-        description: category ? category.name + ' · от ' + formatPrice(category.weekday) + ' за ночь' : '',
-        photo: room?.images?.[0],
+        title: 'Номер ' + number + (category ? ' · ' + category.name : ''),
+        description: category ? 'от ' + formatPrice(category.weekday) + ' за ночь' : '',
+        photo: room?.images?.[0] ?? category?.images[0],
         attributes: 'data-unit="' + number + '" aria-haspopup="dialog"',
-        status: stayRange ? (available.includes(number) ? 'free' : 'busy') : '',
+        status: stayRange ? stayRoomStatus(stayRange, number) : '',
       }));
     }
   }
@@ -421,7 +446,7 @@ function setStayRange(range) {
     renderFloor();
     return;
   }
-  const floorHasRoom = tab => roomNumbers[tab.dataset.floor]?.some(number => demoFree(range, number));
+  const floorHasRoom = tab => roomNumbers[tab.dataset.floor]?.some(number => stayRoomStatus(range, number) === 'free');
   const nextFloor = floorHasRoom(floorTabs[activeFloor]) ? floorTabs[activeFloor] :
     floorTabs.find(floorHasRoom) ?? firstRoomFloor;
   selectFloor(nextFloor);
@@ -437,55 +462,30 @@ stayReset.addEventListener('click', () => {
 });
 
 const booking = document.querySelector('#booking');
-const bookingTitle = document.querySelector('#booking-title');
 const bookingPhoto = document.querySelector('#booking-photo');
-const bookingPrice = document.querySelector('#booking-price');
-const bookingStatus = document.querySelector('#booking-status');
-const bookingConfirm = document.querySelector('#booking-confirm');
 const bookingEdit = document.querySelector('#booking-edit');
-const bookingDone = document.querySelector('#booking-done');
 
 function openBooking(context, range, openCalendar) {
-  if (!demoFree(range, context.number)) return;
+  if (stayRoomStatus(range, context.number) !== 'free') {
+    openCalendar(context, range);
+    return;
+  }
   const details = roomDirectory.get(context.number);
   const category = rooms.find(room => room.id === (context.roomId ?? details?.roomId));
-  const photo = context.number ? details?.images?.[0] : category?.images[0];
+  const photo = details?.images?.[0] ?? category?.images[0];
   const nights = (Date.parse(range.departure) - Date.parse(range.arrival)) / oneDay;
-  bookingTitle.textContent = 'Проверьте бронь';
   bookingPhoto.hidden = !photo;
   if (photo) bookingPhoto.src = 'photos/' + photo;
   else bookingPhoto.removeAttribute('src');
   document.querySelector('#booking-unit').textContent = context.number ? 'Номер № ' + context.number +
     (category ? ' · ' + category.name : '') : category.name;
   document.querySelector('#booking-dates').textContent = stayLabel(range) + ' · ' + nightsLabel(nights);
-  bookingPrice.hidden = !category;
-  if (category) {
-    let total = 0;
-    for (let day = Date.parse(range.arrival); day < Date.parse(range.departure); day += oneDay) {
-      const weekday = new Date(day).getUTCDay();
-      total += weekday === 0 || weekday === 6 ? category.weekend : category.weekday;
-    }
-    bookingPrice.textContent = formatPrice(total) + ' · базовый тариф';
-  }
-  bookingStatus.textContent = 'Пробное бронирование без оплаты';
-  bookingConfirm.hidden = false;
-  bookingEdit.hidden = false;
   bookingEdit.onclick = () => {
     booking.close();
     openCalendar(context, range);
   };
-  bookingDone.hidden = true;
   booking.showModal();
 }
-
-bookingConfirm.addEventListener('click', () => {
-  bookingTitle.textContent = 'Демобронь готова';
-  bookingStatus.textContent = 'Вы прошли пробное бронирование';
-  bookingConfirm.hidden = true;
-  bookingEdit.hidden = true;
-  bookingDone.hidden = false;
-  bookingDone.focus();
-});
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');

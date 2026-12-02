@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
 permissions:
   actions: read
   contents: read
@@ -36,6 +38,15 @@ jobs:
           fs.writeFileSync('dist/index.html', page
             .replaceAll('data-reception href="tel:+79953235878"', 'data-reception href="' + href + '"'));
           NODE
+      - name: Read availability from ECVI
+        env:
+          ECVI_PMS_BASE_URL: https://ecvi.rt.ru/pmsapi
+          ECVI_HOTEL_ID: '50'
+          ECVI_SEGMENT_ID: '195'
+          ECVI_PMS_USERNAME: ${{ secrets.ECVI_PMS_USERNAME }}
+          ECVI_PMS_PASSWORD: ${{ secrets.ECVI_PMS_PASSWORD }}
+          ECVI_HOTEL_TOKEN: ${{ secrets.ECVI_HOTEL_TOKEN }}
+        run: node server/publish-availability.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

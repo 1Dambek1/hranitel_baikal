@@ -12,11 +12,12 @@
   <link rel="preload" as="image" href="photos/winter-cover.webp" imagesrcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" imagesizes="(max-width: 680px) 100vw, 60vw">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand.png" type="image/png">
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
-  <script src="app.js?v=30" defer></script>
-  <script src="room-directory.js?v=29" defer></script>
-  <script src="concierge.js?v=27" defer></script>
+  <script src="app.js?v=31" defer></script>
+  <script src="room-directory.js?v=31" defer></script>
+  <script src="concierge.js?v=31" defer></script>
+  <script src="banquet.js?v=31" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -69,17 +70,6 @@
       </div>
     </section>
 
-    <section class="hotel-story" id="hotel">
-      <div class="section story-inner">
-        <figure class="reception-photo reveal"><img src="photos/album-lobby-1.webp" width="1080" height="724" alt="Ресепшен со стеклянной лестницей" loading="lazy" decoding="async"></figure>
-        <div class="hotel-description reveal">
-          <h2>У самого Байкала</h2>
-          <p>Отель стоит на берегу Байкала в Листвянке. В части номеров есть свои балконы, а из окон видны озеро или лес. На первом этаже открыт Гастродом, а для деловых встреч есть зал с панорамной верандой</p>
-          <a class="text-link" href="#map">Как к нам добраться <svg class="icon"><use href="#i-arrow"/></svg></a>
-        </div>
-      </div>
-    </section>
-
     <section class="section gallery-section" id="gallery">
       <div class="section-heading reveal"><h2>Фото отеля</h2></div>
       <div class="gallery-filters" id="gallery-filters" aria-label="Разделы галереи">
@@ -124,7 +114,7 @@
           <div id="floor-results" class="floor-results">
             <div class="floor-summary">
               <div><h3 id="floor-current"></h3><p id="stay-status" role="status"></p></div>
-              <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Показать занятые</button>
+              <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Все номера</button>
             </div>
             <div id="floor-selection"></div>
           </div>
@@ -143,14 +133,39 @@
             <p class="gastro-meta">Первый этаж <span aria-hidden="true">·</span> 10:00–22:00</p>
             <h2 id="gastro-title" tabindex="-1">Гастродом</h2>
             <p class="gastro-intro">Завтрак у окна, обед после прогулки или ужин с видом на Байкал</p>
+            <p class="gastro-breakfast">Завтрак <strong>500 ₽ за гостя</strong></p>
             <div class="gastro-actions">
               <a class="button gastro-menu" href="https://hranitelbaikala.myresto.online/ru/category/zakuski" target="_blank" rel="noopener noreferrer">Смотреть меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
               <a class="button gastro-reserve" id="gastro-booking" href="tel:+79951652878" aria-label="Забронировать столик по телефону">
                 Забронировать столик <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
               </a>
+              <button type="button" class="button gastro-event" id="gastro-event" aria-expanded="false" aria-controls="banquet-calculator">Праздник, день рождения, свадьба <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
             </div>
-            <p class="gastro-breakfast">Завтрак <strong>500 ₽ за гостя</strong></p>
           </div>
+          <section class="banquet-calculator" id="banquet-calculator" aria-labelledby="banquet-title" hidden>
+            <div><h3 id="banquet-title">Рассчитать праздник</h3><p>Закрытие Гастродома на 6 часов · от 5 до 40 гостей</p></div>
+            <fieldset>
+              <legend>Когда планируете мероприятие</legend>
+              <div class="banquet-periods">
+                <label><input type="radio" name="banquet-period" value="weekday"><span>Будни</span></label>
+                <label><input type="radio" name="banquet-period" value="weekend" checked><span>Выходные</span></label>
+                <label><input type="radio" name="banquet-period" value="season"><span>Сезон и праздники</span></label>
+              </div>
+            </fieldset>
+            <div class="banquet-inputs">
+              <div><label for="banquet-guests">Гостей <output id="banquet-guests-value" for="banquet-guests">30</output></label><input id="banquet-guests" type="range" min="5" max="40" value="30"></div>
+              <div><label for="banquet-average">Заказ на гостя <output id="banquet-average-value" for="banquet-average">4 000 ₽</output></label><input id="banquet-average" type="range" min="3500" max="6500" step="100" value="4000"></div>
+            </div>
+            <dl class="banquet-estimate">
+              <div><dt>Меню</dt><dd id="banquet-food"></dd></div>
+              <div><dt>Закрытие зала</dt><dd id="banquet-rent"></dd></div>
+              <div><dt>Минимальный заказ</dt><dd id="banquet-minimum"></dd></div>
+              <div><dt>Бесплатное закрытие от</dt><dd id="banquet-threshold"></dd></div>
+            </dl>
+            <p class="banquet-total" id="banquet-total" role="status"></p>
+            <p class="banquet-note">Расчёт предварительный · Напитки, продление и допуслуги отдельно · На 31 декабря действуют особые условия</p>
+            <a class="button gastro-menu" href="tel:+79951652878">Обсудить дату и меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </section>
         </div>
         <div class="gastro-lower reveal">
           <div class="gastro-gallery" role="group" aria-label="Фотографии Гастродома">
@@ -200,20 +215,18 @@
 
   <dialog class="sheet booking-sheet" id="booking" aria-labelledby="booking-title">
     <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <p class="stay-mode">Демо-бронирование</p>
-    <h2 id="booking-title">Проверьте бронь</h2>
+    <p class="stay-mode">Бронирование</p>
+    <h2 id="booking-title">Ваши даты и номер</h2>
     <div class="booking-review">
       <img id="booking-photo" alt="" width="620" height="340" hidden>
       <div>
         <strong id="booking-unit"></strong>
         <p id="booking-dates"></p>
-        <p id="booking-price" hidden></p>
       </div>
     </div>
-    <p id="booking-status" class="booking-note" role="status">Это пример брони</p>
-    <button class="button stay-cta" id="booking-confirm" type="button">Подтвердить демобронь</button>
+    <p class="booking-note">В форме отеля укажите эти даты и выберите категорию. Форма покажет актуальную стоимость</p>
+    <a class="button stay-cta" href="https://hranitel-baikala.vercel.app/#booking" target="_blank" rel="noopener noreferrer">Открыть форму бронирования</a>
     <button class="booking-edit" id="booking-edit" type="button">Изменить даты</button>
-    <button class="button stay-cta" id="booking-done" type="button" data-close hidden>Готово</button>
   </dialog>
 
   <dialog class="sheet booking-sheet" id="room-unit" aria-labelledby="unit-title">
@@ -228,7 +241,7 @@
 
   <dialog class="sheet booking-sheet room-calendar" id="room-calendar" aria-labelledby="calendar-title">
     <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть календарь"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <p class="stay-mode" id="calendar-context">Демо-бронирование</p>
+    <p class="stay-mode" id="calendar-context">Бронирование</p>
     <h2 id="calendar-title">Даты поездки</h2>
     <div class="calendar-range" role="group" aria-label="Какую дату изменить">
       <button id="calendar-arrival" type="button" aria-pressed="true"><span>Заезд</span><strong>Выберите дату</strong></button>
@@ -242,13 +255,15 @@
       </div>
       <div class="calendar-grid" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
       <div class="calendar-grid" id="calendar-days" role="group" aria-label="Дни месяца"></div>
-      <div class="calendar-legend" id="calendar-legend">
-        <span data-night="free">Есть номера</span><span data-night="busy">Всё занято</span>
+      <div class="calendar-tools">
+        <div class="calendar-legend" id="calendar-legend"><span data-night="free">Есть номера</span><span data-night="busy">Всё занято</span></div>
+        <button id="calendar-free-only" class="calendar-filter" type="button" aria-pressed="false" aria-controls="calendar-days">Свободные дни</button>
       </div>
     </div>
     <div class="calendar-footer">
       <p id="calendar-status" class="unit-context" role="status"></p>
       <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled>Показать номера</button>
+      <a class="booking-edit calendar-fallback" href="https://hranitel-baikala.vercel.app/#booking" target="_blank" rel="noopener noreferrer">Проверить даты в форме отеля</a>
     </div>
   </dialog>
 
