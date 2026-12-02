@@ -3,6 +3,7 @@
   const calculator = document.querySelector('#banquet-calculator');
   const guestsInput = calculator.querySelector('#banquet-guests');
   const averageInput = calculator.querySelector('#banquet-average');
+  const exclusive = calculator.querySelector('#banquet-exclusive');
   const rates = {
     weekday: { rent: 20000, threshold: 80000, minimum: 60000 },
     weekend: { rent: 30000, threshold: 120000, minimum: 90000 },
@@ -14,12 +15,16 @@
     const period = calculator.querySelector('[name="banquet-period"]:checked').value;
     const rate = rates[period];
     const guests = Number(guestsInput.value);
+    const minimumAverage = period === 'weekend' ? 4000 : 3500;
+    averageInput.min = minimumAverage;
     const average = Number(averageInput.value);
     const food = guests * average;
     const missing = Math.max(0, rate.minimum - food);
     const rent = Math.min(rate.rent, Math.max(0, rate.threshold - food));
     write('guests-value', guests);
     write('average-value', formatPrice(average));
+    write('average-min', 'От ' + formatPrice(minimumAverage) + ' за гостя');
+    exclusive.hidden = guests < 30;
     write('food', formatPrice(food));
     write('rent', missing ? 'После минимального заказа' : rent ? formatPrice(rent) : 'Бесплатно');
     write('minimum', formatPrice(rate.minimum));

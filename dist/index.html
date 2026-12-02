@@ -11,16 +11,16 @@
   <title>Хранитель Байкала · Отель в Листвянке</title>
   <link rel="preload" as="image" href="photos/winter-cover.webp" imagesrcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" imagesizes="(max-width: 680px) 100vw, 60vw">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
-  <link rel="icon" href="photos/brand.png" type="image/png">
+  <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=34">
+  <link rel="stylesheet" href="style.css?v=35">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=34" defer></script>
+  <script src="app.js?v=35" defer></script>
   <script src="room-directory.js?v=34" defer></script>
   <script src="concierge.js?v=32" defer></script>
-  <script src="banquet.js?v=31" defer></script>
+  <script src="banquet.js?v=35" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -42,7 +42,7 @@
 
   <header class="site-header" id="home">
     <div class="section header-row">
-      <a class="brand" href="#home"><img class="brand-mark" src="photos/brand.png" width="42" height="42" alt=""><span>Хранитель Байкала</span></a>
+      <a class="brand" href="#home"><img class="brand-mark" src="photos/brand-blue.webp" width="42" height="42" alt=""><span>Хранитель Байкала<small lang="en">Guardian of Baikal</small></span></a>
       <nav aria-label="Разделы отеля"><a href="#rooms">Номера</a><a href="#gallery">Фото</a><a href="#map">Как добраться</a></nav>
       <div class="header-controls">
         <button class="icon-button" type="button" id="fullscreen" aria-label="На весь экран" hidden><svg class="icon"><use href="#i-full"/></svg></button>
@@ -63,7 +63,7 @@
           <p>Отель между лесом и озером</p>
           <div class="hero-actions">
             <button type="button" class="button gold" data-stay-calendar="rates" aria-haspopup="dialog">Забронировать <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-            <a class="button hero-gallery" href="#gallery">Фото отеля</a>
+            <a class="button hero-gallery" href="#rooms">Номера по этажам</a>
           </div>
         </div>
         <div class="hero-controls">
@@ -74,17 +74,6 @@
           </div>
         </div>
       </div>
-    </section>
-
-    <section class="section gallery-section" id="gallery">
-      <div class="section-heading reveal"><h2>Фото отеля</h2></div>
-      <div class="gallery-filters" id="gallery-filters" aria-label="Разделы галереи">
-        <button type="button" data-gallery="all" aria-pressed="true">Все фото</button>
-        <button type="button" data-gallery="hotel" aria-pressed="false">Отель</button>
-        <button type="button" data-gallery="rooms" aria-pressed="false">Номера</button>
-      </div>
-      <div class="gallery-grid" id="gallery-grid" aria-label="Фотографии отеля"></div>
-      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><button class="button primary" type="button" data-stay-calendar aria-haspopup="dialog">Выбрать даты <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
     </section>
 
     <section class="floor-panel" id="rooms" aria-labelledby="floor-title">
@@ -101,11 +90,11 @@
           <h3 id="floor-picker-title"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Выберите этаж</h3>
           <button type="button" class="stay-reset" id="stay-reset" hidden>Сбросить даты</button>
           <div id="floor-tabs" class="floor-tabs" role="group" aria-labelledby="floor-picker-title">
-            <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-deck">1</button>
-            <button type="button" data-floor="2" aria-pressed="false" aria-label="2 этаж" aria-controls="floor-deck">2</button>
-            <button type="button" data-floor="3" aria-pressed="false" aria-label="3 этаж" aria-controls="floor-deck">3</button>
-            <button type="button" data-floor="4" aria-pressed="false" aria-label="4 этаж" aria-controls="floor-deck">4</button>
-            <button type="button" data-floor="5" aria-pressed="false" aria-label="5 этаж" aria-controls="floor-deck">5</button>
+            <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-deck"><img src="photos/floor-tab-1.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>1 этаж</span></button>
+            <button type="button" data-floor="2" aria-pressed="false" aria-controls="floor-deck"><img src="photos/floor-tab-2.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>2 этаж</span></button>
+            <button type="button" data-floor="3" aria-pressed="false" aria-controls="floor-deck"><img src="photos/floor-tab-3.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>3 этаж</span></button>
+            <button type="button" data-floor="4" aria-pressed="false" aria-controls="floor-deck"><img src="photos/floor-tab-4.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>4 этаж</span></button>
+            <button type="button" data-floor="5" aria-pressed="true" aria-controls="floor-deck"><img src="photos/floor-tab-5.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>5 этаж</span></button>
           </div>
         </div>
         <div class="floor-deck" id="floor-deck">
@@ -126,6 +115,17 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="section gallery-section" id="gallery">
+      <div class="section-heading reveal"><h2>Фото отеля</h2></div>
+      <div class="gallery-filters" id="gallery-filters" aria-label="Разделы галереи">
+        <button type="button" data-gallery="hotel" aria-pressed="true">Отель</button>
+        <button type="button" data-gallery="rooms" aria-pressed="false">Номера</button>
+        <button type="button" data-gallery="all" aria-pressed="false">Все фото</button>
+      </div>
+      <div class="gallery-grid" id="gallery-grid" aria-label="Фотографии отеля"></div>
+      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><button class="button primary" type="button" data-stay-calendar aria-haspopup="dialog">Выбрать даты <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
     </section>
 
     <section class="section events" id="events" aria-label="Гастродом и конференц-зал">
@@ -160,8 +160,9 @@
             </fieldset>
             <div class="banquet-inputs">
               <div><label for="banquet-guests">Гостей <output id="banquet-guests-value" for="banquet-guests">30</output></label><input id="banquet-guests" type="range" min="5" max="40" value="30"></div>
-              <div><label for="banquet-average">Заказ на гостя <output id="banquet-average-value" for="banquet-average">4 000 ₽</output></label><input id="banquet-average" type="range" min="3500" max="6500" step="100" value="4000"></div>
+              <div><label for="banquet-average">Заказ на гостя <output id="banquet-average-value" for="banquet-average">4 000 ₽</output></label><input id="banquet-average" type="range" min="4000" max="6500" step="100" value="4000"><small id="banquet-average-min">От 4 000 ₽ за гостя</small></div>
             </div>
+            <aside class="banquet-exclusive" id="banquet-exclusive"><strong>Спецобслуживание от 30 гостей</strong><p>Банкетное меню и зал только для вашей компании. Во время мероприятия других гостей в зал не пускаем</p></aside>
             <dl class="banquet-estimate">
               <div><dt>Меню</dt><dd id="banquet-food"></dd></div>
               <div><dt>Закрытие зала</dt><dd id="banquet-rent"></dd></div>
@@ -170,7 +171,7 @@
             </dl>
             <p class="banquet-total" id="banquet-total" role="status"></p>
             <p class="banquet-note">Расчёт предварительный · Напитки, продление и допуслуги отдельно · На 31 декабря действуют особые условия</p>
-            <a class="button gastro-menu" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Обсудить дату и меню <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
+            <a class="button gastro-menu" href="tel:+79951652878">Обсудить дату и меню <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></a>
           </section>
         </div>
         <div class="gastro-lower reveal">
@@ -181,7 +182,7 @@
           <div class="gastro-banquet">
             <h3>Банкеты и свадьбы</h3>
             <p>До 50 гостей. Банкетное меню и условия подскажет администратор Гастродома</p>
-            <a class="gastro-banquet-link" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Обсудить мероприятие <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
+            <a class="button gastro-reserve" href="tel:+79951652878">Позвонить в Гастродом <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></a>
           </div>
         </div>
       </section>
@@ -190,7 +191,13 @@
           <img src="photos/album-conf-1.webp" alt="" loading="lazy" decoding="async">
           <div><h2>Конференц-зал</h2><p>40 мест · 1 500 ₽ в час</p></div><svg class="icon"><use href="#i-next"/></svg>
         </summary>
-        <div class="event-content"><p>Зал для встреч и презентаций с выходом на панорамную веранду</p><details><summary>Оборудование и сопровождение</summary><dl id="equipment"></dl></details></div>
+        <div class="event-content">
+          <p>Зал для встреч и презентаций с выходом на панорамную веранду</p>
+          <a class="button primary" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Обсудить конференцию <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
+          <details class="equipment-calculator"><summary>Рассчитать зал и оборудование <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></summary>
+            <div class="equipment-calc-body"><label class="equipment-hours">Часов аренды <input id="equipment-hours" type="number" min="1" step="1" value="1" inputmode="numeric"></label><div id="equipment"></div><p class="equipment-sum"><span>Предварительный итог</span><output id="equipment-total" aria-live="polite">1 500 ₽</output></p></div>
+          </details>
+        </div>
       </details>
     </section>
 
@@ -207,8 +214,12 @@
 
   <footer class="site-footer">
     <div class="section footer-inner">
-      <div><a class="footer-brand" href="#home">Хранитель Байкала</a><p>Листвянка, Партизанская, 1</p></div>
-      <div class="footer-actions"><a href="tel:+79953235878">+7 995 323-58-78</a><a class="footer-chat" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать администратору <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+      <div><a class="footer-brand" href="#home"><img src="photos/brand-lockup.webp" loading="lazy" decoding="async" alt="Хранитель Байкала · Guardian of Baikal" width="245" height="245"></a><p>Листвянка, Партизанская, 1</p></div>
+      <div class="footer-contacts">
+        <div><p>Менеджер отеля</p><a class="footer-phone" href="tel:+79953235878">+7 (995) 323-58-78</a></div>
+        <div><p>Гастродом</p><a class="footer-phone" href="tel:+79951652878">+7 (995) 165-28-78</a></div>
+        <div class="footer-actions"><a class="button footer-chat" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать в MAX</a><a class="button footer-chat" href="https://t.me/+79953235878" target="_blank" rel="noopener">Telegram</a></div>
+      </div>
     </div>
   </footer>
 
@@ -226,8 +237,9 @@
       <p class="booking-portal-selection" id="booking-selection" hidden></p>
       <div class="booking-portal-links">
         <button class="booking-edit" id="booking-edit" type="button" hidden>Изменить даты</button>
-        <a class="booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать администратору</a>
+        <a class="booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Бронь без почты</a>
       </div>
+      <details class="payment-terms"><summary>Оплата и возврат</summary><p>В отеле принимают наличные, карты «Мир», Visa International и Mastercard Worldwide, а также оплату через СБП</p><p>Заявление на возврат нужно подать не позднее чем за 7 дней до заезда. Деньги вернутся на банковский счёт в течение 5–30 рабочих дней. Срок зависит от банка</p></details>
     </header>
     <div class="booking-portal-body">
       <p class="booking-portal-status" id="booking-status" role="status">Открываем форму отеля</p>

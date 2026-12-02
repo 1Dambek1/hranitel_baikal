@@ -71,17 +71,17 @@ const floorPreviews = {
 };
 
 const equipment = [
-  ['Мультимедиа проектор', '4 000 ₽/день'],
-  ['Подвесной экран', '1 000 ₽/день'],
-  ['Акустическая система', '2 000 ₽/день'],
-  ['Радиомикрофон', '500 ₽/день'],
-  ['Флипчарт (20 листов и маркеры)', '1 500 ₽/день'],
-  ['Ноутбук', '1 000 ₽/день'],
-  ['Магнитно-маркерная доска', '1 500 ₽/день'],
-  ['Блокнот и ручка', '250 ₽/шт.'],
-  ['Вода в бутылке', '50 ₽/шт.'],
-  ['Настройка и удалённое сопровождение', '3 000 ₽/день'],
-  ['Присутствие системного администратора', '6 000 ₽/день'],
+  ['Мультимедиа проектор', 4000],
+  ['Подвесной экран', 1000],
+  ['Акустическая система', 2000],
+  ['Радиомикрофон', 500],
+  ['Флипчарт (20 листов и маркеры)', 1500],
+  ['Ноутбук', 1000],
+  ['Магнитно-маркерная доска', 1500],
+  ['Блокнот и ручка', 250, 'шт.'],
+  ['Вода в бутылке', 50, 'шт.'],
+  ['Настройка и удалённое сопровождение', 3000],
+  ['Присутствие системного администратора', 6000],
 ];
 
 const currency = new Intl.NumberFormat('ru-RU', {
@@ -295,7 +295,6 @@ function selectFloor(tab) {
   if (nextFloor < 0) return;
   const changed = activeFloor >= 0 && nextFloor !== activeFloor;
   activeFloor = nextFloor;
-  floors.style.setProperty('--lift-floor', activeFloor);
   for (const button of floorTabs) button.setAttribute('aria-pressed', String(button === tab));
   renderFloor(changed);
 }
@@ -330,7 +329,7 @@ const gallery = document.querySelector('#gallery-grid');
 const galleryFilters = document.querySelector('#gallery-filters');
 const morePhotos = document.querySelector('#gallery-more');
 const hotelPhotos = new Set(hotelGallery.map(([file]) => file));
-let galleryPhotos = photos;
+let galleryPhotos = hotelGallery;
 
 function showMorePhotos() {
   const start = gallery.childElementCount;
@@ -442,9 +441,20 @@ sceneTabs.addEventListener('click', event => {
 onHorizontalSwipe(document.querySelector('.hero'), direction =>
   void showScene((requestedScene + direction + scenes.length) % scenes.length));
 
-document.querySelector('#equipment').innerHTML = equipment.map(([item, price]) =>
-  '<div><dt>' + item + '</dt><dd>' + price + '</dd></div>'
-).join('');
+const equipmentList = document.querySelector('#equipment');
+const equipmentHours = document.querySelector('#equipment-hours');
+const equipmentTotal = document.querySelector('#equipment-total');
+equipmentList.innerHTML = equipment.map(([name, price, unit = 'день'], index) =>
+  '<label class="equipment-item"><span>' + name + '<small>' + formatPrice(price) + ' / ' + unit + '</small></span>' +
+  '<input type="number" min="0" step="1" value="0" inputmode="numeric" aria-label="' + name + ' — ' +
+  (unit === 'день' ? 'количество дней' : 'количество штук') + '" data-equipment="' + index + '"></label>').join('');
+const equipmentCounts = [...equipmentList.querySelectorAll('input')];
+function updateEquipmentTotal() {
+  const quantity = input => Math.max(Number(input.min), Math.floor(input.valueAsNumber || 0));
+  equipmentTotal.value = formatPrice(quantity(equipmentHours) * 1500 + equipmentCounts.reduce(
+    (sum, input, index) => sum + quantity(input) * equipment[index][1], 0));
+}
+document.querySelector('.equipment-calculator').addEventListener('input', updateEquipmentTotal);
 
 function setStayRange(range) {
   stayRange = range;
@@ -547,7 +557,7 @@ function openBooking(context = null, range = null, editCalendar) {
   bookingUrl = new URL(ecviForm);
   bookingUrl.search = new URLSearchParams({
     ...ecviFormSettings, filterOnly: String(!range),
-    cssPath: new URL((range && ecviType ? 'ecvi-room-' + ecviType : 'ecvi-widget') + '.css?v=34', document.baseURI).href,
+    cssPath: new URL((range && ecviType ? 'ecvi-room-' + ecviType : 'ecvi-widget') + '.css?v=35', document.baseURI).href,
     ...(range && { startDate: range.arrival, endDate: range.departure, startTime: '14:00:00', endTime: '12:00:00' }),
   });
   if (!booking.open) booking.showModal();
