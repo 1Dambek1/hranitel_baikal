@@ -162,6 +162,7 @@ const setViewerActions = (() => {
     calendarDeparture.setAttribute('aria-pressed', String(editingDate === 'departure'));
     calendarArrival.disabled = calendarLoading;
     calendarDeparture.disabled = calendarLoading || !dayStart;
+    delete calendarStatus.dataset.problem;
     calendarStatus.textContent = selectionMessage();
   }
 
@@ -169,6 +170,18 @@ const setViewerActions = (() => {
     let checkout = dayStart + oneDay;
     while (checkout <= lastDay && canStay(dayStart, checkout)) checkout += oneDay;
     return checkout - oneDay;
+  }
+
+  function dateProblem(time, state, checkout) {
+    if (calendarLoading) return 'Проверяем наличие. Подождите немного';
+    if (time < firstNight) return 'Эта дата уже прошла. Выберите день начиная с сегодняшнего';
+    if (checkout !== null && time <= dayStart) return 'Выезд должен быть позже заезда';
+    if (state === 'unknown') return 'На эту дату нет данных. Проверьте её в форме бронирования';
+    if (state === 'busy') return calendarContext ? 'На эту дату номер занят. Выберите другой день' :
+      'На эту дату все номера заняты. Выберите другой день';
+    if (checkout === null && !canArrive(time)) return 'После этой даты нет свободной ночи. Выберите другой день заезда';
+    if (checkout !== null && time > checkout) return 'На весь этот период нет свободного номера. Выберите более ранний выезд или другой заезд';
+    return '';
   }
 
   function showMonth() {
@@ -193,9 +206,12 @@ const setViewerActions = (() => {
       day.setAttribute('aria-label', fullDate.format(time) + ', ' +
         (state === 'unknown' ? 'наличие уточняется' : state === 'free' ? freeLegend.textContent.toLowerCase() : busyLegend.textContent.toLowerCase()) +
         (time === dayStart ? ', заезд' : time === dayEnd ? ', выезд' : ''));
-      day.disabled = checkout === null ? !canArrive(time) :
-        time <= dayStart || time > checkout;
-      if (onlyFreeDays && !selected && (state !== 'free' || day.disabled)) {
+      const problem = dateProblem(time, state, checkout);
+      if (problem) {
+        day.setAttribute('aria-disabled', 'true');
+        day.title = problem;
+      }
+      if (onlyFreeDays && !selected && (state !== 'free' || problem)) {
         contents.append(document.createElement('span'));
         continue;
       }
@@ -205,8 +221,8 @@ const setViewerActions = (() => {
     const focus = calendarDays.contains(document.activeElement) ? document.activeElement.dataset.day : null;
     calendarDays.replaceChildren(contents);
     if (focus) {
-      const nearest = calendarDays.querySelector('[data-day="' + focus + '"]:not(:disabled)') ??
-        calendarDays.querySelector('button:not(:disabled)');
+      const nearest = calendarDays.querySelector('[data-day="' + focus + '"]:not([aria-disabled])') ??
+        calendarDays.querySelector('button:not([aria-disabled])');
       nearest?.focus({ preventScroll: true });
     }
     updateApply();
@@ -220,6 +236,17 @@ const setViewerActions = (() => {
     return editingDate === 'arrival' ? 'Выберите дату заезда' : 'Выберите дату выезда';
   }
 
+  function restoreDates(snapshot, dates) {
+    lastDay = Math.max(firstNight, ...Object.keys(snapshot.nights).map(date => Date.parse(date)).filter(Number.isFinite));
+    const requestedStart = Date.parse(dates?.arrival);
+    const requestedEnd = Date.parse(dates?.departure);
+    dayStart = canArrive(requestedStart) ? requestedStart : null;
+    dayEnd = requestedEnd <= lastDay && canStay(dayStart, requestedEnd) ? requestedEnd : null;
+    editingDate = dayStart ? 'departure' : 'arrival';
+    const requestedMonth = requestedStart >= firstNight && requestedStart < lastDay ? requestedStart : firstNight;
+    currentMonth = monthStart(dayEnd ?? (dayStart ? dayStart + oneDay : requestedMonth));
+  }
+
   async function openCalendar(context = null, dates = stayRange) {
     const openId = ++calendarOpenId;
     calendarContext = context;
@@ -228,29 +255,26 @@ const setViewerActions = (() => {
     dayStart = dayEnd = null;
     editingDate = 'arrival';
     currentMonth = monthStart(firstNight);
-    calendarLoading = true;
+    const initial = currentAvailability();
+    calendarLoading = !initial;
     onlyFreeDays = false;
     calendarFilter.setAttribute('aria-pressed', 'false');
     document.querySelector('#calendar-context').textContent = context ? 'Номер № ' + context.number : 'Бронирование';
     freeLegend.textContent = context ? 'Свободно' : 'Есть номера';
     busyLegend.textContent = context ? 'Занято' : 'Всё занято';
+    if (initial) restoreDates(initial, dates);
     showMonth();
     calendar.showModal();
     calendar.querySelector('.calendar-body').scrollTop = 0;
+    if (initial) {
+      void refreshAvailability();
+      return;
+    }
     await refreshAvailability();
     if (!calendar.open || openId !== calendarOpenId) return;
     calendarLoading = false;
     const snapshot = currentAvailability();
-    if (snapshot) {
-      lastDay = Math.max(firstNight, ...Object.keys(snapshot.nights).map(date => Date.parse(date)).filter(Number.isFinite));
-      const requestedStart = Date.parse(dates?.arrival);
-      const requestedEnd = Date.parse(dates?.departure);
-      dayStart = canArrive(requestedStart) ? requestedStart : null;
-      dayEnd = requestedEnd <= lastDay && canStay(dayStart, requestedEnd) ? requestedEnd : null;
-      editingDate = dayStart ? 'departure' : 'arrival';
-      const requestedMonth = requestedStart >= firstNight && requestedStart < lastDay ? requestedStart : firstNight;
-      currentMonth = monthStart(dayEnd ?? (dayStart ? dayStart + oneDay : requestedMonth));
-    }
+    if (snapshot) restoreDates(snapshot, dates);
     showMonth();
   }
 
@@ -285,7 +309,12 @@ const setViewerActions = (() => {
       ], { duration: 230, easing: 'ease-out' });
     }
     const day = event.target.closest('[data-day]');
-    if (!day || day.disabled) return;
+    if (!day) return;
+    if (day.hasAttribute('aria-disabled')) {
+      calendarStatus.dataset.problem = '';
+      calendarStatus.textContent = day.title;
+      return;
+    }
     const time = Number(day.dataset.day);
     if (editingDate === 'arrival') {
       dayStart = time;
@@ -299,7 +328,13 @@ const setViewerActions = (() => {
   });
 
   calendarApply.addEventListener('click', () => {
-    if (!canStay(dayStart, dayEnd)) return;
+    if (!canStay(dayStart, dayEnd)) {
+      dayEnd = null;
+      showMonth();
+      calendarStatus.dataset.problem = '';
+      calendarStatus.textContent = 'Наличие изменилось. Выберите другие даты';
+      return;
+    }
     const range = { arrival: isoDay(dayStart), departure: isoDay(dayEnd) };
     calendar.close();
     setStayRange(range);

@@ -140,9 +140,9 @@ let activeFloor = -1;
 let activeFloorPhotos = [];
 let stayRange = null;
 let freeOnly = false;
-let availabilityData;
+let availabilityData = JSON.parse(document.querySelector('#hotel-availability').textContent);
 let availabilityRequest;
-let lastAvailabilityRequest = 0;
+let lastAvailabilityRequest = currentAvailability() ? Date.now() : 0;
 
 function nightsLabel(count) {
   return count + ' ' + ({ one: 'ночь', few: 'ночи' }[countEnding.select(count)] ?? 'ночей');
@@ -462,33 +462,99 @@ stayReset.addEventListener('click', () => {
 });
 
 const booking = document.querySelector('#booking');
-const bookingPhoto = document.querySelector('#booking-photo');
+const bookingSelection = document.querySelector('#booking-selection');
+const bookingStatus = document.querySelector('#booking-status');
+const bookingFallback = document.querySelector('#booking-fallback');
 const bookingEdit = document.querySelector('#booking-edit');
+let bookingFrame = document.querySelector('#booking-frame');
+let bookingUrl;
+let bookingLoadTimeout;
 
-function openBooking(context, range, openCalendar) {
-  if (stayRoomStatus(range, context.number) !== 'free') {
-    openCalendar(context, range);
+const ecviForm = new URL('https://ecvi.rt.ru/formreservation/create/');
+const ecviFormSettings = {
+  protocol: 'https', showOtherHotels: 'false', checkHotelByDefault: 'true', headOfficeID: '42',
+  hotelID: '50', hotelName: 'Хранитель Байкала', token: '3ec53021-d420-42a6-82e6-3d689b5b71b6',
+  target: 'booking', container: 'booking-frame', lang: 'RU', hiddenElems: 'nutrition,time',
+  bookingPath: '', width: '', height: '420', rulesPath: '', policyPath: '',
+  cssPath: new URL('ecvi-widget.css?v=32', document.baseURI).href,
+};
+
+function loadBookingFrame() {
+  window.clearTimeout(bookingLoadTimeout);
+  bookingStatus.textContent = 'Загружаем форму отеля';
+  bookingStatus.hidden = false;
+  bookingFallback.hidden = true;
+  const frame = bookingFrame.cloneNode();
+  frame.hidden = true;
+  frame.src = bookingUrl.href;
+  bookingFrame.replaceWith(frame);
+  bookingFrame = frame;
+  const failed = () => {
+    if (!booking.open || frame !== bookingFrame) return;
+    window.clearTimeout(bookingLoadTimeout);
+    bookingStatus.textContent = 'Форма отеля не загрузилась. Попробуйте ещё раз или свяжитесь с отелем';
+    bookingStatus.hidden = false;
+    bookingFallback.hidden = false;
+  };
+  frame.addEventListener('load', () => {
+    if (!booking.open || frame !== bookingFrame) return;
+    window.clearTimeout(bookingLoadTimeout);
+    bookingStatus.hidden = true;
+    bookingFallback.hidden = true;
+    frame.hidden = false;
+  }, { once: true });
+  frame.addEventListener('error', failed, { once: true });
+  bookingLoadTimeout = window.setTimeout(failed, 10000);
+}
+
+function openBooking(context = null, range = null, editCalendar) {
+  if (context && range && stayRoomStatus(range, context.number) !== 'free') {
+    editCalendar(context, range);
     return;
   }
-  const details = roomDirectory.get(context.number);
-  const category = rooms.find(room => room.id === (context.roomId ?? details?.roomId));
-  const photo = details?.images?.[0] ?? category?.images[0];
-  const nights = (Date.parse(range.departure) - Date.parse(range.arrival)) / oneDay;
-  bookingPhoto.hidden = !photo;
-  if (photo) bookingPhoto.src = 'photos/' + photo;
-  else bookingPhoto.removeAttribute('src');
-  document.querySelector('#booking-unit').textContent = context.number ? 'Номер № ' + context.number +
-    (category ? ' · ' + category.name : '') : category.name;
-  document.querySelector('#booking-dates').textContent = stayLabel(range) + ' · ' + nightsLabel(nights);
+  const category = rooms.find(room => room.id === context?.roomId);
+  bookingSelection.hidden = !range;
+  bookingSelection.textContent = range ? stayLabel(range) + (category ? ' · ' + category.name : '') : '';
+  bookingEdit.hidden = !range;
   bookingEdit.onclick = () => {
     booking.close();
-    openCalendar(context, range);
+    if (editCalendar) editCalendar(context, range);
+    else goToStay();
   };
-  booking.showModal();
+  bookingUrl = new URL(ecviForm);
+  bookingUrl.search = new URLSearchParams({
+    ...ecviFormSettings, filterOnly: String(!range),
+    ...(range && { startDate: range.arrival, endDate: range.departure, startTime: '14:00:00', endTime: '12:00:00' }),
+  });
+  if (!booking.open) booking.showModal();
+  loadBookingFrame();
 }
+
+document.querySelector('#booking-retry').addEventListener('click', loadBookingFrame);
+window.addEventListener('message', event => {
+  if (!booking.open || event.origin !== ecviForm.origin || event.source !== bookingFrame.contentWindow ||
+    event.data?.redirect !== true || typeof event.data.path !== 'string') return;
+  let query;
+  try { query = new URL(event.data.path, ecviForm).searchParams; } catch { return; }
+  const arrival = query.get('startDate');
+  const departure = query.get('endDate');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(arrival ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(departure ?? '') ||
+    !Number.isFinite(Date.parse(arrival)) || !Number.isFinite(Date.parse(departure)) || departure <= arrival) return;
+  openBooking(null, { arrival, departure });
+});
+booking.addEventListener('close', () => {
+  window.clearTimeout(bookingLoadTimeout);
+  bookingFrame.hidden = true;
+  bookingFrame.removeAttribute('src');
+});
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
+  if (button?.hasAttribute('data-booking-portal')) {
+    const previous = button.closest('dialog');
+    previous?.close();
+    openBooking(null, previous ? null : stayRange);
+  }
   if (button?.hasAttribute('data-close')) button.closest('dialog').close();
   if (button?.hasAttribute('data-photo-step')) showPhoto(photoIndex + Number(button.dataset.photoStep));
   const routeLink = event.target.closest('[data-route]');

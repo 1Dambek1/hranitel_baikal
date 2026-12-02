@@ -1,0 +1,33 @@
+/* ECVI loads this stylesheet through its supported cssPath setting. */
+html, body, input, button, select, textarea { font-family: system-ui, sans-serif; }
+html, body, #ecvi-booking-container, body .booking-content, body .tarif-selection-container { background: #fffcf5 !important; color: #233b30; }
+body .container { max-width: none; }
+body #ecvi-booking-container .search-container {
+  padding: clamp(12px, 3vw, 23px) !important;
+  background: #e6efe4 !important;
+  border-radius: 12px;
+}
+body #ecvi-booking-container .search-container .search-container-item .header { color: #304c3e !important; font-weight: 650; }
+body .widget-date-container .calendar-container label .date-info-block {
+  border: 1px solid #aebfb0; border-radius: 8px; background: #fff; box-shadow: none;
+}
+body #new-search,
+body .avaliable-item .choose-avaliable-item,
+body .avaliable-item-block__detailed .descr-content .select-block-button-container .proceed,
+body .booking_details .confirm-button {
+  background: #16533f !important; color: #fff !important; border-radius: 8px; box-shadow: none; font-weight: 650;
+}
+body .section-header-container, body .section-header-container .section-header, body #articles-and-packages { background: #fffcf5 !important; }
+body .section-header-container .section-header { color: #233b30; }
+body .avaliable-item { margin-block: 10px; padding: 12px; border: 1px solid #d5e0d1; border-radius: 12px; background: #fff; }
+body .avaliable-item .header-name, body .avaliable-item .header-name-mobile { color: #244333; font-size: 17px; font-weight: 680; }
+body .avaliable-item .image-section:has(.gallery-container > a[style*="no-image.jpg"]:only-child) { display: none; }
+body #finalResults { background: #164b3a; color: #fffaf1; }
+body #finalResults .go-to-payment {
+  border-radius: 8px; background: #f0dfae; color: #183527; animation: none; font-weight: 700;
+}
+@media (max-width: 620px) {
+  body #ecvi-booking-container .search-container { padding: 14px !important; }
+  body #ecvi-booking-container .search-container-item.widget-date-container { margin-top: 0; }
+  body .section-header-container { margin-block: 12px; }
+}

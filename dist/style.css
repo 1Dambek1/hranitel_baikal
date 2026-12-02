@@ -20,7 +20,7 @@
   --paper: #f7f4ed;
   --white: #fffdf8;
   --forest: #172c29;
-  --button-green: #284337;
+  --button-green: #16533f;
   --ink: #192c27;
   --muted: #535c51;
   --sage: #e9ede3;
@@ -108,10 +108,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
   --stay-muted: var(--muted);
   --stay-wash: #f0eee3;
   --stay-line: #ded8c9;
-  --stay-free: #c9ebcf;
+  --stay-free: #b6e4c3;
   --stay-free-ink: #17542e;
-  --stay-busy: #e7c0ba;
-  --stay-busy-ink: #721f1e;
+  --stay-busy: #d99f9e;
+  --stay-busy-ink: #641c22;
   color: var(--stay-ink);
 }
 .floor-panel { background: #f7f2e8; border-block: 1px solid #e8dfd1; }
@@ -412,13 +412,22 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .stay-cta, .stay-secondary { width: 100%; min-height: 51px; }
 .stay-cta { color: #fff; background: var(--stay-accent); }
 .stay-secondary { color: var(--stay-accent); background: #fff; border-color: var(--stay-line); }
-.booking-review { overflow: hidden; border-radius: 17px; border: 1px solid var(--stay-line); background: var(--stay-wash); }
-.booking-review > img { width: 100%; height: auto; aspect-ratio: 2; object-fit: cover; }
-.booking-review > div { padding: 15px; }
-.booking-review strong { font-size: 18px; }
-.booking-review p { color: var(--stay-muted); margin-top: 4px; font-size: 14px; }
-.booking-note { margin: 12px 0; font-size: 13px; color: var(--stay-muted); }
 .booking-edit { width: 100%; min-height: 44px; margin-top: 4px; color: var(--stay-accent); font-size: 14px; font-weight: 650; }
+.booking-portal {
+  width: min(100% - 24px, 920px); height: min(790px, calc(100dvh - 26px));
+  padding: 0; overflow: hidden; background: #fffcf5;
+}
+.booking-portal[open] { display: flex; flex-direction: column; }
+.booking-portal-header { position: relative; flex: none; padding: 15px 20px; background: #164b3a; color: #fffaf1; }
+.booking-portal-header h2 { margin: 0; font-size: clamp(35px, 6vw, 53px); }
+.booking-portal-header .icon-button { background: #ffffff19; color: #fffaf1; }
+.booking-portal-selection { margin-top: 7px; color: #eaf3e9; font-size: 14px; }
+.booking-portal-header .booking-edit { width: auto; min-height: 34px; margin-top: 2px; color: #e6f4ea; text-decoration: underline; text-underline-offset: 3px; }
+.booking-portal-body { display: grid; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); overflow: auto; }
+.booking-portal-body:has(.booking-portal-fallback:not([hidden])) { grid-template-rows: auto auto; align-content: center; }
+.booking-portal-body iframe { width: 100%; height: 100%; border: 0; background: #fffcf5; }
+.booking-portal-status { align-self: center; padding: 20px 16px; text-align: center; color: var(--stay-muted); }
+.booking-portal-fallback { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 8px; width: min(100% - 32px, 465px); margin: 0 auto 13px; }
 .gallery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 .gallery-actions .gallery-more { min-width: auto; margin: 0; }
 .photo-dialog:has(#viewer-room-actions:not([hidden])) img { height: min(52svh, 640px); }
@@ -449,8 +458,8 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .floor-row-status[data-night="busy"], .calendar-grid button[data-night="busy"] { background: var(--stay-busy); color: var(--stay-busy-ink); }
 .calendar-grid button[data-night="free"] { background: var(--stay-free); color: var(--stay-free-ink); }
 .calendar-grid button[data-night="unknown"] { color: #766f62; background: #f2efe9; }
-.calendar-grid button:disabled { opacity: .46; cursor: default; }
-.calendar-grid button[data-night="busy"]:disabled:not([aria-pressed="true"]) { text-decoration: line-through; opacity: .82; }
+.calendar-grid button[aria-disabled="true"] { opacity: .52; }
+.calendar-grid button[data-night="busy"][aria-disabled="true"]:not([aria-pressed="true"]) { text-decoration: line-through; opacity: 1; }
 .calendar-grid button.calendar-in-range { background: var(--stay-free); color: var(--stay-accent); opacity: 1; }
 .calendar-grid button[aria-pressed="true"] { background: var(--stay-accent); color: #fff; border-color: var(--stay-accent); opacity: 1; }
 .calendar-grid button:focus-visible { outline-offset: -2px; }
@@ -464,6 +473,7 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .calendar-legend [data-night="busy"]::before { background: var(--stay-busy); border-color: #dcc8b5; }
 .calendar-footer { flex: none; border-top: 1px solid var(--stay-line); padding-top: 8px; }
 #calendar-status { min-height: 20px; font-size: 13px; }
+#calendar-status[data-problem] { color: var(--stay-busy-ink); font-weight: 650; }
 .calendar-apply { margin-top: 6px; }
 .calendar-apply:disabled { cursor: default; background: var(--stay-wash); color: var(--stay-muted); opacity: 1; }
 .reception-help h2 { font-size: clamp(34px, 8vw, 49px); }
@@ -496,7 +506,7 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
   .floor-room:hover, .floor-tabs button[aria-pressed="false"]:hover { background: #efe9dd; }
   .floor-preview-photo:hover img { transform: scale(1.045); }
   .stay-secondary:hover, .booking-edit:hover, .calendar-range button:not(:disabled):hover { background: var(--stay-wash); }
-  .calendar-grid button:not(:disabled):not([aria-pressed="true"]):hover { border-color: #a3b5a3; }
+  .calendar-grid button:not([aria-pressed="true"]):hover { border-color: #81a18e; }
   .gallery-item:hover img { transform: scale(1.045); }
   .gastro-photo:hover img { transform: scale(1.045); }
   .gastro-cover:hover > span { transform: translateY(-2px); background: #fff; }
@@ -554,6 +564,8 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
   .photo-dialog { background: var(--white); color: var(--forest); }
   .photo-dialog .icon-button { background: var(--sage); color: var(--forest); }
   .sheet { width: min(100%, 490px); max-width: 100%; max-height: calc(100% - 12px); max-height: calc(100dvh - 12px); margin: auto auto 0; border-radius: 23px 23px 0 0; padding: 18px 16px max(16px, env(safe-area-inset-bottom, 0px)); }
+  .booking-portal { width: 100%; height: calc(100dvh - 8px); padding: 0 0 env(safe-area-inset-bottom, 0px); }
+  .booking-portal-header { padding: 13px 15px; }
 }
 @media (max-width: 355px) {
   .header-chat .icon { display: none; }
