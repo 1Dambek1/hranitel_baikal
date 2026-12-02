@@ -13,7 +13,7 @@
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="style.css?v=36">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
@@ -214,11 +214,14 @@
 
   <footer class="site-footer">
     <div class="section footer-inner">
-      <div><a class="footer-brand" href="#home"><img src="photos/brand-lockup.webp" loading="lazy" decoding="async" alt="Хранитель Байкала · Guardian of Baikal" width="245" height="245"></a><p>Листвянка, Партизанская, 1</p></div>
-      <div class="footer-contacts">
-        <div><p>Менеджер отеля</p><a class="footer-phone" href="tel:+79953235878">+7 (995) 323-58-78</a></div>
-        <div><p>Гастродом</p><a class="footer-phone" href="tel:+79951652878">+7 (995) 165-28-78</a></div>
-        <div class="footer-actions"><a class="button footer-chat" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать в MAX</a><a class="button footer-chat" href="https://t.me/+79953235878" target="_blank" rel="noopener">Telegram</a></div>
+      <a class="footer-brand" href="#home"><img src="photos/brand-blue.webp" loading="lazy" decoding="async" alt="" width="54" height="54"><span>Хранитель Байкала<small lang="en">Guardian of Baikal</small></span></a>
+      <div class="footer-contacts" role="group" aria-label="Телефоны отеля">
+        <a class="footer-phone" href="tel:+79953235878"><span>Менеджер отеля<strong>+7 (995) 323-58-78</strong></span><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></a>
+        <a class="footer-phone" href="tel:+79951652878"><span>Гастродом<strong>+7 (995) 165-28-78</strong></span><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></a>
+      </div>
+      <div class="footer-links">
+        <a class="footer-location" href="#map"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Листвянка, Партизанская, 1</a>
+        <div class="footer-actions"><a class="button footer-chat" data-reception href="tel:+79953235878" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>Написать в MAX</a><a class="button footer-chat" href="https://t.me/+79953235878" target="_blank" rel="noopener">Telegram</a></div>
       </div>
     </div>
   </footer>

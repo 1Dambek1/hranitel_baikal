@@ -385,19 +385,27 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .map-card iframe { display: block; width: 100%; height: clamp(235px, 40vw, 370px); border: 0; background: #d8e5df; }
 .map-actions { padding: 10px; background: var(--white); }
 .map-actions .button { width: 100%; }
-.footer-inner { padding-block: 25px clamp(89px, 13vw, 106px); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 17px 28px; }
-.footer-inner p { margin-top: 5px; color: #e3e9da; font-size: 14px; }
 .brand small { display: block; margin-top: 2px; font: 650 9px/1.1 var(--body); letter-spacing: .09em; text-transform: uppercase; }
 .site-footer { background: var(--brand-blue); color: #fff; }
-.footer-brand { display: block; width: clamp(168px, 24vw, 238px); }
-.footer-brand img { width: 100%; height: auto; border-radius: 12px; }
-.footer-contacts { display: grid; align-content: center; gap: 10px; }
-.footer-phone { display: block; font-size: clamp(19px, 4vw, 24px); font-weight: 680; }
-.footer-contacts .footer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.footer-contacts .footer-chat { min-height: 42px; border: 1px solid #aebede8c; color: #fff; font-size: 13px; }
-.footer-actions { display: grid; justify-items: start; gap: 7px; font-size: 14px; }
-.footer-chat { display: inline-flex; align-items: center; gap: 7px; color: var(--gold); text-align: left; }
-.footer-actions .icon { width: 17px; height: 17px; }
+.footer-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 21px clamp(20px, 5vw, 58px); padding-block: 27px 94px; }
+.footer-brand { display: flex; align-items: center; width: fit-content; gap: 9px; font: 600 clamp(26px, 3.5vw, 35px)/.95 var(--display); }
+.footer-brand img { width: 54px; height: 54px; flex: none; border-radius: 9px; }
+.footer-brand small { display: block; margin-top: 7px; color: #c3d6ee; font: 600 10px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.footer-contacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.footer-phone { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 65px; padding: 8px 11px; border: 1px solid #cad7f044; border-radius: 10px; background: #ffffff0b; color: #d3e2f5; font-size: 12px; }
+.footer-phone strong { display: block; color: #fff; font-size: clamp(15px, 2.2vw, 22px); font-weight: 650; white-space: nowrap; }
+.footer-phone .icon { width: 17px; height: 17px; }
+.footer-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 17px; padding-top: 12px; border-top: 1px solid #cad7f044; }
+.footer-location { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 13px; color: #d3e2f5; }
+.footer-location .icon, .footer-actions .icon { width: 16px; height: 16px; }
+.footer-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.footer-actions .footer-chat { min-height: 42px; padding: 6px 11px; border: 1px solid #aebede8c; color: #fff; font-size: 13px; }
+.footer-phone:hover, .footer-actions .footer-chat:hover { background: #ffffff19; }
+@media (max-width: 900px) {
+  .footer-inner { grid-template-columns: minmax(0, 1fr); gap: 13px; padding-top: 20px; }
+  .footer-phone strong { font-size: clamp(12px, 4vw, 19px); }
+  .footer-phone .icon { display: none; }
+}
 
 .bottom-nav {
   position: fixed; z-index: 5; bottom: max(10px, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
