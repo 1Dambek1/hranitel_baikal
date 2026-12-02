@@ -228,7 +228,7 @@ function showFloorPreview(floor, animate) {
   if (floorPreviewImage.getAttribute('src') !== image) floorPreviewImage.src = image;
   floorPhotoTitle.textContent = title;
   floorPhotoSource.textContent = preview.source;
-  floorPhotoCount.textContent = activeFloorPhotos.length > 1 ? 'Смотреть фото · ' + activeFloorPhotos.length : 'Смотреть фото';
+  floorPhotoCount.textContent = 'Фото ' + activeFloorPhotos.length;
   floorPreviewPhoto.setAttribute('aria-label', 'Смотреть фото: ' + title);
   if (!animate || reducedMotion.matches) return;
   floorPreview.querySelectorAll('.lift-door').forEach((door, index) => {

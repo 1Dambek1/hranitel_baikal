@@ -176,16 +176,11 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .floor-preview-photo img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 54%; transition: transform .55s var(--ease);
 }
-.floor-preview-photo::after {
-  content: ""; position: absolute; inset: auto 0 0; height: 105px; pointer-events: none; background: linear-gradient(transparent, #211c1570);
-}
 .floor-preview-photo:focus-visible { outline-offset: -5px; }
 .floor-preview-photo > span {
-  position: absolute; bottom: 13px; left: 13px; z-index: 1; display: inline-flex; align-items: center; gap: 7px;
-  min-height: 43px; padding: 0 12px; border-radius: 99px; background: #fffcf4; color: var(--stay-ink);
-  font-size: 13px; font-weight: 650;
+  position: absolute; bottom: 9px; left: 9px; padding: 4px 8px; border-radius: 99px;
+  background: #fffcf4f2; color: var(--stay-ink); font-size: 12px; line-height: 1.2; font-weight: 650;
 }
-.floor-preview-photo .icon { width: 17px; height: 17px; }
 .floor-photo-caption {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
   padding: 12px 15px; background: #ece2d1; color: #464235; font-size: 13px;
