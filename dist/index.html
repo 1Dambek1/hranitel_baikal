@@ -13,11 +13,12 @@
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand.png" type="image/png">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=34">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
-  <script src="app.js?v=33" defer></script>
-  <script src="room-directory.js?v=33" defer></script>
+  <script id="hotel-room-directory" type="application/json">null</script>
+  <script src="app.js?v=34" defer></script>
+  <script src="room-directory.js?v=34" defer></script>
   <script src="concierge.js?v=32" defer></script>
   <script src="banquet.js?v=31" defer></script>
 </head>
@@ -119,7 +120,7 @@
           <div id="floor-results" class="floor-results">
             <div class="floor-summary">
               <div><h3 id="floor-current"></h3><p id="stay-status" role="status"></p></div>
-              <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Все номера</button>
+              <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Только свободные</button>
             </div>
             <div id="floor-selection"></div>
           </div>
@@ -169,7 +170,7 @@
             </dl>
             <p class="banquet-total" id="banquet-total" role="status"></p>
             <p class="banquet-note">Расчёт предварительный · Напитки, продление и допуслуги отдельно · На 31 декабря действуют особые условия</p>
-            <a class="button gastro-menu" href="tel:+79951652878">Обсудить дату и меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="button gastro-menu" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Обсудить дату и меню <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
           </section>
         </div>
         <div class="gastro-lower reveal">
@@ -180,7 +181,7 @@
           <div class="gastro-banquet">
             <h3>Банкеты и свадьбы</h3>
             <p>До 50 гостей. Банкетное меню и условия подскажет администратор Гастродома</p>
-            <a class="gastro-banquet-link" href="tel:+79951652878">Обсудить мероприятие <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="gastro-banquet-link" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Обсудить мероприятие <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
           </div>
         </div>
       </section>
@@ -223,7 +224,10 @@
       <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть бронирование"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="booking-title">Бронирование</h2>
       <p class="booking-portal-selection" id="booking-selection" hidden></p>
-      <button class="booking-edit" id="booking-edit" type="button" hidden>Изменить даты</button>
+      <div class="booking-portal-links">
+        <button class="booking-edit" id="booking-edit" type="button" hidden>Изменить даты</button>
+        <a class="booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать администратору</a>
+      </div>
     </header>
     <div class="booking-portal-body">
       <p class="booking-portal-status" id="booking-status" role="status">Открываем форму отеля</p>
@@ -235,14 +239,23 @@
     </div>
   </dialog>
 
-  <dialog class="sheet booking-sheet" id="room-unit" aria-labelledby="unit-title">
-    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть номер"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <p class="unit-context" id="unit-context"></p>
-    <h2 id="unit-title"></h2>
-    <p class="unit-stay" id="unit-stay" hidden></p>
-    <div class="unit-photos" id="unit-photos"></div>
-    <div id="unit-details" class="unit-details" hidden></div>
-    <div class="room-photo-actions" id="unit-actions"></div>
+  <dialog class="sheet booking-sheet unit-sheet" id="room-unit" aria-labelledby="unit-title">
+    <header class="unit-header">
+      <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть номер"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <p class="unit-context" id="unit-context"></p>
+      <h2 id="unit-title"></h2>
+      <p class="unit-category" id="unit-category"></p>
+    </header>
+    <div class="unit-body">
+      <div class="unit-photos" id="unit-photos"></div>
+      <p class="unit-photo-source" id="unit-photo-source" hidden></p>
+      <div id="unit-details" class="unit-details" hidden></div>
+    </div>
+    <footer class="unit-footer">
+      <p class="unit-stay" id="unit-stay" hidden></p>
+      <div class="room-photo-actions" id="unit-actions"></div>
+      <a class="unit-contact booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Обсудить с администратором</a>
+    </footer>
   </dialog>
 
   <dialog class="sheet booking-sheet room-calendar" id="room-calendar" aria-labelledby="calendar-title">

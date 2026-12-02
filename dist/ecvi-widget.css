@@ -23,12 +23,72 @@ body .section-header-container .section-header { color: #233b30; }
 body .avaliable-item { margin-block: 10px; padding: 12px; border: 1px solid #d5e0d1; border-radius: 12px; background: #fff; }
 body .avaliable-item .header-name, body .avaliable-item .header-name-mobile { color: #244333; font-size: 17px; font-weight: 680; }
 body .avaliable-item .image-section:has(.gallery-container > a[style*="no-image.jpg"]:only-child) { display: none; }
-body #finalResults { background: #164b3a; color: #fffaf1; }
+body .avaliable-item .avaliable-item-description .description > p,
+body .avaliable-item .avaliable-item-description .additional-info-item:first-child { display: none !important; }
+body #ecvi-booking-container .avaliable-item { box-shadow: none; }
+body .resource-start-price-mobile {
+  border-color: #bacdbf; background: #eff5ed; color: #234a37;
+}
+body #finalResults:not(:has(.result-section-item:nth-child(3))) { display: none !important; }
+body #finalResults {
+  padding: 8px 12px; border-top: 1px solid #d6e1d3; background: #f0f5ec; color: #193e2f;
+}
+body #finalResults .result-section { display: none !important; }
+body #finalResults .price-section {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; max-width: none; float: none; padding: 0;
+}
+body #finalResults .price-num { color: #193e2f; font-size: 20px; font-weight: 700; }
+body #finalResults .price-num::after { content: " ₽"; }
 body #finalResults .go-to-payment {
-  border-radius: 8px; background: #f0dfae; color: #183527; animation: none; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 42px; width: auto;
+  margin: 0; padding: 5px 13px; border-radius: 8px;
+  background: #16533f; color: #fff; animation: none; font-weight: 700;
+}
+body #rooms-section::before {
+  display: block; margin: 10px 12px; padding: 12px; border-radius: 9px;
+  background: #eef4ea; color: #264333; font-size: 14px; line-height: 1.4;
+}
+body #payment-type-info { color: #23392d; }
+body #payment-type-info .booking_details .header {
+  box-shadow: none; background: #e7efe4; color: #284736;
+}
+body #payment-type-info .booking_details .return-back { color: #284736; }
+body #details-resul-container .common-details {
+  padding: clamp(12px, 3vw, 21px); border: 1px solid #e0e6dc; border-radius: 10px; box-shadow: none;
+}
+body #details-resul-container .text-description, body #details-resul-container .detail-container,
+body #details-resul-container .total-price, body #details-resul-container .total-price * {
+  color: #244635 !important;
+}
+body #payment-type-info .payment-info {
+  margin: 10px 0; padding: 10px 12px; border-radius: 9px; background: #f3efe6; color: #3c463c;
+  font-size: 13px; line-height: 1.4;
+}
+body #payment-type-info .guest-info-container-header {
+  color: #294a37; font-weight: 650;
+}
+body #payment-type-info .guest-info-card-container { background: #f2f5ee; border-radius: 10px; }
+body #payment-type-info .userInfoField { border-color: #b7c8b7; border-radius: 7px; color: #23392d; }
+body #payment-type-info .confirm-text { color: #465e51; }
+@media (min-width: 621px) {
+  body .avaliable-item .avaliable-item-description .more-detail {
+    padding: 6px 11px; border-color: #b8cdbb; border-radius: 7px; background: #edf4eb; color: #204732;
+  }
 }
 @media (max-width: 620px) {
   body #ecvi-booking-container .search-container { padding: 14px !important; }
   body #ecvi-booking-container .search-container-item.widget-date-container { margin-top: 0; }
   body .section-header-container { margin-block: 12px; }
+  body .avaliable-item .avaliable-item-description .more-detail { width: 100%; margin-inline: 0; }
+  body .avaliable-item .resource-start-price-mobile {
+    border-color: #23523f; background: #23523f; color: #fff;
+  }
+  body .avaliable-item .resource-start-price-mobile::after {
+    position: static; display: inline; width: auto; height: auto; background: none;
+    content: "Смотреть тарифы ›"; margin-inline-start: 8px; font-size: 12px; font-weight: 650; white-space: nowrap;
+  }
+  body .avaliable-item .resource-start-price-mobile .big-price { font-size: 15px; color: inherit; }
+  body #payment-type-info .booking_details .header { font-size: 13px; }
+  body #payment-type-info .payment-info { font-size: 12px; }
 }

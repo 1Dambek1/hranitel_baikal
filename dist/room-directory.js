@@ -4,6 +4,7 @@ const setViewerActions = (() => {
   const unitActions = document.querySelector('#unit-actions');
   const unitDetails = document.querySelector('#unit-details');
   const unitStay = document.querySelector('#unit-stay');
+  const unitPhotoSource = document.querySelector('#unit-photo-source');
   const viewerActions = document.querySelector('#viewer-room-actions');
   const actionTemplate = document.querySelector('#room-actions-template');
   const calendar = document.querySelector('#room-calendar');
@@ -33,25 +34,16 @@ const setViewerActions = (() => {
   let calendarLoading = false;
   let calendarOpenId = 0;
 
-  const roomFloor = number => Object.keys(roomNumbers).find(floor => roomNumbers[floor].includes(number));
   const isoDay = timestamp => new Date(timestamp).toISOString().slice(0, 10);
   const monthStart = timestamp => Date.parse(isoDay(timestamp).slice(0, 7) + '-01');
 
   async function loadRoomDirectory() {
+    if (roomDirectory.size) return;
     try {
       const response = await fetch('./room-directory.json');
       if (!response.ok) return;
       const metadata = await response.json();
-      if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return;
-      for (const [key, info] of Object.entries(metadata)) {
-        const number = Number(key);
-        if (!roomFloor(number) || String(number) !== key || !info || typeof info !== 'object') continue;
-        const roomId = rooms.some(room => room.id === info.roomId) ? info.roomId : null;
-        const images = Array.isArray(info.photos)
-          ? [...new Set(info.photos.filter(file => typeof file === 'string' && /^[a-z0-9_-]+\.webp$/i.test(file)))].slice(0, 3)
-          : [];
-        roomDirectory.set(number, { roomId, images });
-      }
+      installRoomDirectory(metadata);
       renderFloor();
       if (unit.open && unitSelection) populateRoom(unitSelection);
     } catch {
@@ -61,8 +53,8 @@ const setViewerActions = (() => {
 
   function fillActions(container, context) {
     container.replaceChildren();
-    container.hidden = !context;
-    if (!context) return;
+    container.hidden = !context?.roomId;
+    if (!context?.roomId) return;
     container.append(actionTemplate.content.cloneNode(true));
     const parent = container.closest('dialog');
     const action = container.querySelector('button');
@@ -91,11 +83,13 @@ const setViewerActions = (() => {
   function populateRoom({ number }) {
     const details = roomDirectory.get(number);
     const category = rooms.find(room => room.id === details?.roomId);
-    const title = category?.name ?? 'Номер № ' + number;
+    const title = 'Номер ' + number;
     document.querySelector('#unit-title').textContent = title;
     const exactPhotos = details?.images?.length;
-    document.querySelector('#unit-context').textContent = roomFloor(number) + ' этаж' +
-      (category ? ' · № ' + number : '') + (category && !exactPhotos ? ' · фото категории' : '');
+    document.querySelector('#unit-context').textContent = roomFloor(number) + ' этаж';
+    document.querySelector('#unit-category').textContent = category?.name ?? 'Категорию уточнит администратор';
+    unitPhotoSource.hidden = Boolean(exactPhotos);
+    unitPhotoSource.textContent = category ? 'Фото категории «' + category.name + '»' : 'Фото отеля';
     unitStay.hidden = !stayRange;
     if (stayRange) {
       const state = stayRoomStatus(stayRange, number);
@@ -104,8 +98,10 @@ const setViewerActions = (() => {
     unitDetails.hidden = !category;
     unitDetails.innerHTML = category ? roomDetailsMarkup(category) : '';
     unitPhotos.replaceChildren();
-    const images = exactPhotos ? details.images : category?.images ?? [];
-    const collection = images.map((file, index) => [file, title + ' · фото ' + (index + 1)]);
+    const album = exactPhotos ? details.images : category?.images;
+    const photoTitle = exactPhotos ? title : category?.name;
+    const collection = album ? album.map((file, index) => [file, photoTitle + ' · фото ' + (index + 1)]) :
+      hotelGallery.slice(0, 3);
     const context = { number, roomId: category?.id };
     unitPhotos.hidden = !collection.length;
     if (collection.length) {
@@ -117,7 +113,14 @@ const setViewerActions = (() => {
         photo.src = 'photos/' + file;
         photo.alt = '';
         photo.decoding = 'async';
+        photo.loading = index === 0 ? 'eager' : 'lazy';
         button.append(photo);
+        if (index === 0) {
+          const label = document.createElement('span');
+          label.className = 'unit-photo-count';
+          label.textContent = 'Галерея · ' + collection.length + ' фото';
+          button.append(label);
+        }
         button.addEventListener('click', () => {
           openViewer(collection, index, context);
         });
@@ -135,6 +138,7 @@ const setViewerActions = (() => {
     unitSelection = { number };
     populateRoom(unitSelection);
     unit.showModal();
+    unit.querySelector('.unit-body').scrollTop = 0;
   });
   void loadRoomDirectory();
 

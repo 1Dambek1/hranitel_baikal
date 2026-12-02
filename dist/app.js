@@ -128,6 +128,20 @@ const roomNumbers = {
   5: [13, 14, 15, 16, 17],
 };
 const roomDirectory = new Map();
+const roomFloor = number => Object.keys(roomNumbers).find(floor => roomNumbers[floor].includes(number));
+function installRoomDirectory(metadata) {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return;
+  for (const [key, info] of Object.entries(metadata)) {
+    const number = Number(key);
+    if (!roomFloor(number) || String(number) !== key || !info || typeof info !== 'object') continue;
+    const roomId = rooms.some(room => room.id === info.roomId) ? info.roomId : null;
+    const images = Array.isArray(info.photos)
+      ? [...new Set(info.photos.filter(file => typeof file === 'string' && /^[a-z0-9_-]+\.webp$/i.test(file)))].slice(0, 3)
+      : [];
+    roomDirectory.set(number, { roomId, images });
+  }
+}
+installRoomDirectory(JSON.parse(document.querySelector('#hotel-room-directory').textContent));
 const hotelRoomNumbers = Object.values(roomNumbers).flat();
 const floorTabs = [...floors.querySelectorAll('[data-floor]')];
 const firstRoomFloor = floorTabs.find(tab => roomNumbers[tab.dataset.floor]);
@@ -196,12 +210,12 @@ function stayRoomStatus(range, number) {
 }
 
 function floorRow({ title, description, photo, attributes, status }) {
-  const image = photo ? '<img src="photos/' + photo + '" alt="" width="58" height="42" loading="lazy" decoding="async">' : '';
+  const image = photo ? '<img src="photos/' + photo + '" alt="" width="92" height="66" loading="lazy" decoding="async">' : '';
   const badge = status ? '<small class="floor-row-status" data-night="' + status + '">' +
     ({ free: 'Свободен', busy: 'Занят', unknown: 'Уточнить' }[status]) + '</small>' : '';
-  return '<li><button type="button" class="floor-room" ' + attributes + '><span class="floor-room-copy">' +
+  return '<li><button type="button" class="floor-room" ' + attributes + '>' + image + '<span class="floor-room-copy">' +
     '<span class="floor-room-heading"><strong>' + title + '</strong>' + badge + '</span>' +
-    (description ? '<small>' + description + '</small>' : '') + '</span>' + image + icon('next') + '</button></li>';
+    (description ? '<small>' + description + '</small>' : '') + '</span>' + icon('next') + '</button></li>';
 }
 
 function showFloorPreview(floor, animate) {
@@ -243,7 +257,7 @@ function renderFloor(animate = false) {
   stayStatus.textContent = !inventory.length ? 'Ресторан отеля' :
     stayRange ? 'Свободных номеров: ' + available.length : 'Выберите номер';
   floorFilter.hidden = !stayRange || available.length === inventory.length;
-  floorFilter.setAttribute('aria-pressed', String(!freeOnly));
+  floorFilter.setAttribute('aria-pressed', String(freeOnly));
 
   const list = [];
   if (floor === '1') {
@@ -257,9 +271,9 @@ function renderFloor(animate = false) {
       const room = roomDirectory.get(number);
       const category = rooms.find(item => room?.roomId === item.id);
       list.push(floorRow({
-        title: 'Номер ' + number + (category ? ' · ' + category.name : ''),
-        description: category ? 'от ' + formatPrice(category.weekday) + ' за ночь' : '',
-        photo: room?.images?.[0] ?? category?.images[0],
+        title: 'Номер ' + number,
+        description: category ? category.name + ' · от ' + formatPrice(category.weekday) + ' за ночь' : 'Категорию уточнит администратор',
+        photo: room?.images?.[0] ?? category?.images[0] ?? 'album-lobby-1.webp',
         attributes: 'data-unit="' + number + '" aria-haspopup="dialog"',
         status: stayRange ? stayRoomStatus(stayRange, number) : '',
       }));
@@ -434,7 +448,7 @@ document.querySelector('#equipment').innerHTML = equipment.map(([item, price]) =
 
 function setStayRange(range) {
   stayRange = range;
-  freeOnly = Boolean(range);
+  freeOnly = false;
   stayReset.hidden = !range;
   const dates = range ? stayLabel(range) : '';
   stayPickerTitle.textContent = dates || 'Выбрать даты';
@@ -447,7 +461,7 @@ function setStayRange(range) {
     return;
   }
   const floorHasRoom = tab => roomNumbers[tab.dataset.floor]?.some(number => stayRoomStatus(range, number) === 'free');
-  const nextFloor = floorHasRoom(floorTabs[activeFloor]) ? floorTabs[activeFloor] :
+  const nextFloor = roomNumbers[floorTabs[activeFloor]?.dataset.floor] ? floorTabs[activeFloor] :
     floorTabs.find(floorHasRoom) ?? firstRoomFloor;
   selectFloor(nextFloor);
 }
@@ -469,14 +483,16 @@ const bookingEdit = document.querySelector('#booking-edit');
 let bookingFrame = document.querySelector('#booking-frame');
 let bookingUrl;
 let bookingLoadTimeout;
+let bookingContext;
+let bookingCalendar;
 
 const ecviForm = new URL('https://ecvi.rt.ru/formreservation/create/');
+const ecviTypeByCategory = { comfort: 434, 'family-comfort': 435, suite: 436, family: 437, presidential: 438 };
 const ecviFormSettings = {
   protocol: 'https', showOtherHotels: 'false', checkHotelByDefault: 'true', headOfficeID: '42',
   hotelID: '50', hotelName: 'Хранитель Байкала', token: '3ec53021-d420-42a6-82e6-3d689b5b71b6',
   target: 'booking', container: 'booking-frame', lang: 'RU', hiddenElems: 'nutrition,time',
   bookingPath: '', width: '', height: '420', rulesPath: '', policyPath: '',
-  cssPath: new URL('ecvi-widget.css?v=33', document.baseURI).href,
 };
 
 function loadBookingFrame() {
@@ -508,13 +524,16 @@ function loadBookingFrame() {
 }
 
 function openBooking(context = null, range = null, editCalendar) {
-  if (context && range && stayRoomStatus(range, context.number) !== 'free') {
+  if (context && range && editCalendar && currentAvailability() && stayRoomStatus(range, context.number) !== 'free') {
     editCalendar(context, range);
     return;
   }
+  bookingContext = context;
+  bookingCalendar = editCalendar;
   const category = rooms.find(room => room.id === context?.roomId);
+  const ecviType = ecviTypeByCategory[category?.id];
   bookingSelection.textContent = range ? stayLabel(range) + (category ? ' · ' + category.name : '') :
-    'Выберите заезд и выезд';
+    (category ? category.name + ' · выберите заезд и выезд' : 'Выберите заезд и выезд');
   bookingSelection.hidden = false;
   bookingEdit.hidden = !range;
   bookingEdit.onclick = () => {
@@ -528,6 +547,7 @@ function openBooking(context = null, range = null, editCalendar) {
   bookingUrl = new URL(ecviForm);
   bookingUrl.search = new URLSearchParams({
     ...ecviFormSettings, filterOnly: String(!range),
+    cssPath: new URL((range && ecviType ? 'ecvi-room-' + ecviType : 'ecvi-widget') + '.css?v=34', document.baseURI).href,
     ...(range && { startDate: range.arrival, endDate: range.departure, startTime: '14:00:00', endTime: '12:00:00' }),
   });
   if (!booking.open) booking.showModal();
@@ -544,7 +564,7 @@ window.addEventListener('message', event => {
   const departure = query.get('endDate');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(arrival ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(departure ?? '') ||
     !Number.isFinite(Date.parse(arrival)) || !Number.isFinite(Date.parse(departure)) || departure <= arrival) return;
-  openBooking(null, { arrival, departure });
+  openBooking(bookingContext, { arrival, departure }, bookingCalendar);
 });
 booking.addEventListener('close', () => {
   window.clearTimeout(bookingLoadTimeout);

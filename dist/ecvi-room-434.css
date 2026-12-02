@@ -1,0 +1,6 @@
+@import url("ecvi-widget.css?v=34");
+
+body #rooms-section .avaliable-item:not([data-resourcetypeid="434"]) { display: none !important; }
+body #rooms-section:has(.avaliable-item):not(:has(.avaliable-item[data-resourcetypeid="434"]))::before {
+  content: "На эти даты нет тарифов для выбранной категории. Измените даты или напишите администратору";
+}
