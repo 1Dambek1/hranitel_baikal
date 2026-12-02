@@ -13,11 +13,11 @@
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand.png" type="image/png">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
-  <script src="app.js?v=32" defer></script>
-  <script src="room-directory.js?v=32" defer></script>
+  <script src="app.js?v=33" defer></script>
+  <script src="room-directory.js?v=33" defer></script>
   <script src="concierge.js?v=32" defer></script>
   <script src="banquet.js?v=31" defer></script>
 </head>
@@ -60,7 +60,10 @@
           <a class="hero-location" href="#map"><svg class="icon"><use href="#i-map"/></svg>Листвянка, Байкал</a>
           <h1 id="hero-title">Хранитель<br>Байкала</h1>
           <p>Отель между лесом и озером</p>
-          <a class="button gold" href="#gallery">Посмотреть отель <svg class="icon"><use href="#i-arrow"/></svg></a>
+          <div class="hero-actions">
+            <button type="button" class="button gold" data-stay-calendar="rates" aria-haspopup="dialog">Забронировать <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <a class="button hero-gallery" href="#gallery">Фото отеля</a>
+          </div>
         </div>
         <div class="hero-controls">
           <div class="scene-tabs" id="scene-tabs" aria-label="Фото на обложке">
@@ -212,7 +215,7 @@
     <a href="#rooms"><svg class="icon"><use href="#i-bed"/></svg>Номера</a>
     <a href="#map"><svg class="icon"><use href="#i-map"/></svg>Карта</a>
     <button type="button" data-help><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>Вопросы</button>
-    <button class="tab-book" type="button" data-booking-portal aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Бронь</button>
+    <button class="tab-book" type="button" data-stay-calendar="rates" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Бронь</button>
   </nav>
 
   <dialog class="sheet booking-sheet booking-portal" id="booking" aria-labelledby="booking-title">
@@ -245,7 +248,7 @@
   <dialog class="sheet booking-sheet room-calendar" id="room-calendar" aria-labelledby="calendar-title">
     <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть календарь"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     <p class="stay-mode" id="calendar-context">Бронирование</p>
-    <h2 id="calendar-title">Даты поездки</h2>
+    <h2 id="calendar-title">Даты проживания</h2>
     <div class="calendar-range" role="group" aria-label="Какую дату изменить">
       <button id="calendar-arrival" type="button" aria-pressed="true"><span>Заезд</span><strong>Выберите дату</strong></button>
       <button id="calendar-departure" type="button" aria-pressed="false" disabled><span>Выезд</span><strong>Выберите дату</strong></button>
@@ -264,9 +267,12 @@
       </div>
     </div>
     <div class="calendar-footer">
-      <p id="calendar-status" class="unit-context" role="status"></p>
-      <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled>Показать номера</button>
-      <button class="booking-edit calendar-fallback" type="button" data-booking-portal>Открыть бронирование</button>
+      <div class="calendar-feedback">
+        <p id="calendar-status" class="unit-context" role="status"></p>
+        <button id="calendar-suggestion" class="calendar-suggestion" type="button" hidden></button>
+      </div>
+      <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled><span id="calendar-action-label">Показать номера</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button class="booking-edit calendar-fallback" type="button" data-booking-portal>Другие даты</button>
     </div>
   </dialog>
 

@@ -159,7 +159,7 @@ function refreshAvailability() {
   if (availabilityRequest) return availabilityRequest;
   if (Date.now() - lastAvailabilityRequest < 60_000) return Promise.resolve();
   lastAvailabilityRequest = Date.now();
-  availabilityRequest = fetch('./availability.json', { cache: 'no-store', signal: AbortSignal.timeout?.(5500) })
+  availabilityRequest = fetch('./availability.json', { cache: 'no-store', signal: AbortSignal.timeout?.(2400) })
     .then(response => response.ok ? response.json() : null)
     .then(data => {
       if (data?.status === 'live' && data.nights && data.rooms && Number.isFinite(Date.parse(data.checkedAt))) {
@@ -476,7 +476,7 @@ const ecviFormSettings = {
   hotelID: '50', hotelName: 'Хранитель Байкала', token: '3ec53021-d420-42a6-82e6-3d689b5b71b6',
   target: 'booking', container: 'booking-frame', lang: 'RU', hiddenElems: 'nutrition,time',
   bookingPath: '', width: '', height: '420', rulesPath: '', policyPath: '',
-  cssPath: new URL('ecvi-widget.css?v=32', document.baseURI).href,
+  cssPath: new URL('ecvi-widget.css?v=33', document.baseURI).href,
 };
 
 function loadBookingFrame() {
@@ -513,13 +513,17 @@ function openBooking(context = null, range = null, editCalendar) {
     return;
   }
   const category = rooms.find(room => room.id === context?.roomId);
-  bookingSelection.hidden = !range;
-  bookingSelection.textContent = range ? stayLabel(range) + (category ? ' · ' + category.name : '') : '';
+  bookingSelection.textContent = range ? stayLabel(range) + (category ? ' · ' + category.name : '') :
+    'Выберите заезд и выезд';
+  bookingSelection.hidden = false;
   bookingEdit.hidden = !range;
   bookingEdit.onclick = () => {
+    if (!editCalendar) {
+      openBooking(context);
+      return;
+    }
     booking.close();
-    if (editCalendar) editCalendar(context, range);
-    else goToStay();
+    editCalendar(context, range);
   };
   bookingUrl = new URL(ecviForm);
   bookingUrl.search = new URLSearchParams({
