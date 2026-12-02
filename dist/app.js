@@ -130,6 +130,7 @@ const roomNumbers = {
 const roomDirectory = new Map();
 const roomFloor = number => Object.keys(roomNumbers).find(floor => roomNumbers[floor].includes(number));
 const roomKeyLabel = number => roomFloor(number) + String(number).padStart(2, '0');
+const isRoomPhoto = file => typeof file === 'string' && /^[a-z0-9_-]+\.webp$/i.test(file);
 function installRoomDirectory(metadata) {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return;
   for (const [key, info] of Object.entries(metadata)) {
@@ -137,9 +138,10 @@ function installRoomDirectory(metadata) {
     if (!roomFloor(number) || String(number) !== key || !info || typeof info !== 'object') continue;
     const roomId = rooms.some(room => room.id === info.roomId) ? info.roomId : null;
     const images = Array.isArray(info.photos)
-      ? [...new Set(info.photos.filter(file => typeof file === 'string' && /^[a-z0-9_-]+\.webp$/i.test(file)))].slice(0, 3)
+      ? [...new Set(info.photos.filter(isRoomPhoto))].slice(0, 3)
       : [];
-    roomDirectory.set(number, { roomId, images });
+    const preview = isRoomPhoto(info.preview) ? info.preview : undefined;
+    roomDirectory.set(number, { roomId, images, preview });
   }
 }
 installRoomDirectory(JSON.parse(document.querySelector('#hotel-room-directory').textContent));
@@ -210,8 +212,9 @@ function stayRoomStatus(range, number) {
   return rangeRoomStatus(Date.parse(range.arrival), Date.parse(range.departure), number);
 }
 
-function floorRow({ title, description, photo, attributes, status }) {
-  const image = photo ? '<img src="photos/' + photo + '" alt="" width="92" height="66" loading="lazy" decoding="async">' : '';
+function floorRow({ title, description, photo, categoryPhoto, attributes, status }) {
+  const image = photo ? '<span class="floor-room-photo"><img src="photos/' + photo + '" alt="" width="92" height="66" loading="lazy" decoding="async">' +
+    (categoryPhoto ? '<small>Фото категории</small>' : '') + '</span>' : '';
   const badge = status ? '<small class="floor-row-status" data-night="' + status + '">' +
     ({ free: 'Свободен', busy: 'Занят', unknown: 'Уточнить' }[status]) + '</small>' : '';
   return '<li><button type="button" class="floor-room" ' + attributes + '>' + image + '<span class="floor-room-copy">' +
@@ -275,7 +278,8 @@ function renderFloor(animate = false) {
       list.push(floorRow({
         title: 'Номер ' + roomKeyLabel(number),
         description: category ? category.name + ' · от ' + formatPrice(category.weekday) + ' за ночь' : 'Категорию уточнит администратор',
-        photo: room?.images?.[0] ?? category?.images[0] ?? 'album-lobby-1.webp',
+        photo: room?.images[0] ?? room?.preview,
+        categoryPhoto: Boolean(room?.preview && !room.images.length),
         attributes: 'data-unit="' + number + '" aria-haspopup="dialog"',
         status: stayRange ? stayRoomStatus(stayRange, number) : '',
       }));
@@ -495,6 +499,7 @@ const bookingEdit = document.querySelector('#booking-edit');
 let bookingFrame = document.querySelector('#booking-frame');
 let bookingUrl;
 let bookingLoadTimeout;
+let bookingProbe;
 let bookingContext;
 let bookingCalendar;
 
@@ -509,6 +514,9 @@ const ecviFormSettings = {
 
 function loadBookingFrame() {
   window.clearTimeout(bookingLoadTimeout);
+  bookingProbe?.abort();
+  const probe = new AbortController();
+  bookingProbe = probe;
   bookingStatus.textContent = 'Загружаем форму отеля';
   bookingStatus.hidden = false;
   bookingFallback.hidden = true;
@@ -520,12 +528,22 @@ function loadBookingFrame() {
   const failed = () => {
     if (!booking.open || frame !== bookingFrame) return;
     window.clearTimeout(bookingLoadTimeout);
+    probe.abort();
+    frame.hidden = true;
     bookingStatus.textContent = 'Форма отеля не загрузилась. Попробуйте ещё раз или свяжитесь с отелем';
     bookingStatus.hidden = false;
     bookingFallback.hidden = false;
   };
-  frame.addEventListener('load', () => {
-    if (!booking.open || frame !== bookingFrame) return;
+  // Browsers also fire iframe load for a network error page.
+  frame.addEventListener('load', async () => {
+    if (!booking.open || frame !== bookingFrame || probe.signal.aborted) return;
+    try {
+      await fetch(frame.src, { method: 'HEAD', mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: probe.signal });
+    } catch {
+      if (!probe.signal.aborted) failed();
+      return;
+    }
+    if (!booking.open || frame !== bookingFrame || probe.signal.aborted) return;
     window.clearTimeout(bookingLoadTimeout);
     bookingStatus.hidden = true;
     bookingFallback.hidden = true;
@@ -580,6 +598,7 @@ window.addEventListener('message', event => {
 });
 booking.addEventListener('close', () => {
   window.clearTimeout(bookingLoadTimeout);
+  bookingProbe?.abort();
   bookingFrame.hidden = true;
   bookingFrame.removeAttribute('src');
 });

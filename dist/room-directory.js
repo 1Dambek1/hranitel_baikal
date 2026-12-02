@@ -99,8 +99,9 @@ const setViewerActions = (() => {
     unitDetails.innerHTML = category ? roomDetailsMarkup(category) : '';
     unitPhotos.replaceChildren();
     const album = exactPhotos ? details.images : category?.images;
+    const orderedPhotos = !exactPhotos && details?.preview && album ? [...new Set([details.preview, ...album])].slice(0, 3) : album;
     const photoTitle = exactPhotos ? title : category?.name;
-    const collection = album ? album.map((file, index) => [file, photoTitle + ' · фото ' + (index + 1)]) :
+    const collection = orderedPhotos ? orderedPhotos.map((file, index) => [file, photoTitle + ' · фото ' + (index + 1)]) :
       hotelGallery.slice(0, 3);
     const context = { number, roomId: category?.id };
     unitPhotos.hidden = !collection.length;
