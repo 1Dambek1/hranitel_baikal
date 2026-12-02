@@ -15,7 +15,7 @@
     const period = calculator.querySelector('[name="banquet-period"]:checked').value;
     const rate = rates[period];
     const guests = Number(guestsInput.value);
-    const minimumAverage = period === 'weekend' ? 4000 : 3500;
+    const minimumAverage = period === 'weekday' ? 3500 : 4000;
     averageInput.min = minimumAverage;
     const average = Number(averageInput.value);
     const food = guests * average;
