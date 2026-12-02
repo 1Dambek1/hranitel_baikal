@@ -183,12 +183,15 @@ const setViewerActions = (() => {
   function dateProblem(time, state, checkout) {
     if (calendarLoading) return 'Проверяем наличие. Подождите немного';
     if (time < firstNight) return 'Эта дата уже прошла. Выберите день начиная с сегодняшнего';
-    if (checkout !== null && time <= dayStart) return 'Выезд должен быть позже заезда';
+    if (checkout !== null) {
+      if (time <= dayStart) return 'Выезд должен быть позже заезда';
+      if (time > checkout) return 'На весь этот период нет свободного номера. Выберите более ранний выезд или другой заезд';
+      return '';
+    }
     if (state === 'unknown') return 'На эту дату нет данных. Проверьте её в форме бронирования';
     if (state === 'busy') return calendarContext ? 'На эту дату номер занят. Выберите другой день' :
       'На эту дату все номера заняты. Выберите другой день';
-    if (checkout === null && !canArrive(time)) return 'На заезд в этот день нет свободного номера с выездом на следующий день';
-    if (checkout !== null && time > checkout) return 'На весь этот период нет свободного номера. Выберите более ранний выезд или другой заезд';
+    if (!canArrive(time)) return 'На заезд в этот день нет свободного номера с выездом на следующий день';
     return '';
   }
 
@@ -236,11 +239,19 @@ const setViewerActions = (() => {
     const offset = (date.getUTCDay() + 6) % 7;
     const end = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
     const checkout = editingDate === 'departure' ? lastCheckout() : null;
+    freeLegend.textContent = checkout !== null ? 'Можно выехать' : calendarContext ? 'Свободно' : 'Есть номера';
+    busyLegend.textContent = checkout !== null ? 'Недоступно' : calendarContext ? 'Занято' : 'Всё занято';
     const contents = document.createDocumentFragment();
     for (let i = 0; i < offset; i++) contents.append(document.createElement('span'));
     for (let time = currentMonth; time < end; time += oneDay) {
       const day = document.createElement('button');
-      const state = readNight(time);
+      const night = readNight(time);
+      const problem = dateProblem(time, night, checkout);
+      let state = night;
+      if (checkout !== null) {
+        const beyondStay = time > checkout && time <= lastDay;
+        state = problem ? (beyondStay ? 'busy' : 'unknown') : 'free';
+      }
       day.type = 'button';
       day.dataset.day = String(time);
       day.dataset.night = state;
@@ -248,9 +259,8 @@ const setViewerActions = (() => {
       const selected = time === dayStart || time === dayEnd;
       day.setAttribute('aria-pressed', String(selected));
       day.setAttribute('aria-label', fullDate.format(time) + ', ' +
-        (state === 'unknown' ? 'наличие уточняется' : state === 'free' ? freeLegend.textContent.toLowerCase() : busyLegend.textContent.toLowerCase()) +
+        (state === 'unknown' && checkout === null ? 'наличие уточняется' : state === 'free' ? freeLegend.textContent.toLowerCase() : busyLegend.textContent.toLowerCase()) +
         (time === dayStart ? ', заезд' : time === dayEnd ? ', выезд' : ''));
-      const problem = dateProblem(time, state, checkout);
       if (problem) {
         day.setAttribute('aria-disabled', 'true');
         day.title = problem;
@@ -281,7 +291,8 @@ const setViewerActions = (() => {
   }
 
   function restoreDates(snapshot, dates) {
-    lastDay = Math.max(firstNight, ...Object.keys(snapshot.nights).map(date => Date.parse(date)).filter(Number.isFinite));
+    const nights = Object.keys(snapshot.nights).map(date => Date.parse(date)).filter(Number.isFinite);
+    lastDay = Math.max(firstNight, ...nights.map(night => night + oneDay));
     const requestedStart = Date.parse(dates?.arrival);
     const requestedEnd = Date.parse(dates?.departure);
     dayStart = canArrive(requestedStart) ? requestedStart : null;
@@ -305,8 +316,6 @@ const setViewerActions = (() => {
     onlyFreeDays = false;
     calendarFilter.setAttribute('aria-pressed', 'false');
     document.querySelector('#calendar-context').textContent = context ? 'Номер ' + roomKeyLabel(context.number) : 'Бронирование';
-    freeLegend.textContent = context ? 'Свободно' : 'Есть номера';
-    busyLegend.textContent = context ? 'Занято' : 'Всё занято';
     if (initial) restoreDates(initial, dates);
     showMonth();
     calendar.showModal();

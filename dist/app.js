@@ -196,9 +196,9 @@ function nightAvailability(day, snapshot = currentAvailability()) {
 }
 
 function rangeRoomStatus(start, end, number, snapshot = currentAvailability()) {
-  if (!snapshot?.rooms[number] || !Number.isFinite(start) || !Number.isFinite(end) || end < start) return 'unknown';
+  if (!snapshot?.rooms[number] || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'unknown';
   let unknown = false;
-  for (let day = start; day <= end; day += oneDay) {
+  for (let day = start; day < end; day += oneDay) {
     const free = nightAvailability(day, snapshot);
     if (!free) unknown = true;
     else if (!free.includes(number)) return 'busy';
