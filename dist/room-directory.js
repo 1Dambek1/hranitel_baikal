@@ -83,7 +83,7 @@ const setViewerActions = (() => {
   function populateRoom({ number }) {
     const details = roomDirectory.get(number);
     const category = rooms.find(room => room.id === details?.roomId);
-    const title = 'Номер ' + number;
+    const title = 'Номер ' + roomKeyLabel(number);
     document.querySelector('#unit-title').textContent = title;
     const exactPhotos = details?.images?.length;
     document.querySelector('#unit-context').textContent = roomFloor(number) + ' этаж';
@@ -304,7 +304,7 @@ const setViewerActions = (() => {
     calendarLoading = !initial;
     onlyFreeDays = false;
     calendarFilter.setAttribute('aria-pressed', 'false');
-    document.querySelector('#calendar-context').textContent = context ? 'Номер № ' + context.number : 'Бронирование';
+    document.querySelector('#calendar-context').textContent = context ? 'Номер ' + roomKeyLabel(context.number) : 'Бронирование';
     freeLegend.textContent = context ? 'Свободно' : 'Есть номера';
     busyLegend.textContent = context ? 'Занято' : 'Всё занято';
     if (initial) restoreDates(initial, dates);

@@ -479,8 +479,6 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .payment-terms p { margin: 0 0 8px; }
 .gallery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 .gallery-actions .gallery-more { min-width: auto; margin: 0; }
-.photo-dialog:has(#viewer-room-actions:not([hidden])) img { height: min(52svh, 640px); }
-.photo-dialog .room-photo-actions { margin: 3px 5px 5px; }
 .room-calendar[open] { display: flex; flex-direction: column; overflow: hidden; }
 .calendar-range { display: grid; flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .calendar-range button {
@@ -539,12 +537,25 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .faq-answer:not(:empty) { margin-top: 10px; padding: 11px 12px; background: var(--sage); border-radius: 12px; font-size: 14px; animation: rise-in .26s var(--ease) both; }
 .faq-answer button { min-height: 38px; margin-top: 3px; }
 
-.photo-dialog { position: fixed; overflow: hidden; width: min(100% - 18px, 960px); max-height: calc(100% - 24px); padding: 5px; border-radius: 19px; background: #142522; color: var(--white); touch-action: pan-y; }
+.photo-dialog {
+  --viewer-width: min(calc(100vw - 24px), 960px);
+  --viewer-reserve: 82px;
+  position: fixed; width: fit-content; max-width: var(--viewer-width); max-height: calc(100% - 24px);
+  padding: 0; overflow: auto; overscroll-behavior: contain; border-radius: 19px;
+  background: #142522; color: var(--white); touch-action: pan-y;
+}
+.photo-dialog:has(#viewer-room-actions:not([hidden])) { --viewer-reserve: 146px; }
+.photo-dialog:has(#viewer-room-actions > :nth-child(2)) { --viewer-reserve: 204px; }
 .photo-dialog .icon-button { color: var(--white); background: #28423c; }
-.photo-dialog figure { display: flex; flex-direction: column; min-height: 0; }
-.photo-dialog figure.is-switching { animation: photo-swipe .3s var(--ease) both; }
-.photo-dialog img { width: 100%; height: min(68vh, 760px); height: min(68svh, 760px); object-fit: contain; }
-.viewer-controls { display: flex; align-items: center; justify-content: space-between; padding: 3px 5px 5px; font-variant-numeric: tabular-nums; font-size: 13px; }
+.photo-dialog figure { overflow: hidden; }
+.photo-dialog figure.is-switching img { animation: photo-swipe .3s var(--ease) both; }
+.photo-dialog img {
+  width: auto; height: auto; max-width: var(--viewer-width); margin-inline: auto;
+  max-height: min(760px, calc(100vh - var(--viewer-reserve)));
+  max-height: min(760px, calc(100dvh - var(--viewer-reserve)));
+}
+.viewer-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; font-variant-numeric: tabular-nums; font-size: 13px; }
+.photo-dialog .room-photo-actions { margin: 0 10px 9px; }
 
 .reveal.is-visible { animation: rise-in .6s var(--ease) both; }
 @keyframes rise-in { from { opacity: .68; transform: translateY(14px); } to { opacity: 1; transform: none; } }

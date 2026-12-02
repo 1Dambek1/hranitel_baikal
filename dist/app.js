@@ -65,8 +65,8 @@ const floorPreviews = {
     photos: [...categoryPhotos('comfort', 'floor-comfort.webp'), ...categoryPhotos('family-comfort')] },
   3: { title: 'Люкс, Комфорт+ и Семейный', source: 'Фото категорий',
     photos: [...categoryPhotos('suite', 'floor-suite.webp'), ...categoryPhotos('comfort'), ...categoryPhotos('family', 'floor-family.webp')] },
-  4: { title: 'Комфорт+ · номер 9', source: '4 этаж', number: 9,
-    photos: [['album-unit9-1.webp', 'Комфорт+ · номер 9']] },
+  4: { title: 'Комфорт+', source: '4 этаж', number: 9,
+    photos: [['album-unit9-1.webp', 'Комфорт+']] },
   5: { title: 'Президентский', source: '5 этаж', photos: categoryPhotos('presidential', 'floor-presidential.webp') },
 };
 
@@ -129,6 +129,7 @@ const roomNumbers = {
 };
 const roomDirectory = new Map();
 const roomFloor = number => Object.keys(roomNumbers).find(floor => roomNumbers[floor].includes(number));
+const roomKeyLabel = number => roomFloor(number) + String(number).padStart(2, '0');
 function installRoomDirectory(metadata) {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return;
   for (const [key, info] of Object.entries(metadata)) {
@@ -221,13 +222,14 @@ function floorRow({ title, description, photo, attributes, status }) {
 function showFloorPreview(floor, animate) {
   const preview = floorPreviews[floor];
   const unitPhotos = roomDirectory.get(preview.number)?.images;
-  activeFloorPhotos = unitPhotos?.length ? unitPhotos.map(file => [file, preview.title]) : preview.photos;
+  const title = preview.number ? preview.title + ' · номер ' + roomKeyLabel(preview.number) : preview.title;
+  activeFloorPhotos = unitPhotos?.length ? unitPhotos.map(file => [file, title]) : preview.photos;
   const image = 'photos/' + activeFloorPhotos[0][0];
   if (floorPreviewImage.getAttribute('src') !== image) floorPreviewImage.src = image;
-  floorPhotoTitle.textContent = preview.title;
+  floorPhotoTitle.textContent = title;
   floorPhotoSource.textContent = preview.source;
   floorPhotoCount.textContent = activeFloorPhotos.length > 1 ? 'Смотреть фото · ' + activeFloorPhotos.length : 'Смотреть фото';
-  floorPreviewPhoto.setAttribute('aria-label', 'Смотреть фото: ' + preview.title);
+  floorPreviewPhoto.setAttribute('aria-label', 'Смотреть фото: ' + title);
   if (!animate || reducedMotion.matches) return;
   floorPreview.querySelectorAll('.lift-door').forEach((door, index) => {
     door.getAnimations?.().forEach(animation => animation.cancel());
@@ -271,7 +273,7 @@ function renderFloor(animate = false) {
       const room = roomDirectory.get(number);
       const category = rooms.find(item => room?.roomId === item.id);
       list.push(floorRow({
-        title: 'Номер ' + number,
+        title: 'Номер ' + roomKeyLabel(number),
         description: category ? category.name + ' · от ' + formatPrice(category.weekday) + ' за ночь' : 'Категорию уточнит администратор',
         photo: room?.images?.[0] ?? category?.images[0] ?? 'album-lobby-1.webp',
         attributes: 'data-unit="' + number + '" aria-haspopup="dialog"',

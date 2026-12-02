@@ -114,9 +114,10 @@
       if (target === 'dates') go('rooms', true);
       else if (target === 'floor') go('rooms', true);
       else if (target === 'walk') go('gallery', true);
-      else if (/^room-\d{1,2}$/.test(target)) {
-        const roomNumber = Number(target.slice(5));
-        const floor = Object.keys(roomNumbers).find(key => roomNumbers[key].includes(roomNumber));
+      else if (/^room-\d{1,3}$/.test(target)) {
+        const label = target.slice(5);
+        const roomNumber = hotelRoomNumbers.find(number => String(number) === label || roomKeyLabel(number) === label);
+        const floor = roomFloor(roomNumber);
         if (floor) selectFloor(floorTabs.find(tab => tab.dataset.floor === floor));
         go('rooms', true);
       } else if (target === 'arrival') go('map', true);
