@@ -17,7 +17,7 @@
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=40" defer></script>
+  <script src="app.js?v=42" defer></script>
   <script src="room-directory.js?v=40" defer></script>
   <script src="concierge.js?v=37" defer></script>
   <script src="banquet.js?v=41" defer></script>
@@ -92,23 +92,23 @@
           <div id="floor-tabs" class="floor-tabs" role="group" aria-labelledby="floor-picker-title">
             <button type="button" data-floor="1" aria-pressed="false" aria-label="1 этаж · Гастродом" aria-controls="floor-deck"><img src="photos/floor-tab-1.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>1 этаж</span></button>
             <button type="button" data-floor="2" aria-pressed="false" aria-controls="floor-deck"><img src="photos/floor-tab-2.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>2 этаж</span></button>
-            <button type="button" data-floor="3" aria-pressed="false" aria-controls="floor-deck"><img src="photos/floor-tab-3.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>3 этаж</span></button>
+            <button type="button" data-floor="3" aria-pressed="true" aria-controls="floor-deck"><img src="photos/floor-tab-3.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>3 этаж</span></button>
             <button type="button" data-floor="4" aria-pressed="false" aria-controls="floor-deck"><img src="photos/floor-tab-4.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>4 этаж</span></button>
-            <button type="button" data-floor="5" aria-pressed="true" aria-controls="floor-deck"><img src="photos/floor-tab-5.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>5 этаж</span></button>
+            <button type="button" data-floor="5" aria-pressed="false" aria-controls="floor-deck"><img src="photos/floor-tab-5.webp" alt="" width="320" height="200" loading="lazy" decoding="async"><span>5 этаж</span></button>
           </div>
         </div>
         <div class="floor-deck" id="floor-deck">
           <figure class="floor-preview" id="floor-preview">
             <button type="button" class="floor-preview-photo" id="floor-preview-photo" aria-haspopup="dialog">
-              <img src="photos/album-pres-1.webp" width="800" height="537" alt="" loading="lazy" decoding="async">
-              <span id="floor-photo-count">Фото 4</span>
+              <img src="photos/album-suite-1.webp" width="800" height="537" alt="" loading="lazy" decoding="async">
+              <span id="floor-photo-count">Фото 11</span>
             </button>
-            <figcaption class="floor-photo-caption"><strong id="floor-photo-title">Президентский</strong><span id="floor-photo-source">5 этаж</span></figcaption>
+            <figcaption class="floor-photo-caption"><strong id="floor-photo-title">Люкс, Комфорт+ и Семейный</strong><span id="floor-photo-source">Фото категорий</span></figcaption>
             <span class="lift-door lift-door-left" aria-hidden="true"></span><span class="lift-door lift-door-right" aria-hidden="true"></span>
           </figure>
           <div id="floor-results" class="floor-results">
             <div class="floor-summary">
-              <div><h3 id="floor-current"></h3><p id="stay-status" role="status"></p></div>
+              <div><h3 id="floor-current">3 этаж</h3><p id="stay-status" role="status"></p></div>
               <button type="button" class="floor-filter" id="floor-filter" aria-pressed="false" aria-controls="floor-selection" hidden>Только свободные</button>
             </div>
             <div id="floor-selection"></div>

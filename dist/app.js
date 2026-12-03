@@ -329,7 +329,7 @@ floorSelection.addEventListener('click', event => {
   document.querySelector('#gastro-title').focus({ preventScroll: true });
   gastro.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth' });
 });
-selectFloor(floorTabs.at(-1));
+selectFloor(floorTabs.find(tab => tab.getAttribute('aria-pressed') === 'true') ?? firstRoomFloor);
 
 const gallery = document.querySelector('#gallery-grid');
 const galleryFilters = document.querySelector('#gallery-filters');
