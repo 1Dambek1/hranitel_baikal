@@ -304,34 +304,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .gastro-actions .button { min-height: 48px; padding-inline: 13px; justify-content: space-between; }
 .gastro-menu { background: var(--button-green); color: #fffdf6; }
 .gastro-reserve { background: #fffcf6; border-color: #d9cdb9; color: #334238; }
-.gastro-actions .icon, .gastro-banquet-link .icon { width: 16px; height: 16px; transition: transform .28s var(--ease); }
+.gastro-actions .icon, .gastro-banquet .button .icon { width: 16px; height: 16px; transition: transform .28s var(--ease); }
 .gastro-breakfast { color: var(--gastro-muted); font-size: 13px; margin-top: 12px; }
-.gastro-event { flex: 1 1 100%; background: #e9dec9; color: #414538; }
-.gastro-event[aria-expanded="true"] .icon { transform: rotate(90deg); }
 .gastro-breakfast strong { color: var(--gastro-ink); font-weight: 650; }
-.banquet-calculator {
-  grid-column: 1 / -1; display: grid; gap: 14px; padding: clamp(16px, 4vw, 36px);
-  border-top: 1px solid var(--gastro-line); background: #fffcf6; animation: rise-in .25s var(--ease);
-}
-.banquet-calculator h3 { font-size: clamp(30px, 4.5vw, 49px); margin-bottom: 6px; }
-.banquet-calculator p { color: var(--gastro-muted); font-size: 14px; }
-.banquet-calculator fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.banquet-calculator legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 650; }
-.banquet-periods { display: flex; flex-wrap: wrap; gap: 6px; }
-.banquet-periods label { position: relative; cursor: pointer; }
-.banquet-periods input { position: absolute; inset: 0; opacity: 0; margin: 0; pointer-events: none; }
-.banquet-periods span { display: flex; align-items: center; min-height: 44px; padding: 4px 11px; border: 1px solid var(--gastro-line); border-radius: 9px; font-size: 13px; }
-.banquet-periods input:checked + span { background: var(--button-green); border-color: var(--button-green); color: #fff; }
-.banquet-periods input:focus-visible + span { outline: 2px solid #99632e; outline-offset: 3px; }
-.banquet-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 11px 22px; }
-.banquet-inputs label, .banquet-estimate > div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
-.banquet-inputs input { width: 100%; height: 33px; margin: 0; accent-color: var(--button-green); }
-.banquet-inputs output, .banquet-estimate dd { font-weight: 650; text-align: right; }
-.banquet-estimate { display: grid; gap: 6px; margin: 0; padding-block: 10px; border-block: 1px solid var(--gastro-line); }
-.banquet-estimate dd { margin: 0; }
-.banquet-calculator .banquet-total { color: var(--gastro-ink); font-size: 16px; font-weight: 650; }
-.banquet-calculator .banquet-note { font-size: 12px; }
-.banquet-calculator > .button { justify-self: start; }
 .gastro-lower {
   display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); align-items: stretch; gap: 13px;
 }
@@ -343,10 +318,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 }
 .gastro-banquet h3 { font-size: clamp(30px, 4vw, 52px); text-wrap: initial; }
 .gastro-banquet p { max-width: 35ch; margin-top: 7px; color: var(--gastro-muted); font-size: 14px; }
-.gastro-banquet-link {
-  display: inline-flex; align-items: center; min-height: 44px; gap: 9px; color: #75472c;
-  font-size: 14px; font-weight: 650;
-}
 .event-card { background: var(--white); border: 1px solid var(--border); border-radius: 19px; align-self: start; overflow: hidden; }
 .event-card > summary { display: grid; grid-template-columns: clamp(66px, 12vw, 122px) 1fr auto; align-items: center; gap: 11px; padding: 10px; cursor: pointer; list-style: none; }
 .event-card > summary::-webkit-details-marker { display: none; }
@@ -373,13 +344,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .equipment-hours { margin-bottom: 9px; }
 .equipment-sum { color: var(--brand-blue); font-weight: 650; }
 .equipment-sum output { white-space: nowrap; }
-.banquet-inputs small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
-.banquet-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-.banquet-presets button { min-height: 38px; padding: 3px 8px; border: 1px solid #dcd5c6; border-radius: 8px; font-size: 13px; }
-.banquet-presets button[aria-pressed='true'] { background: #18523e; color: #fff; }
-.banquet-presets button:disabled { opacity: .43; }
-.banquet-exclusive { padding: 12px 15px; border-radius: 12px; background: #e8ede1; color: #2b382b; }
-.banquet-exclusive p { margin-top: 4px; }
 
 .visit { padding-top: 0; }
 .map-card { overflow: hidden; background: var(--sage); border: 1px solid var(--border); border-radius: 22px; }
@@ -612,7 +576,7 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
   .gastro-cover:hover > span { transform: translateY(-2px); background: #fff; }
   .gastro-menu:hover { background: #345848; }
   .gastro-reserve:hover { background: #ece2d0; }
-  .gastro-menu:hover .icon, .gastro-banquet-link:hover .icon { transform: translateX(3px); }
+  .gastro-menu:hover .icon, .gastro-banquet .button:hover .icon { transform: translateX(3px); }
 }
 @media (max-width: 850px) {
   .header-row nav { display: none; }
@@ -682,3 +646,6 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
+
+.gastro-banquet .button { margin-top: 13px; }
+#banquet-launch-status { flex: 1 1 100%; color: var(--gastro-muted); font-size: 13px; }

@@ -13,14 +13,14 @@
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=46">
+  <link rel="stylesheet" href="style.css?v=49">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
   <script src="app.js?v=46" defer></script>
   <script src="room-directory.js?v=45" defer></script>
-  <script src="concierge.js?v=46" defer></script>
-  <script src="banquet.js?v=48" defer></script>
+  <script src="concierge.js?v=49" defer></script>
+  <script src="banquet.js?v=49" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -141,40 +141,13 @@
             <p class="gastro-intro">Завтрак у окна, обед после прогулки или ужин с видом на Байкал</p>
             <p class="gastro-breakfast">Завтрак <strong>500 ₽ за гостя</strong></p>
             <div class="gastro-actions">
-              <a class="button gastro-menu" href="https://hranitelbaikala.myresto.online/ru/category/zakuski" target="_blank" rel="noopener noreferrer">Смотреть меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <button type="button" class="button gastro-menu" id="banquet-calculator" data-banquet aria-haspopup="dialog">Банкетное меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
               <a class="button gastro-reserve" id="gastro-booking" href="tel:+79951652878" aria-label="Забронировать столик по телефону">
                 Забронировать столик <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
               </a>
-              <button type="button" class="button gastro-event" id="gastro-event" aria-expanded="false" aria-controls="banquet-calculator">Праздник, день рождения, свадьба <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+              <p id="banquet-launch-status" role="status" hidden></p>
             </div>
           </div>
-          <section class="banquet-calculator" id="banquet-calculator" aria-labelledby="banquet-title" hidden>
-            <div><h3 id="banquet-title">Рассчитать праздник</h3><p>Закрытие Гастродома на 6 часов · от 8 до 40 гостей</p></div>
-            <fieldset>
-              <legend>Когда планируете мероприятие</legend>
-              <div class="banquet-periods">
-                <label><input type="radio" name="banquet-period" value="weekday"><span>Будни</span></label>
-                <label><input type="radio" name="banquet-period" value="weekend" checked><span>Выходные</span></label>
-                <label><input type="radio" name="banquet-period" value="season"><span>Сезон и праздники</span></label>
-              </div>
-            </fieldset>
-            <div class="banquet-inputs">
-              <div><label for="banquet-guests">Гостей <output id="banquet-guests-value" for="banquet-guests">30</output></label><input id="banquet-guests" type="range" min="8" max="40" value="30"></div>
-              <div><label for="banquet-average">Заказ на гостя <output id="banquet-average-value" for="banquet-average">4 000 ₽</output></label><input id="banquet-average" type="range" min="4000" max="6500" step="100" value="4000"><small id="banquet-average-min">От 4 000 ₽ за гостя</small><div class="banquet-presets" role="group" aria-label="Быстрый выбор бюджета"><button type="button" data-budget="3500" disabled>3 500 ₽</button><button type="button" data-budget="4000" aria-pressed="true">4 000 ₽</button><button type="button" data-budget="5000">5 000 ₽</button></div></div>
-            </div>
-            <aside class="banquet-exclusive" id="banquet-exclusive"><strong>Спецобслуживание от 30 гостей</strong><p>Банкетное меню и зал только для вашей компании. Во время мероприятия других гостей в зал не пускаем</p></aside>
-            <dl class="banquet-estimate">
-              <div><dt>Меню</dt><dd id="banquet-food"></dd></div>
-              <div><dt>Закрытие зала</dt><dd id="banquet-rent"></dd></div>
-              <div><dt>Минимальный заказ</dt><dd id="banquet-minimum"></dd></div>
-              <div><dt>Бесплатное закрытие от</dt><dd id="banquet-threshold"></dd></div>
-            </dl>
-            <p class="banquet-total" id="banquet-total" role="status"></p>
-            <p class="banquet-note">Расчёт предварительный · Напитки, продление и допуслуги отдельно · На 31 декабря действуют особые условия</p>
-            <button type="button" class="button gastro-menu" id="banquet-menu-toggle" aria-expanded="false" aria-controls="banquet-menu-builder">Собрать меню <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
-            <div id="banquet-menu-builder" hidden></div>
-            <a class="button gastro-menu" href="tel:+79951652878">Обсудить дату и меню <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></a>
-          </section>
         </div>
         <div class="gastro-lower reveal">
           <div class="gastro-gallery" role="group" aria-label="Фотографии Гастродома">
@@ -183,11 +156,12 @@
           </div>
           <div class="gastro-banquet">
             <h3>Банкеты и свадьбы</h3>
-            <p>До 50 гостей. Банкетное меню и условия подскажет администратор Гастродома</p>
-            <a class="button gastro-reserve" href="tel:+79951652878">Позвонить в Гастродом <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></a>
+            <p>Закрытие зала на 6 часов · банкетный расчёт для 8–40 гостей</p>
+            <button class="button gastro-reserve" type="button" data-banquet aria-haspopup="dialog">Рассчитать банкет <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
           </div>
         </div>
       </section>
+      <div id="banquet-menu-builder"></div>
       <details class="event-card" id="conference">
         <summary>
           <img src="photos/album-conf-1.webp" alt="" loading="lazy" decoding="async">

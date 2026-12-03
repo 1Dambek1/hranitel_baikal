@@ -112,6 +112,10 @@
     openedInitial = true;
     requestAnimationFrame(() => {
       if (target === 'dates') stayPicker.click();
+      else if (target === 'banquet') {
+        go('gastro', true);
+        document.querySelector('[data-banquet]')?.click();
+      }
       else if (target === 'payment') showHotelPayment();
       else if (target === 'floor') go('rooms', true);
       else if (target === 'walk') go('gallery', true);

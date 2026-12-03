@@ -1,8 +1,23 @@
-const formatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
-const rubles = value => formatter.format(value) + ' ₽';
+const numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const money = amount => numberFormat.format(amount) + ' ₽';
+const rates = {
+  weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
+  weekend: { label: 'Выходные', minimum: 90000, free: 120000, rent: 30000, perGuest: 4000 },
+  season: { label: 'Сезон и праздники', minimum: 115000, free: 150000, rent: 35000, perGuest: 4000 },
+};
+const steps = ['Условия', 'Блюда', 'Заказ'];
+const headings = ['Банкет у Байкала', 'Соберите меню', 'Ваш заказ'];
+const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
+const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.trunc(value) || 0));
+
+function estimate(food, rate) {
+  const missing = Math.max(0, rate.minimum - food);
+  const rent = Math.min(rate.rent, Math.max(0, rate.free - food));
+  return { missing, rent, total: food + rent };
+}
 
 async function loadMenu(url) {
-  const response = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout?.(4500) });
+  const response = await fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout?.(3000) });
   if (!response.ok) throw new Error('Прайс недоступен');
   const { groups } = await response.json();
   if (!Array.isArray(groups) || !groups.length || groups.some(group =>
@@ -13,169 +28,372 @@ async function loadMenu(url) {
   return groups;
 }
 
-export function mountBanquetBuilder(host, options) {
+export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
-  const styles = new URL('./banquet-builder.css?v=2', import.meta.url);
   view.innerHTML = `
-    <link rel="stylesheet" href="${styles.href}">
-    <section class="builder" aria-labelledby="builder-title">
-      <header><h4 id="builder-title">Соберите меню</h4><p>Укажите количество порций на всю компанию</p></header>
-      <dl class="summary" aria-live="polite">
-        <div><dt>Бюджет на меню</dt><dd id="target"></dd></div>
-        <div><dt>Выбрано блюд на</dt><dd id="spent">0 ₽</dd></div>
-        <div><dt>На гостя</dt><dd id="per-guest">0 ₽</dd></div>
-        <div><dt id="difference-label">Осталось до бюджета</dt><dd id="difference"></dd></div>
-      </dl>
-      <p class="notice" id="menu-status" role="status">Загружаем меню</p>
-      <details class="order" id="order" hidden>
-        <summary>Ваш выбор <span id="order-count"></span></summary>
-        <ul id="order-lines"></ul>
-      </details>
-      <div class="actions" id="order-actions" hidden>
-        <a class="primary" id="share" target="_blank" rel="noopener noreferrer" aria-disabled="true">Отправить меню в MAX</a>
-        <button id="copy" type="button" disabled>Скопировать заказ</button>
-      </div>
-      <p class="notice" id="share-status" role="status"></p>
-      <a class="contact" id="contact" hidden>Позвонить в Гастродом</a>
-      <a class="contact" id="chat" target="_blank" rel="noopener noreferrer" hidden>Открыть чат администратора</a>
-      <textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
-      <div id="sections"></div>
-    </section>`;
-
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=3', import.meta.url).href}">
+    <dialog aria-labelledby="banquet-heading">
+      <header class="planner-head">
+        <div class="headline"><div><p>Гастродом</p><h2 id="banquet-heading" tabindex="-1">Банкет у Байкала</h2></div><button class="close" type="button" aria-label="Закрыть банкетное меню">×</button></div>
+        <ol class="steps" aria-label="Шаги заказа">${steps.map((label, index) => '<li><button type="button" data-step="' + index + '"><span>' + (index + 1) + '</span>' + label + '</button></li>').join('')}</ol>
+      </header>
+      <main class="planner-body">
+        <section id="conditions">
+          <fieldset><legend>Когда планируете банкет?</legend><div class="periods">
+            ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === 'weekend' ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
+          </div></fieldset>
+          <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до 40 гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="40" inputmode="numeric" value="30"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
+          <fieldset class="budget-box"><legend>Бюджет на гостя</legend><div id="presets" class="presets" aria-label="Быстрый выбор бюджета"></div><label class="range-label" for="budget-range"><span>Другая сумма</span><output id="budget-value" for="budget-range"></output></label><input id="budget-range" type="range" min="4000" max="6500" step="100" value="4000"></fieldset>
+          <div class="estimate"><div><span>Бюджет на блюда</span><strong id="budget-total"></strong></div><p id="venue-estimate"></p></div>
+          <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
+        </section>
+        <section id="dishes" hidden aria-label="Блюда">
+          <div class="menu-tools"><label class="search"><span aria-hidden="true">⌕</span><input id="dish-search" type="search" placeholder="Найти блюдо" aria-label="Найти блюдо"></label><div class="categories" id="categories" role="group" aria-label="Разделы меню"></div></div>
+          <p id="menu-status" class="note" role="status">Загружаем меню</p>
+          <button type="button" class="secondary" id="retry" hidden>Загрузить ещё раз</button>
+          <p id="dish-hint" class="note" hidden>Количество порций на всю компанию</p>
+          <div id="dish-list"></div>
+        </section>
+        <section id="review" hidden aria-label="Ваш заказ">
+          <p id="review-intro"></p><ul id="order-lines" class="order-lines"></ul>
+          <dl class="receipt"><div><dt>Блюда</dt><dd id="review-total"></dd></div><div><dt>На гостя</dt><dd id="review-per-guest"></dd></div><div id="review-rent-row"><dt>Закрытие зала</dt><dd id="review-rent"></dd></div><div id="review-full-row"><dt>Ориентировочный итог</dt><dd id="review-full"></dd></div></dl>
+          <p id="review-note" class="note"></p>
+          <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a><a id="chat" target="_blank" rel="noopener noreferrer" hidden>Открыть чат администратора</a></div>
+          <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
+        </section>
+      </main>
+      <footer class="planner-foot">
+        <div class="foot-info" aria-live="polite"><div><strong id="foot-total"></strong><small id="foot-caption"></small></div><span id="foot-balance"></span></div>
+        <div class="progress" id="progress" aria-hidden="true" hidden><span></span></div>
+        <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><a class="primary" id="share" target="_blank" rel="noopener noreferrer" hidden>Отправить в MAX <span aria-hidden="true">↗</span></a></div>
+      </footer>
+    </dialog>`;
   const find = id => view.getElementById(id);
-  const sections = find('sections');
-  const status = find('menu-status');
-  const share = find('share');
-  const copy = find('copy');
-  const shareStatus = find('share-status');
-  const copyFallback = find('copy-fallback');
-  const chat = find('chat');
-  find('contact').href = options.gastroPhone ?? 'tel:+79951652878';
-  let budget = options.budget;
-  let orderText = '';
-  const selections = [];
-
-  function updateOrder() {
-    const picked = selections.filter(item => item.quantity > 0);
-    const total = picked.reduce((sum, item) => sum + item.dish.price * item.quantity, 0);
-    const target = budget.guests * budget.average;
-    const diff = target - total;
-    find('target').textContent = rubles(target);
-    find('spent').textContent = rubles(total);
-    find('per-guest').textContent = rubles(total / budget.guests);
-    find('difference-label').textContent = diff < 0 ? 'Сверх бюджета' : 'Осталось до бюджета';
-    find('difference').textContent = rubles(Math.abs(diff));
-    find('difference').dataset.over = String(diff < 0);
-    const order = find('order');
-    order.hidden = !picked.length;
-    find('order-count').textContent = picked.reduce((sum, item) => sum + item.quantity, 0) + ' порций';
-    const lines = picked.map(({ dish, quantity }) => `${dish.name} × ${quantity} — ${rubles(dish.price * quantity)}`);
-    find('order-lines').replaceChildren(...lines.map(text => {
-      const line = document.createElement('li');
-      line.textContent = text;
-      return line;
-    }));
-    orderText = picked.length ? [
-      'Здравствуйте! Хочу согласовать банкет в Гастродоме «Хранитель Байкала».',
-      `${budget.period} · гостей ${budget.guests} · ${rubles(budget.average)} на гостя`,
-      `Бюджет на меню — ${rubles(target)}`, '', ...lines, '',
-      `Итого за блюда — ${rubles(total)} · около ${rubles(total / budget.guests)} на гостя`,
-    ].join('\n') : '';
-    if (orderText) share.href = 'https://max.ru/:share?text=' + encodeURIComponent(orderText);
-    else share.removeAttribute('href');
-    share.setAttribute('aria-disabled', String(!orderText));
-    copy.disabled = !orderText;
-    shareStatus.textContent = '';
-    copyFallback.hidden = true;
-    find('contact').hidden = true;
-    chat.hidden = true;
-  }
-
-  function menuSection(group) {
-    const details = document.createElement('details');
-    const heading = document.createElement('summary');
-    heading.textContent = group.name;
-    details.append(heading);
-    for (const dish of group.dishes) {
-      const item = { dish, quantity: 0 };
-      selections.push(item);
-      const row = document.createElement('article');
-      row.innerHTML = '<div><h5></h5><p></p><strong></strong></div>' +
-        '<div class="stepper"><button type="button" disabled>−</button><input type="number" min="0" max="200" step="1" inputmode="numeric" value="0"><button type="button">+</button></div>';
-      row.querySelector('h5').textContent = dish.name;
-      row.querySelector('p').textContent = dish.description ?? '';
-      row.querySelector('strong').textContent = dish.portion + ' г · ' + rubles(dish.price);
-      const [remove, add] = row.querySelectorAll('button');
-      const count = row.querySelector('input');
-      count.setAttribute('aria-label', 'Количество порций · ' + dish.name);
-      remove.setAttribute('aria-label', 'Убрать порцию · ' + dish.name);
-      add.setAttribute('aria-label', 'Добавить порцию · ' + dish.name);
-      function setQuantity(value) {
-        item.quantity = Math.max(0, Math.min(Number(count.max), Math.trunc(value) || 0));
-        remove.disabled = item.quantity === 0;
-        add.disabled = item.quantity === Number(count.max);
-        updateOrder();
-      }
-      count.addEventListener('focus', () => count.select());
-      count.addEventListener('input', () => setQuantity(count.valueAsNumber));
-      count.addEventListener('blur', () => { count.value = item.quantity; });
-      for (const [button, step] of [[remove, -1], [add, 1]]) button.addEventListener('click', () => {
-        setQuantity(item.quantity + step);
-        count.value = item.quantity;
-      });
-      details.append(row);
+  const dialog = view.querySelector('dialog');
+  const stylesheet = view.querySelector('link');
+  const styled = new Promise(resolve => {
+    if (stylesheet.sheet) resolve();
+    else {
+      stylesheet.addEventListener('load', resolve, { once: true });
+      stylesheet.addEventListener('error', resolve, { once: true });
     }
-    return details;
+  });
+  const body = view.querySelector('.planner-body');
+  const guestsInput = find('guest-count');
+  const budgetInput = find('budget-range');
+  const search = find('dish-search');
+  const list = find('dish-list');
+  const share = find('share');
+  const menuStatus = find('menu-status');
+  const panels = [find('conditions'), find('dishes'), find('review')];
+  const stepButtons = [...view.querySelectorAll('[data-step]')];
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const quantityByDish = new Map();
+  let groups;
+  let menuRequest;
+  let menuReady = false;
+  let category = 0;
+  let step = 0;
+  let guests = 30;
+  let period = 'weekend';
+  let average = 4000;
+  let total = 0;
+  let portions = 0;
+  let opener;
+  let orderText = '';
+
+  const setText = (id, value) => { find(id).textContent = value; };
+  const draftBudget = () => guests * average;
+  find('contact').href = options.gastroPhone ?? 'tel:+79951652878';
+
+  function updateFooter() {
+    const target = draftBudget();
+    const remaining = target - total;
+    setText('foot-total', money(step === 0 ? target : total));
+    setText('foot-caption', step === 0 ? 'Бюджет на блюда' : portions ? money(total / guests) + ' на гостя' : 'Добавьте блюда');
+    setText('foot-balance', step === 0 ? guests + ' гостей' : remaining < 0 ? '+' + money(-remaining) + ' к бюджету' : 'Осталось ' + money(remaining));
+    find('foot-balance').dataset.over = String(step > 0 && remaining < 0);
+    find('progress').hidden = step !== 1;
+    find('progress').style.setProperty('--filled', Math.min(1, total / target));
+    find('progress').dataset.over = String(remaining < 0);
+    find('next').disabled = step === 1 && !portions;
+    stepButtons[2].disabled = !portions;
   }
+
+  function updateConditions() {
+    const rate = rates[period];
+    const quote = estimate(draftBudget(), rate);
+    setText('budget-value', money(average));
+    setText('budget-total', money(draftBudget()));
+    setText('venue-estimate', quote.missing ? 'Для закрытия зала нужно ещё ' + money(quote.missing) + ' к заказу' :
+      'С закрытием зала ≈ ' + money(quote.total));
+    setText('venue-rules', 'Закрытие на 6 часов. Минимальный заказ ' + money(rate.minimum) + '. Бесплатное закрытие от ' + money(rate.free));
+    find('private-service').hidden = guests < 30;
+    find('guest-minus').disabled = guests === 8;
+    find('guest-plus').disabled = guests === 40;
+    for (const button of find('presets').children) button.setAttribute('aria-pressed', String(Number(button.dataset.amount) === average));
+    updateFooter();
+  }
+
+  function renderPresets() {
+    const minimum = rates[period].perGuest;
+    budgetInput.min = minimum;
+    average = Math.max(minimum, average);
+    budgetInput.value = average;
+    find('presets').replaceChildren(...[3500, 4000, 5000].filter(value => value >= minimum).map(value => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.amount = value;
+      button.textContent = money(value);
+      return button;
+    }));
+    updateConditions();
+  }
+
+  function renderCategories() {
+    find('categories').replaceChildren(...groups.map((group, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.category = index;
+      button.textContent = group.name;
+      return button;
+    }));
+  }
+
+  function dishRow(dish) {
+    const row = document.createElement('article');
+    row.className = 'dish';
+    row.innerHTML = '<div class="dish-info"><h3></h3><span></span><details><summary>Состав</summary><p></p></details></div>' +
+      '<div class="dish-action"><button type="button" class="add">Добавить <span aria-hidden="true">+</span></button>' +
+      '<div class="counter" hidden><button type="button">−</button><input type="number" min="0" max="200" inputmode="numeric"><button type="button">+</button></div></div>';
+    row.querySelector('h3').textContent = dish.name;
+    row.querySelector('.dish-info > span').textContent = money(dish.price) + ' · ' + dish.portion + ' г';
+    row.querySelector('details').hidden = !dish.description;
+    row.querySelector('.dish-info p').textContent = dish.description ?? '';
+    const [add, minus, plus] = row.querySelectorAll('button');
+    const counter = row.querySelector('.counter');
+    const input = row.querySelector('input');
+    const quantity = () => quantityByDish.get(dish) ?? 0;
+    add.setAttribute('aria-label', 'Добавить · ' + dish.name);
+    minus.setAttribute('aria-label', 'Убрать порцию · ' + dish.name);
+    plus.setAttribute('aria-label', 'Добавить порцию · ' + dish.name);
+    input.setAttribute('aria-label', 'Порции · ' + dish.name);
+    function sync(value) {
+      row.dataset.picked = String(value > 0);
+      add.hidden = value > 0;
+      counter.hidden = value === 0;
+      plus.disabled = value === Number(input.max);
+    }
+    function change(value, typing = false) {
+      const before = quantity();
+      const after = clamp(value, 0, Number(input.max));
+      if (after) quantityByDish.set(dish, after);
+      else quantityByDish.delete(dish);
+      portions += after - before;
+      total += dish.price * (after - before);
+      updateFooter();
+      if (!typing) {
+        sync(after);
+        input.value = after;
+      }
+    }
+    input.value = quantity();
+    sync(quantity());
+    add.addEventListener('click', () => { change(1); plus.focus({ preventScroll: true }); });
+    minus.addEventListener('click', () => { change(quantity() - 1); if (!quantity()) add.focus({ preventScroll: true }); });
+    plus.addEventListener('click', () => change(quantity() + 1));
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('input', () => change(input.valueAsNumber, true));
+    input.addEventListener('blur', event => {
+      input.value = quantity();
+      if (!counter.contains(event.relatedTarget)) sync(quantity());
+    });
+    return row;
+  }
+
+  function renderDishes() {
+    if (!groups) return;
+    const query = normalize(search.value);
+    const matches = query ? groups.flatMap(group => group.dishes.filter(dish =>
+      normalize(dish.name + ' ' + (dish.description ?? '')).includes(query))) : groups[category].dishes;
+    find('dish-hint').hidden = !matches.length;
+    find('categories').hidden = Boolean(query);
+    for (const button of find('categories').children) button.setAttribute('aria-pressed', String(Number(button.dataset.category) === category));
+    list.replaceChildren(...matches.map(dishRow));
+    if (!matches.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'Ничего не нашли. Попробуйте другое название';
+      list.append(empty);
+    }
+  }
+
+  function prepareMenu() {
+    if (menuRequest || menuReady) return;
+    const url = options.menuUrl ?? new URL('./banquet-menu.json', import.meta.url);
+    menuStatus.hidden = false;
+    menuStatus.textContent = 'Загружаем меню';
+    find('retry').hidden = true;
+    menuRequest = loadMenu(url).then(data => ({ data, backup: false })).catch(async error => {
+      if (!options.backupUrl) throw error;
+      return { data: await loadMenu(options.backupUrl), backup: true };
+    }).then(({ data, backup }) => {
+      groups = data;
+      menuReady = true;
+      menuStatus.hidden = !backup;
+      menuStatus.textContent = 'Показан сохранённый прайс. Актуальные цены подтвердит Гастродом';
+      renderCategories();
+      if (step === 1) renderDishes();
+    }).catch(() => {
+      menuStatus.textContent = 'Меню пока не загрузилось';
+      find('retry').hidden = false;
+    }).finally(() => { menuRequest = null; });
+  }
+
+  function renderReview() {
+    const rate = rates[period];
+    const quote = estimate(total, rate);
+    setText('review-intro', rate.label + ' · ' + guests + ' гостей');
+    setText('review-total', money(total));
+    setText('review-per-guest', money(total / guests));
+    setText('review-rent', quote.rent ? money(quote.rent) : 'Бесплатно');
+    setText('review-full', money(quote.total));
+    find('review-rent-row').hidden = find('review-full-row').hidden = Boolean(quote.missing);
+    const note = quote.missing ? 'Для закрытия зала нужно ещё ' + money(quote.missing) + ' к заказу. Меню можно отправить на согласование' :
+      'Дата, меню и итоговая стоимость согласуются с Гастродомом';
+    setText('review-note', note);
+    const lines = [...quantityByDish].map(([dish, qty]) => ({ name: dish.name, qty, price: money(qty * dish.price) }));
+    find('order-lines').replaceChildren(...lines.map(line => {
+      const item = document.createElement('li');
+      const name = document.createElement('span');
+      const price = document.createElement('strong');
+      name.textContent = line.name + ' × ' + line.qty;
+      price.textContent = line.price;
+      item.append(name, price);
+      return item;
+    }));
+    orderText = [
+      'Здравствуйте! Хочу согласовать банкет в Гастродоме «Хранитель Байкала».',
+      rate.label + ' · гостей ' + guests + ' · бюджет ' + money(average) + ' на гостя', '',
+      ...lines.map(line => line.name + ' × ' + line.qty + ' — ' + line.price), '',
+      'Итого за блюда — ' + money(total) + ' · ' + money(total / guests) + ' на гостя',
+    ].join('\n');
+    share.href = 'https://max.ru/:share?text=' + encodeURIComponent(orderText);
+    setText('share-status', '');
+    find('chat').hidden = find('copy-fallback').hidden = true;
+  }
+
+  function showStep(next, focus = true) {
+    step = next;
+    panels.forEach((panel, index) => { panel.hidden = index !== step; });
+    stepButtons.forEach((button, index) => {
+      if (index === step) button.setAttribute('aria-current', 'step');
+      else button.removeAttribute('aria-current');
+    });
+    setText('banquet-heading', headings[step]);
+    find('next').firstChild.textContent = step === 0 ? 'Выбрать блюда ' : 'Проверить заказ ';
+    find('next').hidden = step === 2;
+    find('back').hidden = step === 0;
+    share.hidden = step !== 2;
+    if (step === 1) { prepareMenu(); renderDishes(); }
+    if (step === 2) renderReview();
+    updateFooter();
+    body.scrollTop = 0;
+    if (!reducedMotion.matches) panels[step].animate?.(
+      [{ opacity: .56, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 215, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    if (focus) find('banquet-heading').focus({ preventScroll: true });
+  }
+
+  function setGuests(value) {
+    guests = clamp(value, 8, 40);
+    updateConditions();
+  }
+
+  guestsInput.addEventListener('input', () => setGuests(guestsInput.valueAsNumber));
+  guestsInput.addEventListener('blur', () => { guestsInput.value = guests; });
+  find('guest-minus').addEventListener('click', () => { setGuests(guests - 1); guestsInput.value = guests; });
+  find('guest-plus').addEventListener('click', () => { setGuests(guests + 1); guestsInput.value = guests; });
+  panels[0].addEventListener('change', event => {
+    if (event.target.name !== 'period') return;
+    period = event.target.value;
+    renderPresets();
+  });
+  budgetInput.addEventListener('input', () => { average = budgetInput.valueAsNumber; updateConditions(); });
+  find('presets').addEventListener('click', event => {
+    const button = event.target.closest('[data-amount]');
+    if (!button) return;
+    average = Number(button.dataset.amount);
+    budgetInput.value = average;
+    updateConditions();
+  });
+  for (const button of stepButtons) button.addEventListener('click', () => showStep(Number(button.dataset.step)));
+  find('next').addEventListener('click', () => showStep(step + 1));
+  find('back').addEventListener('click', () => showStep(step - 1));
+  find('retry').addEventListener('click', prepareMenu);
+  search.addEventListener('input', () => {
+    renderDishes();
+    body.scrollTop = 0;
+  });
+  find('categories').addEventListener('click', event => {
+    const button = event.target.closest('[data-category]');
+    if (!button) return;
+    category = Number(button.dataset.category);
+    renderDishes();
+    body.scrollTop = 0;
+    if (!reducedMotion.matches) list.animate?.([{ opacity: .62 }, { opacity: 1 }], { duration: 170 });
+  });
 
   async function copyOrder() {
     try {
       await navigator.clipboard.writeText(orderText);
-      shareStatus.textContent = 'Заказ скопирован. Вставьте его в чат Гастродома или администратора в MAX';
+      setText('share-status', 'Заказ скопирован. Вставьте его в чат в MAX');
     } catch {
-      copyFallback.value = orderText;
-      copyFallback.hidden = false;
-      copyFallback.select();
-      shareStatus.textContent = 'Скопируйте текст и вставьте его в чат в MAX';
+      const fallback = find('copy-fallback');
+      fallback.value = orderText;
+      fallback.hidden = false;
+      fallback.select();
+      setText('share-status', 'Скопируйте текст и вставьте его в чат в MAX');
     }
-    find('contact').hidden = false;
     const reception = options.getReception?.();
     if (reception?.startsWith('https://max.ru/u/')) {
-      chat.href = reception;
-      chat.hidden = false;
+      find('chat').href = reception;
+      find('chat').hidden = false;
     }
   }
 
-  copy.addEventListener('click', copyOrder);
+  find('copy').addEventListener('click', copyOrder);
   share.addEventListener('click', async event => {
     const bridge = window.WebApp;
-    if (!orderText || typeof bridge?.shareMaxContent === 'function' || share.href.length > 7000) event.preventDefault();
-    if (!orderText) return;
     if (typeof bridge?.shareMaxContent === 'function') {
+      event.preventDefault();
       try {
         await bridge.shareMaxContent({ text: orderText });
-        return;
       } catch {
         await copyOrder();
       }
     } else if (share.href.length > 7000) {
+      event.preventDefault();
       await copyOrder();
     }
   });
-
-  const primaryUrl = options.menuUrl ?? new URL('./banquet-menu.json', import.meta.url);
-  loadMenu(primaryUrl).then(groups => ({ groups, backup: false })).catch(async error => {
-    if (!options.backupUrl) throw error;
-    return { groups: await loadMenu(options.backupUrl), backup: true };
-  }).then(({ groups, backup }) => {
-    sections.replaceChildren(...groups.map(menuSection));
-    status.hidden = !backup;
-    if (backup) status.textContent = 'Показан последний сохранённый прайс. Актуальные цены подтвердит Гастродом';
-    find('order-actions').hidden = false;
-  }).catch(() => {
-    status.textContent = 'Прайс пока не загрузился. Повторите попытку или позвоните в Гастродом';
-    find('contact').hidden = false;
+  dialog.querySelector('.close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
   });
-  updateOrder();
-  return { setBudget(value) { budget = value; updateOrder(); } };
+  dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
+  renderPresets();
+
+  return {
+    async open(from) {
+      prepareMenu();
+      await styled;
+      if (dialog.open) return;
+      opener = from;
+      dialog.showModal();
+      showStep(step, true);
+    },
+  };
 }
