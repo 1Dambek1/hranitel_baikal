@@ -12,9 +12,22 @@ const defaultPeriod = 'weekday';
 const adminChat = 'https://max.ru/u/f9LHodD0cOJlXNaH5s3gV49D9JK49DI3uTDTXAfvkn4KZvPpHy6fx-TLPPY';
 const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.trunc(value) || 0));
+const hotelDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
+const fullDay = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthName = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const dayLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const selectedDateLabel = date => fullDay.format(new Date(date + 'T00:00:00Z')).replace(/\sг\.$/, '');
 
 function maxInitData() {
   return window.WebApp?.initData || new URLSearchParams(window.location.hash.slice(1)).get('WebAppData');
+}
+
+function normalizedPhone(value) {
+  if (!/^\+?[\d\s()-]+$/.test(value.trim())) return '';
+  let digits = value.replace(/\D/g, '');
+  if (digits.length === 10 && !value.trim().startsWith('+')) digits = '7' + digits;
+  if (digits.length === 11 && digits.startsWith('8') && !value.trim().startsWith('+')) digits = '7' + digits.slice(1);
+  return /^[1-9]\d{9,14}$/.test(digits) ? '+' + digits : '';
 }
 
 function estimate(food, rate) {
@@ -38,7 +51,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=6', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=7', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline"><div><p>Гастродом</p><h2 id="banquet-heading" tabindex="-1">Банкет у Байкала</h2></div><button class="close" type="button" aria-label="Закрыть банкетное меню">×</button></div>
@@ -46,7 +59,29 @@ export function mountBanquetBuilder(host, options = {}) {
       </header>
       <main class="planner-body">
         <section id="conditions">
-          <fieldset><legend>Когда планируете банкет?</legend><div class="periods">
+          <div class="event-date">
+            <button type="button" class="date-toggle" id="event-date-toggle" aria-expanded="false" aria-controls="event-calendar">
+              <span class="date-icon" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16"/></svg></span>
+              <span><small>Дата банкета</small><strong id="event-date-value">Выбрать дату</strong></span><span class="date-arrow" aria-hidden="true">⌄</span>
+            </button>
+            <div class="event-calendar" id="event-calendar" hidden>
+              <div class="month-nav"><button type="button" id="previous-month" aria-label="Предыдущий месяц">‹</button><strong id="event-month" aria-live="polite"></strong><button type="button" id="next-month" aria-label="Следующий месяц">›</button></div>
+              <div class="day-grid weekdays" aria-hidden="true">${dayLabels.map(day => '<span>' + day + '</span>').join('')}</div>
+              <div class="day-grid" id="event-days" role="group" aria-label="Дни месяца"></div>
+            </div>
+            <p class="note event-feedback" id="event-feedback" role="status" hidden></p>
+          </div>
+          <details class="callback" id="callback" hidden>
+            <summary>Попросить перезвонить</summary>
+            <form id="callback-form" class="contact-form">
+              <label for="callback-phone">Ваш телефон</label>
+              <input id="callback-phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+7 999 000-00-00" required>
+              <p class="note">Администратор свяжется с вами, чтобы уточнить дату и обсудить банкет</p>
+              <button type="submit" class="secondary" id="callback-submit">Оставить заявку на звонок</button>
+              <p class="note contact-status" id="callback-status" role="status"></p>
+            </form>
+          </details>
+          <fieldset><legend>Тариф банкета</legend><div class="periods">
             ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === defaultPeriod ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
           </div></fieldset>
           <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до 40 гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="40" inputmode="numeric" value="${defaultGuests}"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
@@ -62,9 +97,15 @@ export function mountBanquetBuilder(host, options = {}) {
           <div id="dish-list" aria-describedby="dish-hint"></div>
         </section>
         <section id="review" hidden aria-label="Ваш заказ">
+          <div class="review-date"><div><span>Дата банкета</span><strong id="review-date"></strong></div><button type="button" class="secondary" id="change-event-date">Изменить</button></div>
           <p id="review-intro"></p><ul id="order-lines" class="order-lines"></ul>
           <dl class="receipt"><div><dt>Блюда</dt><dd id="review-total"></dd></div><div><dt>На гостя</dt><dd id="review-per-guest"></dd></div><div id="review-rent-row"><dt>Закрытие зала</dt><dd id="review-rent"></dd></div><div id="review-full-row"><dt>Ориентировочный итог</dt><dd id="review-full"></dd></div></dl>
           <p id="review-note" class="note"></p>
+          <div class="contact-form review-contact">
+            <label for="review-phone">Ваш телефон</label>
+            <input id="review-phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+7 999 000-00-00" aria-describedby="review-phone-note" required>
+            <p class="note" id="review-phone-note">Администратор свяжется с вами по этой заявке</p>
+          </div>
           <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a></div>
           <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
         </section>
@@ -73,7 +114,7 @@ export function mountBanquetBuilder(host, options = {}) {
         <div class="foot-info" aria-live="polite"><div><strong id="foot-total"></strong><small id="foot-caption"></small></div><span id="foot-balance"></span></div>
         <div class="progress" id="progress" aria-hidden="true" hidden><span></span></div>
         <p class="send-note" id="send-note" hidden>Текст заказа скопируется. Вставьте его в чат и отправьте</p>
-      <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><button class="primary" id="send-order" type="button" hidden>Отправить заказ</button><a class="primary" id="share" href="${adminChat}" target="_blank" rel="noopener noreferrer" hidden>Открыть чат в MAX <span aria-hidden="true">↗</span></a></div>
+        <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><button class="primary" id="send-order" type="button" hidden>Отправить заявку</button><a class="primary" id="share" href="${adminChat}" target="_blank" rel="noopener noreferrer" hidden>Открыть чат в MAX <span aria-hidden="true">↗</span></a></div>
       </footer>
     </dialog>`;
   const find = id => view.getElementById(id);
@@ -93,6 +134,13 @@ export function mountBanquetBuilder(host, options = {}) {
   const list = find('dish-list');
   const share = find('share');
   const send = find('send-order');
+  const dateToggle = find('event-date-toggle');
+  const calendar = find('event-calendar');
+  const eventDays = find('event-days');
+  const dateFeedback = find('event-feedback');
+  const reviewPhone = find('review-phone');
+  const callbackPhone = find('callback-phone');
+  const callbackSubmit = find('callback-submit');
   const menuStatus = find('menu-status');
   const panels = [find('conditions'), find('dishes'), find('review')];
   const stepButtons = [...view.querySelectorAll('[data-step]')];
@@ -104,19 +152,89 @@ export function mountBanquetBuilder(host, options = {}) {
   let category = 0;
   let step = 0;
   let guests = defaultGuests;
+  let eventDate = '';
+  let shownMonth;
+  let lead;
+  let savedCallback;
+  let canSave = Boolean(options.orderUrl);
   let period = defaultPeriod;
   let average = rates[period].perGuest;
   let total = 0;
   let portions = 0;
   let opener;
   let orderText = '';
-  let autoAvailable = false;
   let pendingOrder;
   let reviewingOrder;
 
   const setText = (id, value) => { find(id).textContent = value; };
   const draftBudget = () => guests * average;
   find('contact').href = options.gastroPhone ?? 'tel:+79951652878';
+
+  function renderEventCalendar() {
+    const today = hotelDay.format(new Date());
+    const year = shownMonth.getUTCFullYear();
+    const month = shownMonth.getUTCMonth();
+    const offset = (shownMonth.getUTCDay() + 6) % 7;
+    const length = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    setText('event-month', monthName.format(shownMonth));
+    find('previous-month').disabled = shownMonth.toISOString().slice(0, 7) <= today.slice(0, 7);
+    const days = document.createDocumentFragment();
+    for (let blank = 0; blank < offset; blank++) days.append(document.createElement('span'));
+    for (let day = 1; day <= length; day++) {
+      const date = new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.date = date;
+      button.textContent = day;
+      button.disabled = date < today;
+      button.setAttribute('aria-label', selectedDateLabel(date));
+      button.setAttribute('aria-pressed', String(date === eventDate));
+      if (date === today) button.setAttribute('aria-current', 'date');
+      days.append(button);
+    }
+    eventDays.replaceChildren(days);
+  }
+
+  function toggleCalendar(open) {
+    calendar.hidden = !open;
+    dateToggle.setAttribute('aria-expanded', String(open));
+    if (open) {
+      shownMonth = new Date((eventDate || hotelDay.format(new Date())).slice(0, 7) + '-01T00:00:00Z');
+      renderEventCalendar();
+    }
+  }
+
+  function pickEventDate(message) {
+    if (step !== 0) showStep(0);
+    dateFeedback.hidden = !message;
+    dateFeedback.textContent = message || '';
+    toggleCalendar(true);
+    dateToggle.focus();
+  }
+
+  function selectEventDate(value) {
+    eventDate = value;
+    setText('event-date-value', selectedDateLabel(value));
+    dateToggle.dataset.selected = 'true';
+    dateFeedback.hidden = true;
+    find('callback').hidden = false;
+    setText('callback-status', '');
+    toggleCalendar(false);
+    dateToggle.focus({ preventScroll: true });
+  }
+
+  dateToggle.addEventListener('click', () => toggleCalendar(calendar.hidden));
+  find('change-event-date').addEventListener('click', () => pickEventDate());
+  for (const [id, delta] of [['previous-month', -1], ['next-month', 1]]) {
+    find(id).addEventListener('click', () => {
+      shownMonth.setUTCMonth(shownMonth.getUTCMonth() + delta);
+      renderEventCalendar();
+    });
+  }
+  eventDays.addEventListener('click', event => {
+    const day = event.target.closest('button[data-date]');
+    if (day && day.dataset.date >= hotelDay.format(new Date())) selectEventDate(day.dataset.date);
+  });
 
   function updateFooter() {
     const target = draftBudget();
@@ -271,6 +389,7 @@ export function mountBanquetBuilder(host, options = {}) {
   function renderReview() {
     const rate = rates[period];
     const quote = estimate(total, rate);
+    setText('review-date', selectedDateLabel(eventDate));
     setText('review-intro', rate.label + ' · ' + guests + ' гостей');
     setText('review-total', money(total));
     setText('review-per-guest', money(total / guests));
@@ -281,9 +400,10 @@ export function mountBanquetBuilder(host, options = {}) {
       'Дата, меню и итоговая стоимость согласуются с Гастродомом';
     setText('review-note', note);
     const lines = [...quantityByDish].map(([dish, qty]) => ({ name: dish.name, qty, price: money(qty * dish.price) }));
-    const payload = { guests, average, period, total, dishes: lines.map(({ name, qty }) => ({ name, qty })) };
+    const payload = { eventDate, guests, average, period, total, dishes: lines.map(({ name, qty }) => ({ name, qty })) };
     const fingerprint = JSON.stringify(payload);
     if (reviewingOrder?.fingerprint !== fingerprint) reviewingOrder = { payload, fingerprint, id: crypto.randomUUID?.() };
+    if (reviewingOrder.phone) reviewPhone.value = reviewingOrder.phone;
     find('order-lines').replaceChildren(...lines.map(line => {
       const item = document.createElement('li');
       const name = document.createElement('span');
@@ -295,6 +415,7 @@ export function mountBanquetBuilder(host, options = {}) {
     }));
     orderText = [
       'Здравствуйте! Хочу согласовать банкет в Гастродоме «Хранитель Байкала».',
+      'Дата банкета — ' + selectedDateLabel(eventDate),
       rate.label + ' · гостей ' + guests + ' · бюджет ' + money(average) + ' на гостя', '',
       ...lines.map(line => line.name + ' × ' + line.qty + ' — ' + line.price), '',
       'Итого за блюда — ' + money(total) + ' · ' + money(total / guests) + ' на гостя',
@@ -304,18 +425,24 @@ export function mountBanquetBuilder(host, options = {}) {
   }
 
   function showDelivery() {
-    const auto = autoAvailable && reviewingOrder?.id && !reviewingOrder.reference;
-    send.hidden = step !== 2 || !auto;
-    send.disabled = Boolean(pendingOrder);
-    send.textContent = pendingOrder ? 'Отправляем…' : 'Отправить администратору';
-    share.hidden = step !== 2 || Boolean(auto);
     const reference = reviewingOrder?.reference;
-    setText('send-note', reference ? 'Заказ ' + reference + ' отправлен. Обсудите его с менеджером' : auto ?
-      'Заказ получит менеджер Гастродома' : 'Текст заказа скопируется. Вставьте его в чат и отправьте');
+    const canSubmit = canSave && reviewingOrder?.id && !reference;
+    send.hidden = step !== 2 || !canSubmit;
+    send.disabled = Boolean(pendingOrder);
+    send.textContent = pendingOrder ? 'Отправляем…' : 'Отправить заявку';
+    share.hidden = step !== 2 || Boolean(canSubmit);
+    const savedMessage = reviewingOrder?.notified ? ' отправлена администратору' : ' сохранена. Можно обсудить её в MAX';
+    setText('send-note', reference ? 'Заявка ' + reference + savedMessage : canSubmit ?
+      'Администратор уточнит дату и подтвердит банкет' : 'Текст заказа скопируется. Вставьте его в чат и отправьте');
     share.firstChild.textContent = reference ? 'Обсудить заказ ' : 'Открыть чат в MAX ';
+    reviewPhone.readOnly = Boolean(reference || pendingOrder);
   }
 
   function showStep(next, focus = true) {
+    if (next === 2 && eventDate < hotelDay.format(new Date())) {
+      pickEventDate('Укажите дату, чтобы добавить её в заказ');
+      return;
+    }
     step = next;
     dialog.dataset.step = ['conditions', 'dishes', 'review'][step];
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
@@ -392,45 +519,106 @@ export function mountBanquetBuilder(host, options = {}) {
     }
   }
 
-  find('copy').addEventListener('click', () => { void copyOrder(); });
+  function readPhone(field) {
+    const phone = normalizedPhone(field.value);
+    field.setCustomValidity(phone ? '' : 'Введите номер телефона с кодом страны');
+    return field.reportValidity() ? phone : '';
+  }
+
+  function leadFor(phone) {
+    if (lead?.phone !== phone || (lead.menuDate && lead.menuDate !== eventDate)) {
+      lead = { phone, id: crypto.randomUUID() };
+    }
+    return lead;
+  }
+
+  function orderWithPhone(phone, reference) {
+    return [reference && 'Заявка ' + reference, orderText, 'Телефон для связи — ' + phone].filter(Boolean).join('\n');
+  }
+
+  async function submitRequest(payload) {
+    const response = await fetch(options.orderUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload), signal: AbortSignal.timeout?.(12000),
+    });
+    return await response.json();
+  }
+
+  for (const [field, other] of [[callbackPhone, reviewPhone], [reviewPhone, callbackPhone]]) {
+    field.addEventListener('input', () => { field.setCustomValidity(''); other.setCustomValidity(''); other.value = field.value; });
+  }
+
+  find('callback-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (callbackSubmit.disabled) return;
+    if (eventDate < hotelDay.format(new Date())) { pickEventDate('Выберите актуальную дату'); return; }
+    const phone = readPhone(callbackPhone);
+    if (!phone) return;
+    const contact = leadFor(phone);
+    const draft = { action: 'callback', leadId: contact.id, eventDate, phone, period, guests };
+    const fingerprint = JSON.stringify(draft);
+    if (savedCallback === fingerprint) { setText('callback-status', 'Заявка уже сохранена'); return; }
+    callbackSubmit.disabled = true;
+    setText('callback-status', 'Сохраняем заявку…');
+    try {
+      const data = await submitRequest(draft);
+      if (!data.reference) throw new Error('Callback not saved');
+      savedCallback = fingerprint;
+      setText('callback-status', 'Заявка ' + data.reference + ' сохранена. Гастродом свяжется с вами');
+    } catch {
+      setText('callback-status', 'Заявку пока не удалось сохранить. Попробуйте ещё раз или позвоните в Гастродом');
+      const phoneLink = document.createElement('a');
+      phoneLink.href = find('contact').href;
+      phoneLink.textContent = 'Позвонить';
+      find('callback-status').append(' ', phoneLink);
+    } finally { callbackSubmit.disabled = false; }
+  });
+
+  find('copy').addEventListener('click', () => {
+    const phone = readPhone(reviewPhone);
+    if (phone) void copyOrder(orderWithPhone(phone, reviewingOrder?.reference));
+  });
   send.addEventListener('click', async () => {
     if (pendingOrder || !reviewingOrder?.id) return;
+    if (eventDate < hotelDay.format(new Date())) { pickEventDate('Выберите актуальную дату'); return; }
+    const phone = readPhone(reviewPhone);
+    if (!phone) return;
+    const contact = leadFor(phone);
     const order = reviewingOrder;
     pendingOrder = order;
     showDelivery();
     try {
-      const response = await fetch(options.orderUrl, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...order.payload, id: order.id, initData: maxInitData() }),
-        signal: AbortSignal.timeout?.(10000),
-      });
-      const data = await response.json();
-      if (!response.ok || !data.reference) {
+      const data = await submitRequest({ ...order.payload, action: 'menu', id: order.id, leadId: contact.id, phone, initData: maxInitData() });
+      if (!data.reference) {
         if (data.code === 'price_changed') {
-          autoAvailable = false;
+          canSave = false;
           if (reviewingOrder === order && step === 2) setText('share-status', 'Цены обновились. Обновите страницу, чтобы пересчитать заказ');
           return;
         }
-        if (data.code === 'invalid_max_session') {
-          autoAvailable = false;
-          if (reviewingOrder === order && step === 2) setText('share-status', 'Сессия MAX истекла. Откройте мини-приложение заново или передайте заказ в чате');
+        if (data.code === 'invalid_date') {
+          if (reviewingOrder === order && step === 2) pickEventDate('Выберите актуальную дату');
           return;
         }
         throw new Error('Delivery unavailable');
       }
       order.reference = data.reference;
-      if (reviewingOrder === order && step === 2) setText('share-status', 'Менеджеру отправлен заказ ' + data.reference);
+      order.phone = phone;
+      order.notified = data.notified === true;
+      contact.menuDate = order.payload.eventDate;
+      if (reviewingOrder === order && step === 2) setText('share-status', '');
     } catch {
-      autoAvailable = false;
-      if (reviewingOrder === order && step === 2) setText('share-status', 'Подтверждение отправки не получено. Заказ можно обсудить напрямую в чате');
+      canSave = false;
+      if (reviewingOrder === order && step === 2) setText('share-status', 'Заявку пока не удалось сохранить. Передайте заказ администратору в MAX');
     } finally {
       pendingOrder = null;
       showDelivery();
     }
   });
   share.addEventListener('click', event => {
+    const phone = readPhone(reviewPhone);
+    if (!phone) { event.preventDefault(); return; }
     const reference = reviewingOrder?.reference;
-    void copyOrder(reference ? 'Здравствуйте! Хочу обсудить банкетный заказ ' + reference : orderText);
+    void copyOrder(reviewingOrder?.notified && reference ? 'Здравствуйте! Хочу обсудить заявку ' + reference + '\nДата банкета — ' + selectedDateLabel(eventDate) : orderWithPhone(phone, reference));
     const bridge = window.WebApp;
     if (bridge?.platform && bridge.platform !== 'web' && typeof bridge.openMaxLink === 'function') {
       try {
@@ -458,11 +646,69 @@ export function mountBanquetBuilder(host, options = {}) {
       opener = from;
       dialog.showModal();
       showStep(step, true);
-      if (options.orderUrl && maxInitData() && !autoAvailable) {
+      if (options.orderUrl) {
         void fetch(options.orderUrl, { cache: 'no-store', signal: AbortSignal.timeout?.(3000) })
           .then(response => response.ok ? response.json() : null)
-          .then(data => { autoAvailable = data?.ready === true; showDelivery(); }).catch(() => {});
+          .then(data => { if (data) { canSave = data.canSave ?? data.ready === true; showDelivery(); } }).catch(() => {});
       }
     },
   };
+}
+
+export async function showBanquetLeads(host, orderUrl) {
+  const view = host.attachShadow({ mode: 'open' });
+  view.innerHTML = `
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=7', import.meta.url).href}">
+    <dialog aria-labelledby="lead-heading">
+      <header class="planner-head"><div class="headline"><h2 id="lead-heading">Заявки Гастродома</h2><button class="close" type="button" aria-label="Закрыть">×</button></div></header>
+      <main class="planner-body"><section><p id="leads-status" class="note" role="status">Загружаем заявки…</p><ul class="order-lines" id="lead-list"></ul></section></main>
+    </dialog>`;
+  const dialog = view.querySelector('dialog');
+  const status = view.getElementById('leads-status');
+  view.querySelector('.close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => host.remove(), { once: true });
+  const style = view.querySelector('link');
+  if (!style.sheet) await new Promise(resolve => {
+    style.addEventListener('load', resolve, { once: true });
+    style.addEventListener('error', resolve, { once: true });
+  });
+  dialog.showModal();
+  try {
+    const response = await fetch(orderUrl, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'list', initData: maxInitData() }), signal: AbortSignal.timeout?.(8000),
+    });
+    if (response.status === 403) { status.textContent = 'Список доступен администратору в MAX'; return; }
+    if (!response.ok) throw new Error('List unavailable');
+    const { leads } = await response.json();
+    const list = view.getElementById('lead-list');
+    for (const lead of leads) {
+      const row = document.createElement('li');
+      const details = document.createElement('div');
+      const phone = document.createElement('a');
+      const title = document.createElement('strong');
+      const description = document.createElement('p');
+      title.textContent = selectedDateLabel(lead.date);
+      description.textContent = [lead.reference, lead.guests + ' гостей', lead.total ? money(Number(lead.total)) : 'Просит перезвонить'].join(' · ');
+      description.className = 'note';
+      phone.href = 'tel:' + lead.phone;
+      phone.textContent = lead.phone;
+      details.append(title, description);
+      if (Array.isArray(lead.dishes) && lead.dishes.length) {
+        const order = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Меню заказа';
+        order.append(summary);
+        for (const dish of lead.dishes) {
+          const item = document.createElement('p');
+          item.textContent = dish.name + ' × ' + dish.qty + ' — ' + money(dish.subtotal);
+          order.append(item);
+        }
+        details.append(order);
+      }
+      row.append(details, phone);
+      list.append(row);
+    }
+    status.textContent = leads.length ? '' : 'Заявок на предстоящие даты пока нет';
+  } catch { status.textContent = 'Заявки пока не загрузились. Откройте список снова'; }
 }
