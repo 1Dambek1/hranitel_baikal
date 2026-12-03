@@ -3,7 +3,7 @@ const money = amount => numberFormat.format(amount) + ' ₽';
 const rates = {
   weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
   weekend: { label: 'Выходные', minimum: 90000, free: 120000, rent: 30000, perGuest: 4000 },
-  season: { label: 'Сезон и праздники', minimum: 115000, free: 150000, rent: 35000, perGuest: 4000 },
+  season: { label: 'Сезон и праздники', minimum: 115000, free: 150000, rent: 35000, perGuest: 5000 },
 };
 const steps = ['Условия', 'Блюда', 'Заказ'];
 const headings = ['Банкет у Байкала', 'Соберите меню', 'Ваш заказ'];
@@ -32,7 +32,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=4', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=5', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline"><div><p>Гастродом</p><h2 id="banquet-heading" tabindex="-1">Банкет у Байкала</h2></div><button class="close" type="button" aria-label="Закрыть банкетное меню">×</button></div>
@@ -44,7 +44,7 @@ export function mountBanquetBuilder(host, options = {}) {
             ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === 'weekend' ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
           </div></fieldset>
           <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до 40 гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="40" inputmode="numeric" value="30"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
-          <fieldset class="budget-box"><legend>Бюджет на гостя</legend><div id="presets" class="presets"></div></fieldset>
+          <fieldset class="budget-box"><legend>Бюджет на гостя</legend><div id="presets" class="presets"></div><label class="budget-scale" for="budget-scale"><output id="budget-amount" for="budget-scale"></output><input id="budget-scale" type="range" min="4000" max="6500" step="100" value="4000" aria-label="Бюджет на гостя"><span id="budget-min"></span><span>6 500 ₽</span></label></fieldset>
           <div class="estimate"><div><span>Бюджет на блюда</span><strong id="budget-total"></strong></div><p id="venue-estimate"></p></div>
           <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
         </section>
@@ -67,7 +67,7 @@ export function mountBanquetBuilder(host, options = {}) {
         <div class="foot-info" aria-live="polite"><div><strong id="foot-total"></strong><small id="foot-caption"></small></div><span id="foot-balance"></span></div>
         <div class="progress" id="progress" aria-hidden="true" hidden><span></span></div>
         <p class="send-note" id="send-note" hidden>Текст заказа скопируется. Вставьте его в чат и отправьте</p>
-        <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><a class="primary" id="share" href="${adminChat}" target="_blank" rel="noopener noreferrer" hidden>Открыть чат в MAX <span aria-hidden="true">↗</span></a></div>
+        <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><button class="primary" id="send-order" type="button" hidden>Отправить заказ</button><a class="primary" id="share" href="${adminChat}" target="_blank" rel="noopener noreferrer" hidden>Передать заказ в MAX <span aria-hidden="true">↗</span></a></div>
       </footer>
     </dialog>`;
   const find = id => view.getElementById(id);
@@ -82,9 +82,11 @@ export function mountBanquetBuilder(host, options = {}) {
   });
   const body = view.querySelector('.planner-body');
   const guestsInput = find('guest-count');
+  const budgetInput = find('budget-scale');
   const search = find('dish-search');
   const list = find('dish-list');
   const share = find('share');
+  const send = find('send-order');
   const menuStatus = find('menu-status');
   const panels = [find('conditions'), find('dishes'), find('review')];
   const stepButtons = [...view.querySelectorAll('[data-step]')];
@@ -102,6 +104,9 @@ export function mountBanquetBuilder(host, options = {}) {
   let portions = 0;
   let opener;
   let orderText = '';
+  let autoAvailable = false;
+  let pendingOrder;
+  let reviewingOrder;
 
   const setText = (id, value) => { find(id).textContent = value; };
   const draftBudget = () => guests * average;
@@ -125,6 +130,8 @@ export function mountBanquetBuilder(host, options = {}) {
     const rate = rates[period];
     const quote = estimate(draftBudget(), rate);
     setText('budget-total', money(draftBudget()));
+    setText('budget-amount', money(average));
+    budgetInput.setAttribute('aria-valuetext', money(average));
     setText('venue-estimate', quote.missing ? 'Для закрытия зала нужно ещё ' + money(quote.missing) + ' к заказу' :
       'С закрытием зала ≈ ' + money(quote.total));
     setText('venue-rules', 'Закрытие на 6 часов. Минимальный заказ ' + money(rate.minimum) + '. Бесплатное закрытие от ' + money(rate.free));
@@ -138,6 +145,9 @@ export function mountBanquetBuilder(host, options = {}) {
   function renderPresets() {
     const minimum = rates[period].perGuest;
     average = Math.max(minimum, average);
+    budgetInput.min = minimum;
+    budgetInput.value = average;
+    setText('budget-min', money(minimum));
     find('presets').replaceChildren(...[3500, 4000, 5000].filter(value => value >= minimum).map(value => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -261,6 +271,9 @@ export function mountBanquetBuilder(host, options = {}) {
       'Дата, меню и итоговая стоимость согласуются с Гастродомом';
     setText('review-note', note);
     const lines = [...quantityByDish].map(([dish, qty]) => ({ name: dish.name, qty, price: money(qty * dish.price) }));
+    const payload = { guests, average, period, total, dishes: lines.map(({ name, qty }) => ({ name, qty })) };
+    const fingerprint = JSON.stringify(payload);
+    if (reviewingOrder?.fingerprint !== fingerprint) reviewingOrder = { payload, fingerprint, id: crypto.randomUUID?.() };
     find('order-lines').replaceChildren(...lines.map(line => {
       const item = document.createElement('li');
       const name = document.createElement('span');
@@ -280,6 +293,17 @@ export function mountBanquetBuilder(host, options = {}) {
     find('copy-fallback').hidden = true;
   }
 
+  function showDelivery() {
+    const auto = autoAvailable && reviewingOrder?.id && !reviewingOrder.reference;
+    send.hidden = step !== 2 || !auto;
+    send.disabled = Boolean(pendingOrder);
+    share.hidden = step !== 2 || Boolean(auto);
+    const reference = reviewingOrder?.reference;
+    setText('send-note', reference ? 'Заказ ' + reference + ' отправлен. Обсудите его с менеджером' : auto ?
+      'Заказ получит менеджер Гастродома' : 'Текст заказа скопируется. Вставьте его в чат и отправьте');
+    share.firstChild.textContent = reference ? 'Обсудить заказ ' : 'Передать заказ в MAX ';
+  }
+
   function showStep(next, focus = true) {
     step = next;
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
@@ -291,9 +315,10 @@ export function mountBanquetBuilder(host, options = {}) {
     find('next').firstChild.textContent = step === 0 ? 'Выбрать блюда ' : 'Проверить заказ ';
     find('next').hidden = step === 2;
     find('back').hidden = step === 0;
-    share.hidden = find('send-note').hidden = step !== 2;
+    find('send-note').hidden = step !== 2;
     if (step === 1) { prepareMenu(); renderDishes(); }
     if (step === 2) renderReview();
+    showDelivery();
     updateFooter();
     body.scrollTop = 0;
     if (!reducedMotion.matches) panels[step].animate?.(
@@ -313,6 +338,7 @@ export function mountBanquetBuilder(host, options = {}) {
   find('guest-plus').addEventListener('click', () => { setGuests(guests + 1); guestsInput.value = guests; });
   panels[0].addEventListener('change', event => {
     if (event.target.name !== 'period') return;
+    if (average === rates[period].perGuest) average = rates[event.target.value].perGuest;
     period = event.target.value;
     renderPresets();
   });
@@ -320,8 +346,10 @@ export function mountBanquetBuilder(host, options = {}) {
     const button = event.target.closest('[data-amount]');
     if (!button) return;
     average = Number(button.dataset.amount);
+    budgetInput.value = average;
     updateConditions();
   });
+  budgetInput.addEventListener('input', () => { average = budgetInput.valueAsNumber; updateConditions(); });
   for (const button of stepButtons) button.addEventListener('click', () => showStep(Number(button.dataset.step)));
   find('next').addEventListener('click', () => showStep(step + 1));
   find('back').addEventListener('click', () => showStep(step - 1));
@@ -339,13 +367,13 @@ export function mountBanquetBuilder(host, options = {}) {
     if (!reducedMotion.matches) list.animate?.([{ opacity: .62 }, { opacity: 1 }], { duration: 170 });
   });
 
-  async function copyOrder() {
+  async function copyOrder(text = orderText) {
     try {
-      await navigator.clipboard.writeText(orderText);
+      await navigator.clipboard.writeText(text);
       setText('share-status', 'Заказ скопирован. Вставьте его в чат в MAX');
     } catch {
       const fallback = find('copy-fallback');
-      fallback.value = orderText;
+      fallback.value = text;
       fallback.hidden = false;
       fallback.select();
       setText('share-status', 'Скопируйте текст и вставьте его в чат в MAX');
@@ -353,8 +381,39 @@ export function mountBanquetBuilder(host, options = {}) {
   }
 
   find('copy').addEventListener('click', () => { void copyOrder(); });
+  send.addEventListener('click', async () => {
+    if (pendingOrder || !reviewingOrder?.id) return;
+    const order = reviewingOrder;
+    pendingOrder = order;
+    showDelivery();
+    try {
+      const response = await fetch(options.orderUrl, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...order.payload, id: order.id, initData: window.WebApp?.initData }),
+        signal: AbortSignal.timeout?.(10000),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.reference) {
+        if (data.code === 'price_changed') {
+          autoAvailable = false;
+          setText('share-status', 'Цены обновились. Обновите страницу, чтобы пересчитать заказ');
+          return;
+        }
+        throw new Error('Delivery unavailable');
+      }
+      order.reference = data.reference;
+      if (reviewingOrder === order && step === 2) setText('share-status', 'Менеджеру отправлен заказ ' + data.reference);
+    } catch {
+      autoAvailable = false;
+      setText('share-status', 'Подтверждение отправки не получено. Заказ можно обсудить напрямую в чате');
+    } finally {
+      pendingOrder = null;
+      showDelivery();
+    }
+  });
   share.addEventListener('click', event => {
-    void copyOrder();
+    const reference = reviewingOrder?.reference;
+    void copyOrder(reference ? 'Здравствуйте! Хочу обсудить банкетный заказ ' + reference : orderText);
     const bridge = window.WebApp;
     if (bridge?.platform && bridge.platform !== 'web' && typeof bridge.openMaxLink === 'function') {
       try {
@@ -382,6 +441,11 @@ export function mountBanquetBuilder(host, options = {}) {
       opener = from;
       dialog.showModal();
       showStep(step, true);
+      if (options.orderUrl && window.WebApp?.initData && !autoAvailable) {
+        void fetch(options.orderUrl, { cache: 'no-store', signal: AbortSignal.timeout?.(3000) })
+          .then(response => response.ok ? response.json() : null)
+          .then(data => { autoAvailable = data?.ready === true; showDelivery(); }).catch(() => {});
+      }
     },
   };
 }

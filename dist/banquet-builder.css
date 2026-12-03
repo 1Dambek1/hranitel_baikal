@@ -32,6 +32,9 @@ legend, .setting label { margin-bottom:8px; font-weight:700; font-size:15px; }
 .periods input:focus-visible + span { outline:2px solid #3c6ea9; outline-offset:2px; }
 .setting { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:15px 0; padding:12px 0; border-block:1px solid var(--line); }
 .setting p,.note,.rules p { color:var(--muted); font-size:13px; }
+.budget-scale { display:grid; grid-template-columns:1fr auto; gap:0 10px; align-items:center; margin-top:10px; color:var(--muted); font-size:12px; }
+.budget-scale output { grid-column:1 / -1; color:var(--blue); font-size:16px; font-weight:700; }
+.budget-scale input { grid-column:1 / -1; width:100%; min-height:34px; margin:0; accent-color:var(--blue); }
 .counter { display:grid; align-items:center; grid-template-columns:41px 43px 41px; gap:3px; }
 .counter button, .counter input { width:100%; min-width:0; min-height:43px; padding:0; border:1px solid var(--line); border-radius:9px; background:var(--paper); color:var(--blue); text-align:center; font-weight:700; }
 .counter button { background:var(--ice); font-size:20px; }
