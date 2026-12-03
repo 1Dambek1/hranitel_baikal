@@ -51,10 +51,15 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=8', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=9', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
-        <div class="headline"><div><p>Гастродом</p><h2 id="banquet-heading" tabindex="-1">Банкет у Байкала</h2></div><button class="close" type="button" aria-label="Закрыть банкетное меню">×</button></div>
+        <div class="headline">
+          <button type="button" class="dish-back" id="dish-back" aria-label="Назад к условиям" hidden>‹</button>
+          <div class="planner-title"><p>Гастродом</p><h2 id="banquet-heading" tabindex="-1">Банкет у Байкала</h2></div>
+          <label class="search" id="dish-search-box" hidden><span aria-hidden="true">⌕</span><input id="dish-search" type="search" placeholder="Найти блюдо" aria-label="Найти блюдо"></label>
+          <button class="close" type="button" aria-label="Закрыть банкетное меню">×</button>
+        </div>
         <ol class="steps" aria-label="Шаги заказа">${steps.map((label, index) => '<li><button type="button" data-step="' + index + '"><span>' + (index + 1) + '</span>' + label + '</button></li>').join('')}</ol>
       </header>
       <main class="planner-body">
@@ -92,7 +97,7 @@ export function mountBanquetBuilder(host, options = {}) {
           <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
         </section>
         <section id="dishes" hidden aria-label="Блюда">
-          <div class="menu-tools"><label class="search"><span aria-hidden="true">⌕</span><input id="dish-search" type="search" placeholder="Найти блюдо" aria-label="Найти блюдо"></label><div class="categories" id="categories" role="group" aria-label="Разделы меню"></div></div>
+          <div class="menu-tools" id="menu-tools" hidden><div class="categories" id="categories" role="group" aria-label="Разделы меню"></div></div>
           <p id="menu-status" class="note" role="status">Загружаем меню</p>
           <button type="button" class="secondary" id="retry" hidden>Загрузить ещё раз</button>
           <p id="dish-hint" class="screen-reader" hidden>Количество порций на всю компанию</p>
@@ -357,7 +362,7 @@ export function mountBanquetBuilder(host, options = {}) {
     const matches = query ? groups.flatMap(group => group.dishes.filter(dish =>
       normalize(dish.name + ' ' + (dish.description ?? '')).includes(query))) : groups[category].dishes;
     find('dish-hint').hidden = !matches.length;
-    find('categories').hidden = Boolean(query);
+    find('menu-tools').hidden = Boolean(query);
     for (const button of find('categories').children) button.setAttribute('aria-pressed', String(Number(button.dataset.category) === category));
     list.replaceChildren(...matches.map(dishRow));
     if (!matches.length) {
@@ -457,7 +462,8 @@ export function mountBanquetBuilder(host, options = {}) {
     setText('banquet-heading', headings[step]);
     find('next').firstChild.textContent = step === 0 ? 'Выбрать блюда ' : 'Проверить заказ ';
     find('next').hidden = step === 2;
-    find('back').hidden = step === 0;
+    find('back').hidden = step !== 2;
+    find('dish-back').hidden = find('dish-search-box').hidden = step !== 1;
     find('send-note').hidden = step !== 2;
     if (step === 1) { prepareMenu(); renderDishes(); }
     if (step === 2) renderReview();
@@ -496,6 +502,7 @@ export function mountBanquetBuilder(host, options = {}) {
   for (const button of stepButtons) button.addEventListener('click', () => showStep(Number(button.dataset.step)));
   find('next').addEventListener('click', () => showStep(step + 1));
   find('back').addEventListener('click', () => showStep(step - 1));
+  find('dish-back').addEventListener('click', () => showStep(0));
   find('retry').addEventListener('click', prepareMenu);
   search.addEventListener('input', () => {
     renderDishes();
@@ -674,7 +681,7 @@ export function mountBanquetBuilder(host, options = {}) {
 export async function showBanquetLeads(host, orderUrl) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=8', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=9', import.meta.url).href}">
     <dialog aria-labelledby="lead-heading">
       <header class="planner-head"><div class="headline"><h2 id="lead-heading">Заявки Гастродома</h2><button class="close" type="button" aria-label="Закрыть">×</button></div></header>
       <main class="planner-body"><section><p id="leads-status" class="note" role="status">Загружаем заявки…</p><ul class="order-lines" id="lead-list"></ul></section></main>
