@@ -51,7 +51,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=7', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=8', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline"><div><p>Гастродом</p><h2 id="banquet-heading" tabindex="-1">Банкет у Байкала</h2></div><button class="close" type="button" aria-label="Закрыть банкетное меню">×</button></div>
@@ -79,6 +79,8 @@ export function mountBanquetBuilder(host, options = {}) {
               <p class="note">Администратор свяжется с вами, чтобы уточнить дату и обсудить банкет</p>
               <button type="submit" class="secondary" id="callback-submit">Оставить заявку на звонок</button>
               <p class="note contact-status" id="callback-status" role="status"></p>
+              <a class="secondary callback-share" id="callback-share" href="${adminChat}" target="_blank" rel="noopener noreferrer" hidden>Передать дату и телефон в MAX</a>
+              <textarea id="callback-copy" aria-label="Текст заявки" rows="4" readonly hidden></textarea>
             </form>
           </details>
           <fieldset><legend>Тариф банкета</legend><div class="periods">
@@ -218,6 +220,8 @@ export function mountBanquetBuilder(host, options = {}) {
     dateToggle.dataset.selected = 'true';
     dateFeedback.hidden = true;
     find('callback').hidden = false;
+    find('callback-share').hidden = true;
+    find('callback-copy').hidden = true;
     setText('callback-status', '');
     toggleCalendar(false);
     dateToggle.focus({ preventScroll: true });
@@ -506,16 +510,28 @@ export function mountBanquetBuilder(host, options = {}) {
     if (!reducedMotion.matches) list.animate?.([{ opacity: .62 }, { opacity: 1 }], { duration: 170 });
   });
 
-  async function copyOrder(text = orderText) {
+  async function copyOrder(text, statusId = 'share-status', fallbackId = 'copy-fallback') {
     try {
       await navigator.clipboard.writeText(text);
-      setText('share-status', 'Заказ скопирован. Вставьте его в чат в MAX');
+      setText(statusId, 'Текст скопирован. Вставьте его в чат в MAX');
     } catch {
-      const fallback = find('copy-fallback');
+      const fallback = find(fallbackId);
       fallback.value = text;
       fallback.hidden = false;
       fallback.select();
-      setText('share-status', 'Скопируйте текст и вставьте его в чат в MAX');
+      setText(statusId, 'Скопируйте текст и вставьте его в чат в MAX');
+    }
+  }
+
+  function openMaxChat(event) {
+    const bridge = window.WebApp;
+    if (bridge?.platform && bridge.platform !== 'web' && typeof bridge.openMaxLink === 'function') {
+      try {
+        bridge.openMaxLink(adminChat);
+        event.preventDefault();
+      } catch {
+        // The link stays available if the native bridge rejects it.
+      }
     }
   }
 
@@ -559,6 +575,8 @@ export function mountBanquetBuilder(host, options = {}) {
     const fingerprint = JSON.stringify(draft);
     if (savedCallback === fingerprint) { setText('callback-status', 'Заявка уже сохранена'); return; }
     callbackSubmit.disabled = true;
+    find('callback-share').hidden = true;
+    find('callback-copy').hidden = true;
     setText('callback-status', 'Сохраняем заявку…');
     try {
       const data = await submitRequest(draft);
@@ -566,12 +584,18 @@ export function mountBanquetBuilder(host, options = {}) {
       savedCallback = fingerprint;
       setText('callback-status', 'Заявка ' + data.reference + ' сохранена. Гастродом свяжется с вами');
     } catch {
-      setText('callback-status', 'Заявку пока не удалось сохранить. Попробуйте ещё раз или позвоните в Гастродом');
-      const phoneLink = document.createElement('a');
-      phoneLink.href = find('contact').href;
-      phoneLink.textContent = 'Позвонить';
-      find('callback-status').append(' ', phoneLink);
+      setText('callback-status', 'Заявку пока не удалось сохранить. Передайте дату и телефон администратору в MAX');
+      find('callback-share').hidden = false;
     } finally { callbackSubmit.disabled = false; }
+  });
+
+  find('callback-share').addEventListener('click', event => {
+    const phone = readPhone(callbackPhone);
+    if (!phone) { event.preventDefault(); return; }
+    const text = ['Здравствуйте! Хочу обсудить банкет в Гастродоме',
+      'Дата банкета — ' + selectedDateLabel(eventDate), 'Гостей — ' + guests, 'Телефон для связи — ' + phone].join('\n');
+    void copyOrder(text, 'callback-status', 'callback-copy');
+    openMaxChat(event);
   });
 
   find('copy').addEventListener('click', () => {
@@ -619,15 +643,7 @@ export function mountBanquetBuilder(host, options = {}) {
     if (!phone) { event.preventDefault(); return; }
     const reference = reviewingOrder?.reference;
     void copyOrder(reviewingOrder?.notified && reference ? 'Здравствуйте! Хочу обсудить заявку ' + reference + '\nДата банкета — ' + selectedDateLabel(eventDate) : orderWithPhone(phone, reference));
-    const bridge = window.WebApp;
-    if (bridge?.platform && bridge.platform !== 'web' && typeof bridge.openMaxLink === 'function') {
-      try {
-        bridge.openMaxLink(adminChat);
-        event.preventDefault();
-      } catch {
-        // The link stays available if the native bridge rejects it.
-      }
-    }
+    openMaxChat(event);
   });
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
@@ -658,7 +674,7 @@ export function mountBanquetBuilder(host, options = {}) {
 export async function showBanquetLeads(host, orderUrl) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=7', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=8', import.meta.url).href}">
     <dialog aria-labelledby="lead-heading">
       <header class="planner-head"><div class="headline"><h2 id="lead-heading">Заявки Гастродома</h2><button class="close" type="button" aria-label="Закрыть">×</button></div></header>
       <main class="planner-body"><section><p id="leads-status" class="note" role="status">Загружаем заявки…</p><ul class="order-lines" id="lead-list"></ul></section></main>

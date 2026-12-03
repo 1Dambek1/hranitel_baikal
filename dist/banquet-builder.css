@@ -48,6 +48,7 @@ legend, .setting label { margin-bottom:8px; font-weight:700; font-size:15px; }
 .callback summary { min-height:42px; padding:10px 0; font-weight:650; color:var(--blue); cursor:pointer; }
 .contact-form { display:grid; gap:6px; }
 .callback .contact-form { margin-bottom:10px; }
+.callback-share { text-align:center; text-decoration:none; }
 .contact-form label { font-weight:700; }
 .contact-form input { width:100%; min-height:44px; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:white; color:var(--ink); font:inherit; font-size:16px; }
 .contact-status:empty { display:none; }
