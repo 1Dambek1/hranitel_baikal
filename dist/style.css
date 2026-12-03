@@ -648,4 +648,6 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 }
 
 .gastro-banquet .button { margin-top: 13px; }
+.gastro-actions [data-banquet] { background: var(--brand-blue); }
+.gastro-actions [data-banquet]:hover { background: #254e80; }
 #banquet-launch-status { flex: 1 1 100%; color: var(--gastro-muted); font-size: 13px; }

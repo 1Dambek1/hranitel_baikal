@@ -9,8 +9,8 @@
     trigger.disabled = true;
     try {
       if (!builder) {
-        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=3');
-        builder ??= mountBanquetBuilder(host, { getReception: () => receptionLink.href });
+        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=4');
+        builder ??= mountBanquetBuilder(host);
       }
       status.hidden = true;
       trigger.disabled = false;

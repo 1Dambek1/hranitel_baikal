@@ -7,6 +7,7 @@ const rates = {
 };
 const steps = ['Условия', 'Блюда', 'Заказ'];
 const headings = ['Банкет у Байкала', 'Соберите меню', 'Ваш заказ'];
+const adminChat = 'https://max.ru/u/f9LHodD0cOJlXNaH5s3gV49D9JK49DI3uTDTXAfvkn4KZvPpHy6fx-TLPPY';
 const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.trunc(value) || 0));
 
@@ -31,7 +32,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=3', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=4', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline"><div><p>Гастродом</p><h2 id="banquet-heading" tabindex="-1">Банкет у Байкала</h2></div><button class="close" type="button" aria-label="Закрыть банкетное меню">×</button></div>
@@ -43,7 +44,7 @@ export function mountBanquetBuilder(host, options = {}) {
             ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === 'weekend' ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
           </div></fieldset>
           <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до 40 гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="40" inputmode="numeric" value="30"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
-          <fieldset class="budget-box"><legend>Бюджет на гостя</legend><div id="presets" class="presets" aria-label="Быстрый выбор бюджета"></div><label class="range-label" for="budget-range"><span>Другая сумма</span><output id="budget-value" for="budget-range"></output></label><input id="budget-range" type="range" min="4000" max="6500" step="100" value="4000"></fieldset>
+          <fieldset class="budget-box"><legend>Бюджет на гостя</legend><div id="presets" class="presets"></div></fieldset>
           <div class="estimate"><div><span>Бюджет на блюда</span><strong id="budget-total"></strong></div><p id="venue-estimate"></p></div>
           <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
         </section>
@@ -58,14 +59,15 @@ export function mountBanquetBuilder(host, options = {}) {
           <p id="review-intro"></p><ul id="order-lines" class="order-lines"></ul>
           <dl class="receipt"><div><dt>Блюда</dt><dd id="review-total"></dd></div><div><dt>На гостя</dt><dd id="review-per-guest"></dd></div><div id="review-rent-row"><dt>Закрытие зала</dt><dd id="review-rent"></dd></div><div id="review-full-row"><dt>Ориентировочный итог</dt><dd id="review-full"></dd></div></dl>
           <p id="review-note" class="note"></p>
-          <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a><a id="chat" target="_blank" rel="noopener noreferrer" hidden>Открыть чат администратора</a></div>
+          <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a></div>
           <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
         </section>
       </main>
       <footer class="planner-foot">
         <div class="foot-info" aria-live="polite"><div><strong id="foot-total"></strong><small id="foot-caption"></small></div><span id="foot-balance"></span></div>
         <div class="progress" id="progress" aria-hidden="true" hidden><span></span></div>
-        <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><a class="primary" id="share" target="_blank" rel="noopener noreferrer" hidden>Отправить в MAX <span aria-hidden="true">↗</span></a></div>
+        <p class="send-note" id="send-note" hidden>Текст заказа скопируется. Вставьте его в чат и отправьте</p>
+        <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><a class="primary" id="share" href="${adminChat}" target="_blank" rel="noopener noreferrer" hidden>Открыть чат в MAX <span aria-hidden="true">↗</span></a></div>
       </footer>
     </dialog>`;
   const find = id => view.getElementById(id);
@@ -80,7 +82,6 @@ export function mountBanquetBuilder(host, options = {}) {
   });
   const body = view.querySelector('.planner-body');
   const guestsInput = find('guest-count');
-  const budgetInput = find('budget-range');
   const search = find('dish-search');
   const list = find('dish-list');
   const share = find('share');
@@ -123,7 +124,6 @@ export function mountBanquetBuilder(host, options = {}) {
   function updateConditions() {
     const rate = rates[period];
     const quote = estimate(draftBudget(), rate);
-    setText('budget-value', money(average));
     setText('budget-total', money(draftBudget()));
     setText('venue-estimate', quote.missing ? 'Для закрытия зала нужно ещё ' + money(quote.missing) + ' к заказу' :
       'С закрытием зала ≈ ' + money(quote.total));
@@ -137,9 +137,7 @@ export function mountBanquetBuilder(host, options = {}) {
 
   function renderPresets() {
     const minimum = rates[period].perGuest;
-    budgetInput.min = minimum;
     average = Math.max(minimum, average);
-    budgetInput.value = average;
     find('presets').replaceChildren(...[3500, 4000, 5000].filter(value => value >= minimum).map(value => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -278,9 +276,8 @@ export function mountBanquetBuilder(host, options = {}) {
       ...lines.map(line => line.name + ' × ' + line.qty + ' — ' + line.price), '',
       'Итого за блюда — ' + money(total) + ' · ' + money(total / guests) + ' на гостя',
     ].join('\n');
-    share.href = 'https://max.ru/:share?text=' + encodeURIComponent(orderText);
     setText('share-status', '');
-    find('chat').hidden = find('copy-fallback').hidden = true;
+    find('copy-fallback').hidden = true;
   }
 
   function showStep(next, focus = true) {
@@ -294,7 +291,7 @@ export function mountBanquetBuilder(host, options = {}) {
     find('next').firstChild.textContent = step === 0 ? 'Выбрать блюда ' : 'Проверить заказ ';
     find('next').hidden = step === 2;
     find('back').hidden = step === 0;
-    share.hidden = step !== 2;
+    share.hidden = find('send-note').hidden = step !== 2;
     if (step === 1) { prepareMenu(); renderDishes(); }
     if (step === 2) renderReview();
     updateFooter();
@@ -319,12 +316,10 @@ export function mountBanquetBuilder(host, options = {}) {
     period = event.target.value;
     renderPresets();
   });
-  budgetInput.addEventListener('input', () => { average = budgetInput.valueAsNumber; updateConditions(); });
   find('presets').addEventListener('click', event => {
     const button = event.target.closest('[data-amount]');
     if (!button) return;
     average = Number(button.dataset.amount);
-    budgetInput.value = average;
     updateConditions();
   });
   for (const button of stepButtons) button.addEventListener('click', () => showStep(Number(button.dataset.step)));
@@ -355,26 +350,19 @@ export function mountBanquetBuilder(host, options = {}) {
       fallback.select();
       setText('share-status', 'Скопируйте текст и вставьте его в чат в MAX');
     }
-    const reception = options.getReception?.();
-    if (reception?.startsWith('https://max.ru/u/')) {
-      find('chat').href = reception;
-      find('chat').hidden = false;
-    }
   }
 
-  find('copy').addEventListener('click', copyOrder);
-  share.addEventListener('click', async event => {
+  find('copy').addEventListener('click', () => { void copyOrder(); });
+  share.addEventListener('click', event => {
+    void copyOrder();
     const bridge = window.WebApp;
-    if (typeof bridge?.shareMaxContent === 'function') {
-      event.preventDefault();
+    if (bridge?.platform && bridge.platform !== 'web' && typeof bridge.openMaxLink === 'function') {
       try {
-        await bridge.shareMaxContent({ text: orderText });
+        bridge.openMaxLink(adminChat);
+        event.preventDefault();
       } catch {
-        await copyOrder();
+        // The link stays available if the native bridge rejects it.
       }
-    } else if (share.href.length > 7000) {
-      event.preventDefault();
-      await copyOrder();
     }
   });
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
