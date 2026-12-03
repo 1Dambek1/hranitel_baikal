@@ -13,13 +13,13 @@
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=40">
+  <link rel="stylesheet" href="style.css?v=43">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=42" defer></script>
-  <script src="room-directory.js?v=40" defer></script>
-  <script src="concierge.js?v=37" defer></script>
+  <script src="app.js?v=43" defer></script>
+  <script src="room-directory.js?v=43" defer></script>
+  <script src="concierge.js?v=43" defer></script>
   <script src="banquet.js?v=41" defer></script>
 </head>
 <body>
@@ -62,8 +62,8 @@
           <h1 id="hero-title">Хранитель<br>Байкала</h1>
           <p>Отель между лесом и озером</p>
           <div class="hero-actions">
-            <button type="button" class="button gold" data-stay-calendar="rates" aria-haspopup="dialog">Забронировать <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-            <a class="button hero-gallery" href="#rooms">Номера по этажам</a>
+            <button type="button" class="button gold" data-room-catalog aria-haspopup="dialog">Выбрать номер <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <a class="button hero-gallery" href="#gallery">Фото отеля</a>
           </div>
         </div>
         <div class="hero-controls">
@@ -80,9 +80,9 @@
       <div class="section floor-inner">
         <div class="floor-header">
           <h2 id="floor-title">Номера по этажам</h2>
-          <button type="button" class="stay-picker" data-stay-calendar aria-haspopup="dialog">
-            <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg></span>
-            <span class="stay-picker-text"><strong id="stay-picker-title">Выбрать даты</strong><small id="stay-picker-note">Заезд и выезд</small></span>
+          <button type="button" class="stay-picker" data-room-catalog aria-haspopup="dialog">
+            <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
+            <span class="stay-picker-text"><strong>Выбрать номер</strong><small>Все номера по этажам</small></span>
             <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
           </button>
         </div>
@@ -125,7 +125,7 @@
         <button type="button" data-gallery="all" aria-pressed="false">Все фото</button>
       </div>
       <div class="gallery-grid" id="gallery-grid" aria-label="Фотографии отеля"></div>
-      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><button class="button primary" type="button" data-stay-calendar aria-haspopup="dialog">Выбрать даты <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><button class="button primary" type="button" data-room-catalog aria-haspopup="dialog">Выбрать номер <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
     </section>
 
     <section class="section events" id="events" aria-label="Гастродом и конференц-зал">
@@ -230,17 +230,27 @@
     <a href="#rooms"><svg class="icon"><use href="#i-bed"/></svg>Номера</a>
     <a href="#map"><svg class="icon"><use href="#i-map"/></svg>Карта</a>
     <button type="button" data-help><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>Вопросы</button>
-    <button class="tab-book" type="button" data-stay-calendar="rates" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Бронь</button>
+    <button class="tab-book" type="button" data-room-catalog aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Бронь</button>
   </nav>
+
+  <dialog class="sheet booking-sheet room-catalog" id="room-catalog" aria-labelledby="room-catalog-title">
+    <header class="room-catalog-header">
+      <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть список номеров"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <h2 id="room-catalog-title">Выбрать номер</h2>
+      <div class="room-catalog-floors" id="room-catalog-floors" role="group" aria-label="Перейти к этажу"></div>
+    </header>
+    <div class="room-catalog-list" id="room-catalog-list"></div>
+  </dialog>
 
   <dialog class="sheet booking-sheet booking-portal" id="booking" aria-labelledby="booking-title">
     <header class="booking-portal-header">
       <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть бронирование"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="booking-title">Бронирование</h2>
       <p class="booking-portal-selection" id="booking-selection" hidden></p>
+      <p class="booking-room-note" id="booking-room-note" hidden>Онлайн оформляется категория. Чтобы закрепить этот номер, напишите администратору</p>
       <div class="booking-portal-links">
         <button class="booking-edit" id="booking-edit" type="button" hidden>Изменить даты</button>
-        <a class="booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Бронь без почты</a>
+        <a class="booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать администратору</a>
       </div>
       <details class="payment-terms"><summary>Оплата и возврат</summary><p>В отеле принимают наличные, карты «Мир», Visa International и Mastercard Worldwide, а также оплату через СБП</p><p>Заявление на возврат нужно подать не позднее чем за 7 дней до заезда. Деньги вернутся на банковский счёт в течение 5–30 рабочих дней. Срок зависит от банка</p></details>
     </header>
@@ -299,8 +309,8 @@
         <p id="calendar-status" class="unit-context" role="status"></p>
         <button id="calendar-suggestion" class="calendar-suggestion" type="button" hidden></button>
       </div>
-      <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled><span id="calendar-action-label">Показать номера</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-      <button class="booking-edit calendar-fallback" type="button" data-booking-portal>Другие даты</button>
+      <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled>К бронированию <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+      <button class="booking-edit calendar-fallback" type="button" id="calendar-ecvi">Другие даты в форме отеля</button>
     </div>
   </dialog>
 

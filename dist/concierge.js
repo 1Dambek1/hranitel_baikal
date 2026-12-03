@@ -4,11 +4,11 @@
   const answer = document.querySelector('#faq-answer');
   const canned = {
     dates: { title: 'Даты и цены',
-      reply: 'Выберите даты, чтобы посмотреть свободные номера. Бронь можно оформить прямо в MAX',
-      action: 'Выбрать даты' },
+      reply: 'Выберите номер, затем посмотрите свободные даты и цены',
+      action: 'Выбрать номер' },
     rooms: { title: 'Номера',
       reply: 'Есть Семейный, Семейный комфорт, Комфорт+, Люкс и Президентский',
-      destination: 'rooms', action: 'Посмотреть номера' },
+      action: 'Посмотреть номера' },
     map: { title: 'Как добраться',
       reply: 'Мы у озера, на Партизанской, 1 в Листвянке',
       destination: 'map', action: 'Открыть карту' },
@@ -95,7 +95,7 @@
     action.addEventListener('click', () => {
       chat.close();
       if (topic.destination) go(topic.destination);
-      else goToStay();
+      else stayPicker.click();
     });
     answer.replaceChildren(message, action);
   });
