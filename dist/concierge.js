@@ -111,15 +111,14 @@
     if (typeof target !== 'string' || openedInitial) return;
     openedInitial = true;
     requestAnimationFrame(() => {
-      if (target === 'dates') go('rooms', true);
+      if (target === 'dates') stayPicker.click();
       else if (target === 'floor') go('rooms', true);
       else if (target === 'walk') go('gallery', true);
       else if (/^room-\d{1,3}$/.test(target)) {
         const label = target.slice(5);
         const roomNumber = hotelRoomNumbers.find(number => String(number) === label || roomKeyLabel(number) === label);
-        const floor = roomFloor(roomNumber);
-        if (floor) selectFloor(floorTabs.find(tab => tab.dataset.floor === floor));
-        go('rooms', true);
+        stayPicker.click();
+        if (roomNumber) document.querySelector('#room-catalog [data-unit="' + roomNumber + '"]')?.click();
       } else if (target === 'arrival') go('map', true);
       else if (Object.hasOwn(canned, target) && canned[target].destination) go(canned[target].destination, true);
     });

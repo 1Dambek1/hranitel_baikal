@@ -9,7 +9,6 @@ const setViewerActions = (() => {
   const unitStay = document.querySelector('#unit-stay');
   const unitPrevious = document.querySelector('#unit-previous');
   const unitNext = document.querySelector('#unit-next');
-  const numberedRooms = Object.values(roomNumbers).flat();
   const unitPhotoSource = document.querySelector('#unit-photo-source');
   const viewerActions = document.querySelector('#viewer-room-actions');
   const actionTemplate = document.querySelector('#room-actions-template');
@@ -157,11 +156,11 @@ const setViewerActions = (() => {
   }
 
   function showRoom(number) {
-    const index = numberedRooms.indexOf(number);
+    const index = hotelRoomNumbers.indexOf(number);
     if (index < 0) return;
     unitSelection = { number };
     populateRoom(unitSelection);
-    for (const [button, neighbor] of [[unitPrevious, numberedRooms[index - 1]], [unitNext, numberedRooms[index + 1]]]) {
+    for (const [button, neighbor] of [[unitPrevious, hotelRoomNumbers[index - 1]], [unitNext, hotelRoomNumbers[index + 1]]]) {
       button.disabled = neighbor === undefined;
       button.dataset.unit = neighbor ?? '';
       button.querySelector('span').textContent = neighbor ? 'Номер ' + roomKeyLabel(neighbor) : '';

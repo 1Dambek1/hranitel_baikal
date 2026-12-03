@@ -125,6 +125,7 @@ const roomNumbers = {
   4: [8, 9, 10, 11, 12],
   5: [13, 14, 15, 16, 17],
 };
+const hotelRoomNumbers = Object.values(roomNumbers).flat();
 const roomDirectory = new Map();
 const roomFloor = number => Object.keys(roomNumbers).find(floor => roomNumbers[floor].includes(number));
 const roomKeyLabel = number => roomFloor(number) + String(number).padStart(2, '0');
