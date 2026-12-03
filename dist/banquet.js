@@ -9,7 +9,7 @@
     trigger.disabled = true;
     try {
       if (!builder) {
-        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=6');
+        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=7');
         builder ??= mountBanquetBuilder(host, { orderUrl: 'https://hranitel-baikala.vercel.app/api/banquet-order' });
       }
       status.hidden = true;

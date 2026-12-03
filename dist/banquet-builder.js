@@ -13,6 +13,10 @@ const adminChat = 'https://max.ru/u/f9LHodD0cOJlXNaH5s3gV49D9JK49DI3uTDTXAfvkn4K
 const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.trunc(value) || 0));
 
+function maxInitData() {
+  return window.WebApp?.initData || new URLSearchParams(window.location.hash.slice(1)).get('WebAppData');
+}
+
 function estimate(food, rate) {
   const missing = Math.max(0, rate.minimum - food);
   const rent = Math.min(rate.rent, Math.max(0, rate.free - food));
@@ -69,7 +73,7 @@ export function mountBanquetBuilder(host, options = {}) {
         <div class="foot-info" aria-live="polite"><div><strong id="foot-total"></strong><small id="foot-caption"></small></div><span id="foot-balance"></span></div>
         <div class="progress" id="progress" aria-hidden="true" hidden><span></span></div>
         <p class="send-note" id="send-note" hidden>Текст заказа скопируется. Вставьте его в чат и отправьте</p>
-        <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><button class="primary" id="send-order" type="button" hidden>Отправить заказ</button><a class="primary" id="share" href="${adminChat}" target="_blank" rel="noopener noreferrer" hidden>Передать заказ в MAX <span aria-hidden="true">↗</span></a></div>
+      <div class="foot-actions"><button class="secondary" type="button" id="back" hidden>Назад</button><button type="button" class="primary" id="next">Выбрать блюда <span aria-hidden="true">→</span></button><button class="primary" id="send-order" type="button" hidden>Отправить заказ</button><a class="primary" id="share" href="${adminChat}" target="_blank" rel="noopener noreferrer" hidden>Открыть чат в MAX <span aria-hidden="true">↗</span></a></div>
       </footer>
     </dialog>`;
   const find = id => view.getElementById(id);
@@ -303,11 +307,12 @@ export function mountBanquetBuilder(host, options = {}) {
     const auto = autoAvailable && reviewingOrder?.id && !reviewingOrder.reference;
     send.hidden = step !== 2 || !auto;
     send.disabled = Boolean(pendingOrder);
+    send.textContent = pendingOrder ? 'Отправляем…' : 'Отправить администратору';
     share.hidden = step !== 2 || Boolean(auto);
     const reference = reviewingOrder?.reference;
     setText('send-note', reference ? 'Заказ ' + reference + ' отправлен. Обсудите его с менеджером' : auto ?
       'Заказ получит менеджер Гастродома' : 'Текст заказа скопируется. Вставьте его в чат и отправьте');
-    share.firstChild.textContent = reference ? 'Обсудить заказ ' : 'Передать заказ в MAX ';
+    share.firstChild.textContent = reference ? 'Обсудить заказ ' : 'Открыть чат в MAX ';
   }
 
   function showStep(next, focus = true) {
@@ -396,14 +401,19 @@ export function mountBanquetBuilder(host, options = {}) {
     try {
       const response = await fetch(options.orderUrl, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...order.payload, id: order.id, initData: window.WebApp?.initData }),
+        body: JSON.stringify({ ...order.payload, id: order.id, initData: maxInitData() }),
         signal: AbortSignal.timeout?.(10000),
       });
       const data = await response.json();
       if (!response.ok || !data.reference) {
         if (data.code === 'price_changed') {
           autoAvailable = false;
-          setText('share-status', 'Цены обновились. Обновите страницу, чтобы пересчитать заказ');
+          if (reviewingOrder === order && step === 2) setText('share-status', 'Цены обновились. Обновите страницу, чтобы пересчитать заказ');
+          return;
+        }
+        if (data.code === 'invalid_max_session') {
+          autoAvailable = false;
+          if (reviewingOrder === order && step === 2) setText('share-status', 'Сессия MAX истекла. Откройте мини-приложение заново или передайте заказ в чате');
           return;
         }
         throw new Error('Delivery unavailable');
@@ -412,7 +422,7 @@ export function mountBanquetBuilder(host, options = {}) {
       if (reviewingOrder === order && step === 2) setText('share-status', 'Менеджеру отправлен заказ ' + data.reference);
     } catch {
       autoAvailable = false;
-      setText('share-status', 'Подтверждение отправки не получено. Заказ можно обсудить напрямую в чате');
+      if (reviewingOrder === order && step === 2) setText('share-status', 'Подтверждение отправки не получено. Заказ можно обсудить напрямую в чате');
     } finally {
       pendingOrder = null;
       showDelivery();
@@ -448,7 +458,7 @@ export function mountBanquetBuilder(host, options = {}) {
       opener = from;
       dialog.showModal();
       showStep(step, true);
-      if (options.orderUrl && window.WebApp?.initData && !autoAvailable) {
+      if (options.orderUrl && maxInitData() && !autoAvailable) {
         void fetch(options.orderUrl, { cache: 'no-store', signal: AbortSignal.timeout?.(3000) })
           .then(response => response.ok ? response.json() : null)
           .then(data => { autoAvailable = data?.ready === true; showDelivery(); }).catch(() => {});
