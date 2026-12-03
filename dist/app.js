@@ -592,14 +592,25 @@ booking.addEventListener('close', () => {
   bookingFrame.removeAttribute('src');
 });
 
+const hotelPayment = document.querySelector('#hotel-payment');
+
+function showHotelPayment() {
+  if (!hotelPayment.open) hotelPayment.showModal();
+}
+
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (button?.hasAttribute('data-close')) button.closest('dialog').close();
+  if (button?.hasAttribute('data-payment')) showHotelPayment();
   if (button?.hasAttribute('data-photo-step')) showPhoto(photoIndex + Number(button.dataset.photoStep));
-  const routeLink = event.target.closest('[data-route]');
-  if (routeLink && window.WebApp?.platform && typeof window.WebApp.openLink === 'function') {
-    event.preventDefault();
-    window.WebApp.openLink(routeLink.href);
+  const externalLink = event.target.closest('a[data-external-link]');
+  if (externalLink && window.WebApp?.platform && typeof window.WebApp.openLink === 'function') {
+    try {
+      window.WebApp.openLink(externalLink.href);
+      event.preventDefault();
+    } catch {
+      // The browser can still follow the link.
+    }
   }
 });
 

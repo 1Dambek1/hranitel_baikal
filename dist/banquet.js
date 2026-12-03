@@ -4,6 +4,11 @@
   const guestsInput = calculator.querySelector('#banquet-guests');
   const averageInput = calculator.querySelector('#banquet-average');
   const exclusive = calculator.querySelector('#banquet-exclusive');
+  const menuToggle = calculator.querySelector('#banquet-menu-toggle');
+  const menuHost = calculator.querySelector('#banquet-menu-builder');
+  const presets = calculator.querySelectorAll('[data-budget]');
+  let menuBuilder;
+  let budget;
   const rates = {
     weekday: { rent: 20000, threshold: 80000, minimum: 60000 },
     weekend: { rent: 30000, threshold: 120000, minimum: 90000 },
@@ -18,6 +23,13 @@
     const minimumAverage = period === 'weekday' ? 3500 : 4000;
     averageInput.min = minimumAverage;
     const average = Number(averageInput.value);
+    for (const preset of presets) {
+      const value = Number(preset.dataset.budget);
+      preset.disabled = value < minimumAverage;
+      preset.setAttribute('aria-pressed', String(value === average));
+    }
+    budget = { guests, average, period: calculator.querySelector('[name="banquet-period"]:checked + span').textContent };
+    menuBuilder?.setBudget(budget);
     const food = guests * average;
     const missing = Math.max(0, rate.minimum - food);
     const rent = Math.min(rate.rent, Math.max(0, rate.threshold - food));
@@ -39,6 +51,22 @@
     if (!calculator.hidden) {
       calculator.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' });
     }
+  });
+  menuToggle.addEventListener('click', async () => {
+    menuHost.hidden = !menuHost.hidden;
+    menuToggle.setAttribute('aria-expanded', String(!menuHost.hidden));
+    if (menuHost.hidden || menuBuilder) return;
+    menuHost.textContent = 'Загружаем меню';
+    try {
+      const { mountBanquetBuilder } = await import('./banquet-builder.js?v=1');
+      menuBuilder ??= mountBanquetBuilder(menuHost, { budget });
+    } catch {
+      menuHost.textContent = 'Меню пока не загрузилось. Откройте его ещё раз или позвоните в Гастродом';
+    }
+  });
+  for (const preset of presets) preset.addEventListener('click', () => {
+    averageInput.value = preset.dataset.budget;
+    updateBanquet();
   });
   calculator.addEventListener('input', updateBanquet);
   updateBanquet();

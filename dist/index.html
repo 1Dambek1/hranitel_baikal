@@ -13,14 +13,14 @@
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="stylesheet" href="style.css?v=46">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=45" defer></script>
+  <script src="app.js?v=46" defer></script>
   <script src="room-directory.js?v=45" defer></script>
-  <script src="concierge.js?v=45" defer></script>
-  <script src="banquet.js?v=41" defer></script>
+  <script src="concierge.js?v=46" defer></script>
+  <script src="banquet.js?v=47" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -160,7 +160,7 @@
             </fieldset>
             <div class="banquet-inputs">
               <div><label for="banquet-guests">Гостей <output id="banquet-guests-value" for="banquet-guests">30</output></label><input id="banquet-guests" type="range" min="8" max="40" value="30"></div>
-              <div><label for="banquet-average">Заказ на гостя <output id="banquet-average-value" for="banquet-average">4 000 ₽</output></label><input id="banquet-average" type="range" min="4000" max="6500" step="100" value="4000"><small id="banquet-average-min">От 4 000 ₽ за гостя</small></div>
+              <div><label for="banquet-average">Заказ на гостя <output id="banquet-average-value" for="banquet-average">4 000 ₽</output></label><input id="banquet-average" type="range" min="4000" max="6500" step="100" value="4000"><small id="banquet-average-min">От 4 000 ₽ за гостя</small><div class="banquet-presets" role="group" aria-label="Быстрый выбор бюджета"><button type="button" data-budget="3500" disabled>3 500 ₽</button><button type="button" data-budget="4000" aria-pressed="true">4 000 ₽</button><button type="button" data-budget="5000">5 000 ₽</button></div></div>
             </div>
             <aside class="banquet-exclusive" id="banquet-exclusive"><strong>Спецобслуживание от 30 гостей</strong><p>Банкетное меню и зал только для вашей компании. Во время мероприятия других гостей в зал не пускаем</p></aside>
             <dl class="banquet-estimate">
@@ -171,6 +171,8 @@
             </dl>
             <p class="banquet-total" id="banquet-total" role="status"></p>
             <p class="banquet-note">Расчёт предварительный · Напитки, продление и допуслуги отдельно · На 31 декабря действуют особые условия</p>
+            <button type="button" class="button gastro-menu" id="banquet-menu-toggle" aria-expanded="false" aria-controls="banquet-menu-builder">Собрать меню <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+            <div id="banquet-menu-builder" hidden></div>
             <a class="button gastro-menu" href="tel:+79951652878">Обсудить дату и меню <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></a>
           </section>
         </div>
@@ -206,7 +208,7 @@
       <div class="map-card">
         <iframe title="Карта отеля «Хранитель Байкала»" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" src="https://yandex.ru/map-widget/v1/?mode=search&amp;oid=165502291324&amp;ol=biz&amp;z=16"></iframe>
         <div class="map-actions">
-          <a class="button primary" data-route href="https://yandex.ru/maps/?rtext=~Листвянка%2C%20Партизанская%20улица%2C%201" rel="noopener" target="_blank"><svg class="icon"><use href="#i-route"/></svg>Построить маршрут</a>
+          <a class="button primary" data-external-link href="https://yandex.ru/maps/?rtext=~Листвянка%2C%20Партизанская%20улица%2C%201" rel="noopener" target="_blank"><svg class="icon"><use href="#i-route"/></svg>Построить маршрут</a>
         </div>
       </div>
     </section>
@@ -252,7 +254,7 @@
         <button class="booking-edit" id="booking-edit" type="button" hidden>Изменить даты</button>
         <a class="booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать администратору</a>
       </div>
-      <details class="payment-terms"><summary>Оплата и возврат</summary><p>В отеле принимают наличные, карты «Мир», Visa International и Mastercard Worldwide, а также оплату через СБП</p><p>Заявление на возврат нужно подать не позднее чем за 7 дней до заезда. Деньги вернутся на банковский счёт в течение 5–30 рабочих дней. Срок зависит от банка</p></details>
+      <details class="payment-terms"><summary>Оплата и возврат</summary><p>В отеле принимают наличные, карты «Мир», Visa International и Mastercard Worldwide, а также оплату через СБП</p><button class="booking-edit" type="button" data-payment aria-haspopup="dialog">Оплатить подтверждённую бронь</button><p>Заявление на возврат нужно подать не позднее чем за 7 дней до заезда. Деньги вернутся на банковский счёт в течение 5–30 рабочих дней. Срок зависит от банка</p></details>
     </header>
     <div class="booking-portal-body">
       <p class="booking-portal-status" id="booking-status" role="status">Открываем форму отеля</p>
@@ -338,8 +340,19 @@
     <a id="direct-max" class="button primary reception-contact" data-reception href="tel:+79953235878" target="_blank" rel="noopener">
       <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>Написать нам в MAX<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
     </a>
+    <button class="button outline reception-contact" type="button" data-payment aria-haspopup="dialog">Оплатить подтверждённую бронь <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
     <div class="faq-topics" id="faq-topics" role="group" aria-label="Частые вопросы"></div>
     <div id="faq-answer" class="faq-answer" aria-live="polite"></div>
+  </dialog>
+
+  <dialog class="sheet booking-sheet qr-payment" id="hotel-payment" aria-labelledby="hotel-payment-title">
+    <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть оплату"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <h2 id="hotel-payment-title">Оплата брони</h2>
+    <p>Сначала подтвердите бронь и сумму у администратора. Перед оплатой сверьте сумму и получателя в приложении банка</p>
+    <img class="qr-payment-code" src="photos/hotel-payment-qr.webp" width="296" height="296" loading="lazy" alt="QR-код оплаты через СБП или SberPay">
+    <a class="button stay-cta" data-external-link href="https://qr.nspk.ru/BS2A006TNLB13KOU8QHAAMPCD6HAFMS2" target="_blank" rel="noopener noreferrer">Открыть оплату <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <p>После оплаты сообщите администратору номер брони. Он проверит поступление</p>
+    <a class="booking-edit unit-contact" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Связаться с администратором</a>
   </dialog>
 
   <dialog class="photo-dialog" id="photo-viewer" aria-label="Просмотр фотографии">

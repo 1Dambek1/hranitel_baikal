@@ -1,0 +1,31 @@
+:host { display: block; color: #23372e; font: 14px/1.45 system-ui, sans-serif; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.builder { display: grid; gap: 12px; padding: 14px; background: #f3efe3; border: 1px solid #e1d7c6; border-radius: 14px; }
+h4, h5, p, dl, dd { margin: 0; }
+h4 { font-size: 23px; line-height: 1.15; }
+h5 { font-size: 14px; line-height: 1.35; }
+header p, article p { color: #536257; }
+.summary { display: grid; gap: 5px; padding: 10px 12px; background: #fffaf1; border-radius: 10px; }
+.summary > div { display: flex; justify-content: space-between; gap: 8px; }
+dd { white-space: nowrap; font-weight: 700; }
+dd[data-over='true'] { color: #8c3730; }
+details { border-bottom: 1px solid #dcd5c6; }
+summary { min-height: 44px; padding: 10px 3px; cursor: pointer; font-weight: 700; }
+summary span { color: #526357; font-size: 12px; margin-left: 6px; }
+article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 3px; border-top: 1px solid #e3dccf; }
+article p { margin: 2px 0; font-size: 12px; }
+article strong { color: #315445; font-size: 12px; }
+.stepper { display: grid; grid-template-columns: 39px minmax(22px, auto) 39px; align-items: center; gap: 3px; text-align: center; }
+button, a.primary { min-height: 42px; border: 1px solid #d7d1c3; border-radius: 8px; padding: 5px 9px; color: #173a2d; background: #fffaf1; cursor: pointer; font: inherit; font-weight: 650; }
+.stepper button { padding: 0; font-size: 20px; }
+.stepper output { font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; }
+a.primary { display: inline-flex; align-items: center; justify-content: center; color: #fff; background: #18523e; border-color: #18523e; text-decoration: none; }
+a[aria-disabled='true'], button:disabled { opacity: .46; cursor: default; }
+.notice { color: #546153; font-size: 12px; }
+.notice:empty { display: none; }
+.contact { color: #173a2d; font-weight: 650; }
+.order ul { margin: 0 0 10px; padding-left: 20px; }
+textarea { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #d7d1c3; font: inherit; }
+@media (max-width: 380px) { article { grid-template-columns: 1fr; } }

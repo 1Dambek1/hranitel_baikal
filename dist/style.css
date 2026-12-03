@@ -374,6 +374,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .equipment-sum { color: var(--brand-blue); font-weight: 650; }
 .equipment-sum output { white-space: nowrap; }
 .banquet-inputs small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.banquet-presets { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.banquet-presets button { min-height: 38px; padding: 3px 8px; border: 1px solid #dcd5c6; border-radius: 8px; font-size: 13px; }
+.banquet-presets button[aria-pressed='true'] { background: #18523e; color: #fff; }
+.banquet-presets button:disabled { opacity: .43; }
 .banquet-exclusive { padding: 12px 15px; border-radius: 12px; background: #e8ede1; color: #2b382b; }
 .banquet-exclusive p { margin-top: 4px; }
 
@@ -501,6 +505,10 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .payment-terms { max-width: 63ch; font-size: 13px; }
 .payment-terms summary { width: fit-content; cursor: pointer; min-height: 34px; padding-block: 5px; font-weight: 650; }
 .payment-terms p { margin: 0 0 8px; }
+.qr-payment h2 { font-size: clamp(32px, 8vw, 46px); }
+.qr-payment p { color: var(--stay-muted); font-size: 14px; }
+.qr-payment-code { display: block; width: 148px; height: auto; margin: 9px auto; image-rendering: pixelated; }
+.qr-payment .stay-cta { margin-bottom: 10px; }
 .gallery-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 .gallery-actions .gallery-more { min-width: auto; margin: 0; }
 .room-calendar[open] { display: flex; flex-direction: column; overflow: hidden; }
