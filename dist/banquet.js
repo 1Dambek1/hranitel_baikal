@@ -58,8 +58,8 @@
     if (menuHost.hidden || menuBuilder) return;
     menuHost.textContent = 'Загружаем меню';
     try {
-      const { mountBanquetBuilder } = await import('./banquet-builder.js?v=1');
-      menuBuilder ??= mountBanquetBuilder(menuHost, { budget });
+      const { mountBanquetBuilder } = await import('./banquet-builder.js?v=2');
+      menuBuilder ??= mountBanquetBuilder(menuHost, { budget, getReception: () => receptionLink.href });
     } catch {
       menuHost.textContent = 'Меню пока не загрузилось. Откройте его ещё раз или позвоните в Гастродом';
     }

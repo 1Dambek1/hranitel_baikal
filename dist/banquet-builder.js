@@ -15,7 +15,7 @@ async function loadMenu(url) {
 
 export function mountBanquetBuilder(host, options) {
   const view = host.attachShadow({ mode: 'open' });
-  const styles = new URL('./banquet-builder.css?v=1', import.meta.url);
+  const styles = new URL('./banquet-builder.css?v=2', import.meta.url);
   view.innerHTML = `
     <link rel="stylesheet" href="${styles.href}">
     <section class="builder" aria-labelledby="builder-title">
@@ -23,6 +23,7 @@ export function mountBanquetBuilder(host, options) {
       <dl class="summary" aria-live="polite">
         <div><dt>Бюджет на меню</dt><dd id="target"></dd></div>
         <div><dt>Выбрано блюд на</dt><dd id="spent">0 ₽</dd></div>
+        <div><dt>На гостя</dt><dd id="per-guest">0 ₽</dd></div>
         <div><dt id="difference-label">Осталось до бюджета</dt><dd id="difference"></dd></div>
       </dl>
       <p class="notice" id="menu-status" role="status">Загружаем меню</p>
@@ -36,6 +37,7 @@ export function mountBanquetBuilder(host, options) {
       </div>
       <p class="notice" id="share-status" role="status"></p>
       <a class="contact" id="contact" hidden>Позвонить в Гастродом</a>
+      <a class="contact" id="chat" target="_blank" rel="noopener noreferrer" hidden>Открыть чат администратора</a>
       <textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
       <div id="sections"></div>
     </section>`;
@@ -47,6 +49,7 @@ export function mountBanquetBuilder(host, options) {
   const copy = find('copy');
   const shareStatus = find('share-status');
   const copyFallback = find('copy-fallback');
+  const chat = find('chat');
   find('contact').href = options.gastroPhone ?? 'tel:+79951652878';
   let budget = options.budget;
   let orderText = '';
@@ -59,6 +62,7 @@ export function mountBanquetBuilder(host, options) {
     const diff = target - total;
     find('target').textContent = rubles(target);
     find('spent').textContent = rubles(total);
+    find('per-guest').textContent = rubles(total / budget.guests);
     find('difference-label').textContent = diff < 0 ? 'Сверх бюджета' : 'Осталось до бюджета';
     find('difference').textContent = rubles(Math.abs(diff));
     find('difference').dataset.over = String(diff < 0);
@@ -84,6 +88,7 @@ export function mountBanquetBuilder(host, options) {
     shareStatus.textContent = '';
     copyFallback.hidden = true;
     find('contact').hidden = true;
+    chat.hidden = true;
   }
 
   function menuSection(group) {
@@ -96,23 +101,28 @@ export function mountBanquetBuilder(host, options) {
       selections.push(item);
       const row = document.createElement('article');
       row.innerHTML = '<div><h5></h5><p></p><strong></strong></div>' +
-        '<div class="stepper"><button type="button" disabled>−</button><output>0</output><button type="button">+</button></div>';
+        '<div class="stepper"><button type="button" disabled>−</button><input type="number" min="0" max="200" step="1" inputmode="numeric" value="0"><button type="button">+</button></div>';
       row.querySelector('h5').textContent = dish.name;
       row.querySelector('p').textContent = dish.description ?? '';
       row.querySelector('strong').textContent = dish.portion + ' г · ' + rubles(dish.price);
       const [remove, add] = row.querySelectorAll('button');
-      const count = row.querySelector('output');
+      const count = row.querySelector('input');
+      count.setAttribute('aria-label', 'Количество порций · ' + dish.name);
       remove.setAttribute('aria-label', 'Убрать порцию · ' + dish.name);
       add.setAttribute('aria-label', 'Добавить порцию · ' + dish.name);
-      for (const [button, step] of [[remove, -1], [add, 1]]) {
-        button.addEventListener('click', () => {
-          item.quantity += step;
-          count.textContent = item.quantity;
-          remove.disabled = item.quantity === 0;
-          add.disabled = item.quantity === 200;
-          updateOrder();
-        });
+      function setQuantity(value) {
+        item.quantity = Math.max(0, Math.min(Number(count.max), Math.trunc(value) || 0));
+        remove.disabled = item.quantity === 0;
+        add.disabled = item.quantity === Number(count.max);
+        updateOrder();
       }
+      count.addEventListener('focus', () => count.select());
+      count.addEventListener('input', () => setQuantity(count.valueAsNumber));
+      count.addEventListener('blur', () => { count.value = item.quantity; });
+      for (const [button, step] of [[remove, -1], [add, 1]]) button.addEventListener('click', () => {
+        setQuantity(item.quantity + step);
+        count.value = item.quantity;
+      });
       details.append(row);
     }
     return details;
@@ -129,6 +139,11 @@ export function mountBanquetBuilder(host, options) {
       shareStatus.textContent = 'Скопируйте текст и вставьте его в чат в MAX';
     }
     find('contact').hidden = false;
+    const reception = options.getReception?.();
+    if (reception?.startsWith('https://max.ru/u/')) {
+      chat.href = reception;
+      chat.hidden = false;
+    }
   }
 
   copy.addEventListener('click', copyOrder);
