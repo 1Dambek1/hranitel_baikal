@@ -7,6 +7,8 @@ const rates = {
 };
 const steps = ['Условия', 'Блюда', 'Заказ'];
 const headings = ['Банкет у Байкала', 'Соберите меню', 'Ваш заказ'];
+const defaultGuests = 15;
+const defaultPeriod = 'weekday';
 const adminChat = 'https://max.ru/u/f9LHodD0cOJlXNaH5s3gV49D9JK49DI3uTDTXAfvkn4KZvPpHy6fx-TLPPY';
 const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.trunc(value) || 0));
@@ -32,7 +34,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=5', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=6', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline"><div><p>Гастродом</p><h2 id="banquet-heading" tabindex="-1">Банкет у Байкала</h2></div><button class="close" type="button" aria-label="Закрыть банкетное меню">×</button></div>
@@ -41,9 +43,9 @@ export function mountBanquetBuilder(host, options = {}) {
       <main class="planner-body">
         <section id="conditions">
           <fieldset><legend>Когда планируете банкет?</legend><div class="periods">
-            ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === 'weekend' ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
+            ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === defaultPeriod ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
           </div></fieldset>
-          <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до 40 гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="40" inputmode="numeric" value="30"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
+          <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до 40 гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="40" inputmode="numeric" value="${defaultGuests}"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
           <fieldset class="budget-box"><legend>Бюджет на гостя</legend><div id="presets" class="presets"></div><label class="budget-scale" for="budget-scale"><output id="budget-amount" for="budget-scale"></output><input id="budget-scale" type="range" min="4000" max="6500" step="100" value="4000" aria-label="Бюджет на гостя"><span id="budget-min"></span><span>6 500 ₽</span></label></fieldset>
           <div class="estimate"><div><span>Бюджет на блюда</span><strong id="budget-total"></strong></div><p id="venue-estimate"></p></div>
           <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
@@ -52,8 +54,8 @@ export function mountBanquetBuilder(host, options = {}) {
           <div class="menu-tools"><label class="search"><span aria-hidden="true">⌕</span><input id="dish-search" type="search" placeholder="Найти блюдо" aria-label="Найти блюдо"></label><div class="categories" id="categories" role="group" aria-label="Разделы меню"></div></div>
           <p id="menu-status" class="note" role="status">Загружаем меню</p>
           <button type="button" class="secondary" id="retry" hidden>Загрузить ещё раз</button>
-          <p id="dish-hint" class="note" hidden>Количество порций на всю компанию</p>
-          <div id="dish-list"></div>
+          <p id="dish-hint" class="screen-reader" hidden>Количество порций на всю компанию</p>
+          <div id="dish-list" aria-describedby="dish-hint"></div>
         </section>
         <section id="review" hidden aria-label="Ваш заказ">
           <p id="review-intro"></p><ul id="order-lines" class="order-lines"></ul>
@@ -97,9 +99,9 @@ export function mountBanquetBuilder(host, options = {}) {
   let menuReady = false;
   let category = 0;
   let step = 0;
-  let guests = 30;
-  let period = 'weekend';
-  let average = 4000;
+  let guests = defaultGuests;
+  let period = defaultPeriod;
+  let average = rates[period].perGuest;
   let total = 0;
   let portions = 0;
   let opener;
@@ -116,7 +118,7 @@ export function mountBanquetBuilder(host, options = {}) {
     const target = draftBudget();
     const remaining = target - total;
     setText('foot-total', money(step === 0 ? target : total));
-    setText('foot-caption', step === 0 ? 'Бюджет на блюда' : portions ? money(total / guests) + ' на гостя' : 'Добавьте блюда');
+    setText('foot-caption', step === 0 ? 'Бюджет на блюда' : portions ? money(total / guests) + ' на гостя' : 'Порции на всю компанию');
     setText('foot-balance', step === 0 ? guests + ' гостей' : remaining < 0 ? '+' + money(-remaining) + ' к бюджету' : 'Осталось ' + money(remaining));
     find('foot-balance').dataset.over = String(step > 0 && remaining < 0);
     find('progress').hidden = step !== 1;
@@ -171,11 +173,11 @@ export function mountBanquetBuilder(host, options = {}) {
   function dishRow(dish) {
     const row = document.createElement('article');
     row.className = 'dish';
-    row.innerHTML = '<div class="dish-info"><h3></h3><span></span><details><summary>Состав</summary><p></p></details></div>' +
-      '<div class="dish-action"><button type="button" class="add">Добавить <span aria-hidden="true">+</span></button>' +
+    row.innerHTML = '<div class="dish-info"><h3></h3><div class="dish-meta"><span></span><details><summary>Состав</summary><p></p></details></div></div>' +
+      '<div class="dish-action"><button type="button" class="add"><span class="add-label">Добавить</span><span class="add-icon" aria-hidden="true">+</span></button>' +
       '<div class="counter" hidden><button type="button">−</button><input type="number" min="0" max="200" inputmode="numeric"><button type="button">+</button></div></div>';
     row.querySelector('h3').textContent = dish.name;
-    row.querySelector('.dish-info > span').textContent = money(dish.price) + ' · ' + dish.portion + ' г';
+    row.querySelector('.dish-meta > span').textContent = money(dish.price) + ' · ' + dish.portion + ' г';
     row.querySelector('details').hidden = !dish.description;
     row.querySelector('.dish-info p').textContent = dish.description ?? '';
     const [add, minus, plus] = row.querySelectorAll('button');
@@ -207,8 +209,12 @@ export function mountBanquetBuilder(host, options = {}) {
     }
     input.value = quantity();
     sync(quantity());
-    add.addEventListener('click', () => { change(1); plus.focus({ preventScroll: true }); });
-    minus.addEventListener('click', () => { change(quantity() - 1); if (!quantity()) add.focus({ preventScroll: true }); });
+    add.addEventListener('click', event => {
+      change(1);
+      if (!reducedMotion.matches) counter.animate?.([{ opacity: .5, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 170, easing: 'ease-out' });
+      if (!event.detail) plus.focus({ preventScroll: true });
+    });
+    minus.addEventListener('click', event => { change(quantity() - 1); if (!event.detail && !quantity()) add.focus({ preventScroll: true }); });
     plus.addEventListener('click', () => change(quantity() + 1));
     input.addEventListener('focus', () => input.select());
     input.addEventListener('input', () => change(input.valueAsNumber, true));
@@ -306,6 +312,7 @@ export function mountBanquetBuilder(host, options = {}) {
 
   function showStep(next, focus = true) {
     step = next;
+    dialog.dataset.step = ['conditions', 'dishes', 'review'][step];
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
     stepButtons.forEach((button, index) => {
       if (index === step) button.setAttribute('aria-current', 'step');
