@@ -13,12 +13,12 @@
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
   <script src="app.js?v=43" defer></script>
-  <script src="room-directory.js?v=43" defer></script>
+  <script src="room-directory.js?v=44" defer></script>
   <script src="concierge.js?v=43" defer></script>
   <script src="banquet.js?v=41" defer></script>
 </head>
@@ -277,6 +277,10 @@
       <div id="unit-details" class="unit-details" hidden></div>
     </div>
     <footer class="unit-footer">
+      <nav class="unit-neighbors" aria-label="Соседние номера">
+        <button id="unit-previous" type="button"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg><span></span></button>
+        <button id="unit-next" type="button"><span></span><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </nav>
       <p class="unit-stay" id="unit-stay" hidden></p>
       <div class="room-photo-actions" id="unit-actions"></div>
       <a class="unit-contact booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Обсудить с администратором</a>
@@ -300,7 +304,7 @@
       <div class="calendar-grid" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
       <div class="calendar-grid" id="calendar-days" role="group" aria-label="Дни месяца"></div>
       <div class="calendar-tools">
-        <div class="calendar-legend" id="calendar-legend"><span data-night="free">Есть номера</span><span data-night="busy">Всё занято</span></div>
+        <div class="calendar-legend" id="calendar-legend"><span data-night="free">Свободно</span><span data-night="busy">Занято</span><span data-night="unknown">Нет данных</span></div>
         <button id="calendar-free-only" class="calendar-filter" type="button" aria-pressed="false" aria-controls="calendar-days">Свободные дни</button>
       </div>
     </div>
@@ -309,8 +313,18 @@
         <p id="calendar-status" class="unit-context" role="status"></p>
         <button id="calendar-suggestion" class="calendar-suggestion" type="button" hidden></button>
       </div>
-      <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" disabled>К бронированию <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-      <button class="booking-edit calendar-fallback" type="button" id="calendar-ecvi">Другие даты в форме отеля</button>
+      <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" hidden></button>
+      <div id="calendar-reservation" class="calendar-reservation" hidden>
+        <a class="button stay-cta" id="calendar-room-request" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Запросить этот номер</a>
+        <div class="calendar-links">
+          <button type="button" id="calendar-copy-dates">Скопировать даты</button>
+          <button type="button" id="calendar-ecvi">Онлайн по категории</button>
+        </div>
+      </div>
+      <div class="calendar-links">
+        <button type="button" id="calendar-other-room">Другой номер</button>
+        <a id="calendar-help" data-reception href="tel:+79953235878" target="_blank" rel="noopener" hidden>Уточнить у администратора</a>
+      </div>
     </div>
   </dialog>
 

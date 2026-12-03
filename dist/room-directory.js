@@ -7,6 +7,9 @@ const setViewerActions = (() => {
   const unitActions = document.querySelector('#unit-actions');
   const unitDetails = document.querySelector('#unit-details');
   const unitStay = document.querySelector('#unit-stay');
+  const unitPrevious = document.querySelector('#unit-previous');
+  const unitNext = document.querySelector('#unit-next');
+  const numberedRooms = Object.values(roomNumbers).flat();
   const unitPhotoSource = document.querySelector('#unit-photo-source');
   const viewerActions = document.querySelector('#viewer-room-actions');
   const actionTemplate = document.querySelector('#room-actions-template');
@@ -14,6 +17,11 @@ const setViewerActions = (() => {
   const calendarDays = document.querySelector('#calendar-days');
   const calendarStatus = document.querySelector('#calendar-status');
   const calendarApply = document.querySelector('#calendar-apply');
+  const calendarReservation = document.querySelector('#calendar-reservation');
+  const calendarRoomRequest = document.querySelector('#calendar-room-request');
+  const calendarHelp = document.querySelector('#calendar-help');
+  const calendarRange = calendar.querySelector('.calendar-range');
+  const calendarBody = calendar.querySelector('.calendar-body');
   const calendarEcvi = document.querySelector('#calendar-ecvi');
   const calendarSuggestion = document.querySelector('#calendar-suggestion');
   const calendarFilter = document.querySelector('#calendar-free-only');
@@ -69,11 +77,14 @@ const setViewerActions = (() => {
     heading.focus({ preventScroll: true });
     catalogList.scrollTo({ top: heading.offsetTop, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
   });
-  document.addEventListener('click', event => {
-    if (!event.target.closest('[data-room-catalog]') || catalog.open) return;
+  function openCatalog() {
+    if (catalog.open) return;
     renderCatalog();
     catalog.showModal();
     catalogList.scrollTop = 0;
+  }
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-room-catalog]')) openCatalog();
   });
 
   function fillActions(container, context) {
@@ -83,26 +94,18 @@ const setViewerActions = (() => {
     container.append(actionTemplate.content.cloneNode(true));
     const parent = container.closest('dialog');
     const action = container.querySelector('button');
-    const canBook = stayRange && stayRoomStatus(stayRange, context.number) === 'free';
-    action.textContent = canBook ? 'Перейти к брони' : stayRange ? 'Выбрать другие даты' : 'Забронировать';
-    if (canBook) {
-      const dates = document.createElement('button');
-      dates.className = 'button stay-secondary';
-      dates.type = 'button';
-      dates.textContent = 'Календарь номера';
-      dates.addEventListener('click', () => {
-        parent.close();
-        if (unit.open) unit.close();
-        openCalendar(context, stayRange);
-      });
-      container.append(dates);
-    }
+    action.textContent = 'Забронировать';
     action.addEventListener('click', () => {
-      parent.close();
-      if (unit.open) unit.close();
-      if (canBook) openBooking(context, stayRange, openCalendar);
-      else openCalendar(context, stayRange);
+      if (parent !== unit) parent.close();
+      openCalendar(context, stayRange);
     });
+  }
+
+  function showRoomDates(number) {
+    unitStay.hidden = !stayRange;
+    if (!stayRange) return;
+    const state = stayRoomStatus(stayRange, number);
+    unitStay.textContent = stayLabel(stayRange) + ' · ' + ({ free: 'свободен', busy: 'занят', unknown: 'наличие уточняется' }[state]);
   }
 
   function populateRoom({ number }) {
@@ -116,11 +119,7 @@ const setViewerActions = (() => {
     unit.querySelector('.unit-contact').textContent = 'Уточнить номер ' + roomKeyLabel(number) + ' у администратора';
     unitPhotoSource.hidden = Boolean(exactPhotos);
     unitPhotoSource.textContent = category ? 'Фото категории «' + category.name + '»' : 'Фото отеля';
-    unitStay.hidden = !stayRange;
-    if (stayRange) {
-      const state = stayRoomStatus(stayRange, number);
-      unitStay.textContent = stayLabel(stayRange) + ' · ' + ({ free: 'свободен', busy: 'занят', unknown: 'наличие уточняется' }[state]);
-    }
+    showRoomDates(number);
     unitDetails.hidden = !category;
     unitDetails.innerHTML = category ? roomDetailsMarkup(category) : '';
     unitPhotos.replaceChildren();
@@ -157,18 +156,26 @@ const setViewerActions = (() => {
     fillActions(unitActions, context);
   }
 
-  function openRoomFromList(event) {
-    const button = event.target.closest('[data-unit]');
-    if (!button) return;
-    const number = Number(button.dataset.unit);
-    if (!roomFloor(number)) return;
+  function showRoom(number) {
+    const index = numberedRooms.indexOf(number);
+    if (index < 0) return;
     unitSelection = { number };
     populateRoom(unitSelection);
-    unit.showModal();
+    for (const [button, neighbor] of [[unitPrevious, numberedRooms[index - 1]], [unitNext, numberedRooms[index + 1]]]) {
+      button.disabled = neighbor === undefined;
+      button.dataset.unit = neighbor ?? '';
+      button.querySelector('span').textContent = neighbor ? 'Номер ' + roomKeyLabel(neighbor) : '';
+    }
+    if (!unit.open) unit.showModal();
     unit.querySelector('.unit-body').scrollTop = 0;
+  }
+  function openRoomFromList(event) {
+    const button = event.target.closest('[data-unit]');
+    if (button) showRoom(Number(button.dataset.unit));
   }
   floorSelection.addEventListener('click', openRoomFromList);
   catalogList.addEventListener('click', openRoomFromList);
+  for (const button of [unitPrevious, unitNext]) button.addEventListener('click', openRoomFromList);
   void loadRoomDirectory();
 
   function readNight(time) {
@@ -187,7 +194,14 @@ const setViewerActions = (() => {
   }
 
   function updateApply() {
-    calendarApply.disabled = !dayStart || !dayEnd;
+    const ready = editingDate === 'departure' && canStay(dayStart, dayEnd);
+    const hasCalendar = Boolean(currentAvailability()?.rooms[calendarContext.number]);
+    calendarRange.hidden = calendarBody.hidden = !hasCalendar;
+    calendarApply.hidden = !dayStart || ready || editingDate !== 'departure';
+    if (!calendarApply.hidden) calendarApply.textContent = 'Выезд на ' + shortStayDay.format(dayStart + oneDay) + ' · 1 ночь';
+    calendarReservation.hidden = !ready;
+    calendarRoomRequest.textContent = 'Запросить номер ' + roomKeyLabel(calendarContext.number);
+    calendarHelp.hidden = calendarLoading || hasCalendar;
     calendarArrival.querySelector('strong').textContent = dayStart ? shortStayDay.format(dayStart) : 'Выберите дату';
     calendarDeparture.querySelector('strong').textContent = dayEnd ? shortStayDay.format(dayEnd) : 'Выберите дату';
     calendarArrival.setAttribute('aria-pressed', String(editingDate === 'arrival'));
@@ -252,8 +266,15 @@ const setViewerActions = (() => {
       dayEnd = time;
       currentMonth = monthStart(time);
     }
+    if (dayEnd) {
+      setStayRange(selectedRange());
+      if (catalog.open) renderCatalog();
+      if (unit.open) showRoomDates(calendarContext.number);
+    }
     showMonth();
   }
+
+  const selectedRange = () => ({ arrival: isoDay(dayStart), departure: isoDay(dayEnd) });
 
   function showMonth() {
     monthLabel.textContent = monthName.format(currentMonth);
@@ -272,10 +293,7 @@ const setViewerActions = (() => {
       const night = readNight(time);
       const problem = dateProblem(time, night, checkout);
       let state = night;
-      if (checkout !== null) {
-        const beyondStay = time > checkout && time <= lastDay;
-        state = problem ? (beyondStay ? 'busy' : 'unknown') : 'free';
-      }
+      if (checkout !== null && !problem) state = 'free';
       day.type = 'button';
       day.dataset.day = String(time);
       day.dataset.night = state;
@@ -283,7 +301,7 @@ const setViewerActions = (() => {
       const selected = time === dayStart || time === dayEnd;
       day.setAttribute('aria-pressed', String(selected));
       day.setAttribute('aria-label', fullDate.format(time) + ', ' +
-        (state === 'unknown' && checkout === null ? 'наличие уточняется' : state === 'free' ? freeLegend.textContent.toLowerCase() : busyLegend.textContent.toLowerCase()) +
+        (problem || freeLegend.textContent.toLowerCase()) +
         (time === dayStart ? ', заезд' : time === dayEnd ? ', выезд' : ''));
       if (problem) {
         day.setAttribute('aria-disabled', 'true');
@@ -307,11 +325,13 @@ const setViewerActions = (() => {
   }
 
   function selectionMessage() {
-    if (calendarLoading) return 'Загружаем наличие номеров';
-    if (!currentAvailability()) return 'Проверьте наличие в форме отеля';
-    if (!currentAvailability().rooms[calendarContext.number]) return 'Наличие этого номера уточнит отель';
-    if (dayStart && dayEnd) return nightsLabel((dayEnd - dayStart) / oneDay);
-    return editingDate === 'arrival' ? 'Выберите дату заезда' : 'Выберите дату выезда';
+    if (calendarLoading) return 'Проверяем даты для номера ' + roomKeyLabel(calendarContext.number);
+    if (!currentAvailability()?.rooms[calendarContext.number]) return 'Для этого номера даты уточнит администратор';
+    if (editingDate === 'arrival') {
+      return calendarDays.querySelector('button:not([aria-disabled])') ? 'Выберите день заезда' : 'В этом месяце в календаре нет свободных дат';
+    }
+    if (canStay(dayStart, dayEnd)) return stayLabel(selectedRange()) + ' · ' + nightsLabel((dayEnd - dayStart) / oneDay) + ' · номер свободен';
+    return 'Заезд ' + shortStayDay.format(dayStart) + ' выбран. Теперь выберите выезд';
   }
 
   function restoreDates(snapshot, dates) {
@@ -342,22 +362,37 @@ const setViewerActions = (() => {
     if (initial) restoreDates(initial, dates);
     showMonth();
     calendar.showModal();
-    calendar.querySelector('.calendar-body').scrollTop = 0;
-    if (initial) {
-      void refreshAvailability();
-      return;
-    }
+    calendarBody.scrollTop = 0;
     await refreshAvailability();
     if (!calendar.open || openId !== calendarOpenId) return;
     calendarLoading = false;
     const snapshot = currentAvailability();
-    if (snapshot) restoreDates(snapshot, dates);
+    if (initial && snapshot === initial) return;
+    if (snapshot) restoreDates(snapshot, dayEnd ? selectedRange() : dayStart ? { arrival: isoDay(dayStart) } : dates);
     showMonth();
   }
 
   calendarEcvi.addEventListener('click', () => {
+    if (!canStay(dayStart, dayEnd)) {
+      showMonth();
+      return;
+    }
     calendar.close();
-    openBooking(calendarContext, null, openCalendar);
+    openBooking(calendarContext, selectedRange(), openCalendar);
+  });
+  document.querySelector('#calendar-other-room').addEventListener('click', () => {
+    calendar.close();
+    if (unit.open) unit.close();
+    openCatalog();
+  });
+  document.querySelector('#calendar-copy-dates').addEventListener('click', async () => {
+    const message = 'Здравствуйте! Можно забронировать номер ' + roomKeyLabel(calendarContext.number) + ' на ' + stayLabel(selectedRange()) + '?';
+    try {
+      await navigator.clipboard.writeText(message);
+      if (calendar.open) calendarStatus.textContent = 'Номер и даты скопированы';
+    } catch {
+      if (calendar.open) calendarStatus.textContent = message;
+    }
   });
 
   calendarSuggestion.addEventListener('click', () => {
@@ -365,7 +400,7 @@ const setViewerActions = (() => {
     const checkout = editingDate === 'departure' ? lastCheckout() : null;
     if (!dateProblem(time, readNight(time), checkout)) {
       chooseCalendarDate(time);
-      (dayEnd ? calendarApply : calendarDeparture).focus({ preventScroll: true });
+      (dayEnd ? calendarRoomRequest : calendarDeparture).focus({ preventScroll: true });
     } else {
       showMonth();
     }
@@ -407,18 +442,9 @@ const setViewerActions = (() => {
   });
 
   calendarApply.addEventListener('click', () => {
-    if (!canStay(dayStart, dayEnd)) {
-      dayEnd = null;
-      showMonth();
-      calendarStatus.dataset.problem = '';
-      calendarStatus.textContent = 'Наличие изменилось. Выберите другие даты';
-      return;
-    }
-    const range = { arrival: isoDay(dayStart), departure: isoDay(dayEnd) };
-    calendar.close();
-    setStayRange(range);
-    if (catalog.open) renderCatalog();
-    openBooking(calendarContext, range, openCalendar);
+    if (!canStay(dayStart, dayStart + oneDay)) return;
+    chooseCalendarDate(dayStart + oneDay);
+    calendarRoomRequest.focus({ preventScroll: true });
   });
 
   return context => fillActions(viewerActions, context);
