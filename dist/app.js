@@ -61,9 +61,9 @@ const categoryPhotos = (id, additional) => {
 };
 const floorPreviews = {
   1: { title: 'Гастродом', source: '1 этаж', photos: gastroGallery },
-  2: { title: 'Комфорт+ и Семейный комфорт', source: 'Фото категорий',
+  2: { title: 'Комфорт+ и Семейный комфорт',
     photos: [...categoryPhotos('comfort', 'floor-comfort.webp'), ...categoryPhotos('family-comfort')] },
-  3: { title: 'Люкс, Комфорт+ и Семейный', source: 'Фото категорий',
+  3: { title: 'Люкс, Комфорт+ и Семейный',
     photos: [...categoryPhotos('suite', 'floor-suite.webp'), ...categoryPhotos('comfort'), ...categoryPhotos('family', 'floor-family.webp')] },
   4: { title: 'Комфорт+', source: '4 этаж', number: 9,
     photos: [['album-unit9-1.webp', 'Комфорт+']] },
@@ -129,6 +129,8 @@ const hotelRoomNumbers = Object.values(roomNumbers).flat();
 const roomDirectory = new Map();
 const roomFloor = number => Object.keys(roomNumbers).find(floor => roomNumbers[floor].includes(number));
 const roomKeyLabel = number => roomFloor(number) + String(number).padStart(2, '0');
+const roomsUnderMaintenance = new Set(['201', '306', '411', '412', '515', '516']);
+const isUnderMaintenance = number => roomsUnderMaintenance.has(roomKeyLabel(number));
 const isRoomPhoto = file => typeof file === 'string' && /^[a-z0-9_-]+\.webp$/i.test(file);
 function installRoomDirectory(metadata) {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return;
@@ -196,6 +198,7 @@ function nightAvailability(day, snapshot = currentAvailability()) {
 }
 
 function rangeRoomStatus(start, end, number, snapshot = currentAvailability()) {
+  if (isUnderMaintenance(number)) return 'busy';
   if (!snapshot?.rooms[number] || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'unknown';
   let unknown = false;
   for (let day = start; day < end; day += oneDay) {
@@ -210,9 +213,8 @@ function stayRoomStatus(range, number) {
   return rangeRoomStatus(Date.parse(range.arrival), Date.parse(range.departure), number);
 }
 
-function floorRow({ title, description, photo, categoryPhoto, attributes, status }) {
-  const image = photo ? '<span class="floor-room-photo"><img src="photos/' + photo + '" alt="" width="92" height="66" loading="lazy" decoding="async">' +
-    (categoryPhoto ? '<small>Фото категории</small>' : '') + '</span>' : '';
+function floorRow({ title, description, photo, attributes, status }) {
+  const image = photo ? '<span class="floor-room-photo"><img src="photos/' + photo + '" alt="" width="92" height="66" loading="lazy" decoding="async"></span>' : '';
   const badge = status ? '<small class="floor-row-status" data-night="' + status + '">' +
     ({ free: 'Свободен', busy: 'Занят', unknown: 'Уточнить' }[status]) + '</small>' : '';
   return '<li><button type="button" class="floor-room" ' + attributes + '>' + image + '<span class="floor-room-copy">' +
@@ -228,9 +230,8 @@ function roomRows(numbers, range) {
       title: 'Номер ' + roomKeyLabel(number),
       description: category ? category.name + ' · от ' + formatPrice(category.weekday) + ' за ночь' : 'Категорию уточнит администратор',
       photo: room?.images[0] ?? room?.preview,
-      categoryPhoto: Boolean(room?.preview && !room.images.length),
       attributes: 'data-unit="' + number + '" aria-haspopup="dialog"',
-      status: range ? stayRoomStatus(range, number) : '',
+      status: range ? stayRoomStatus(range, number) : isUnderMaintenance(number) ? 'busy' : '',
     });
   }).join('');
 }
@@ -243,7 +244,8 @@ function showFloorPreview(floor, animate) {
   const image = 'photos/' + activeFloorPhotos[0][0];
   if (floorPreviewImage.getAttribute('src') !== image) floorPreviewImage.src = image;
   floorPhotoTitle.textContent = title;
-  floorPhotoSource.textContent = preview.source;
+  floorPhotoSource.textContent = preview.source ?? '';
+  floorPhotoSource.hidden = !preview.source;
   floorPhotoCount.textContent = 'Фото ' + activeFloorPhotos.length;
   floorPreviewPhoto.setAttribute('aria-label', 'Смотреть фото: ' + title);
   if (!animate || reducedMotion.matches) return;
@@ -541,6 +543,7 @@ function loadBookingFrame() {
 }
 
 function openBooking(context = null, range = null, editCalendar) {
+  if (context && isUnderMaintenance(context.number)) return;
   if (context && range && editCalendar && stayRoomStatus(range, context.number) === 'busy') {
     if (booking.open) booking.close();
     editCalendar(context, range);

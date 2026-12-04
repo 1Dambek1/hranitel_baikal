@@ -23,8 +23,8 @@
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=47" defer></script>
-  <script src="room-directory.js?v=46" defer></script>
+  <script src="app.js?v=48" defer></script>
+  <script src="room-directory.js?v=47" defer></script>
   <script src="concierge.js?v=50" defer></script>
   <script src="banquet.js?v=63" defer></script>
 </head>
@@ -109,7 +109,7 @@
               <img src="photos/album-suite-1.webp" width="800" height="537" alt="" loading="lazy" decoding="async">
               <span id="floor-photo-count">Фото 11</span>
             </button>
-            <figcaption class="floor-photo-caption"><strong id="floor-photo-title">Люкс, Комфорт+ и Семейный</strong><span id="floor-photo-source">Фото категорий</span></figcaption>
+            <figcaption class="floor-photo-caption"><strong id="floor-photo-title">Люкс, Комфорт+ и Семейный</strong><span id="floor-photo-source" hidden></span></figcaption>
             <span class="lift-door lift-door-left" aria-hidden="true"></span><span class="lift-door lift-door-right" aria-hidden="true"></span>
           </figure>
           <div id="floor-results" class="floor-results">
@@ -257,7 +257,6 @@
       <p class="unit-category" id="unit-category"></p>
     </header>
     <div class="unit-body">
-      <p class="unit-photo-source" id="unit-photo-source" hidden></p>
       <div class="unit-photos" id="unit-photos"></div>
       <div id="unit-details" class="unit-details" hidden></div>
     </div>

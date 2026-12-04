@@ -213,7 +213,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .floor-room-copy > small { color: var(--stay-muted); font-size: 12px; }
 .floor-room-photo { display: grid; flex: none; gap: 2px; width: 79px; }
 .floor-room-photo img { width: 79px; height: 53px; border-radius: 8px; object-fit: cover; background: var(--stay-wash); }
-.floor-room-photo small { color: var(--muted); font-size: 9px; line-height: 1.15; }
 .floor-room > .icon { width: 16px; color: #806442; }
 .floor-row-status { padding: 3px 6px; border-radius: 6px; font-size: 11px; font-weight: 650; line-height: 1.2; }
 .floor-empty { padding-block: 13px; border-block: 1px solid var(--stay-line); }
@@ -413,7 +412,6 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .unit-category { color: var(--stay-accent); font-weight: 650; }
 .unit-sheet[open] { display: flex; flex-direction: column; overflow: hidden; }
 .unit-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-.unit-photo-source { margin-bottom: 5px; color: var(--stay-muted); font-size: 12px; }
 .unit-footer { flex: none; padding-top: 7px; border-top: 1px solid var(--stay-line); }
 .unit-footer .unit-stay { margin-block: 3px 7px; }
 .unit-neighbors, .calendar-links { display: flex; align-items: center; justify-content: space-between; gap: 5px 12px; }

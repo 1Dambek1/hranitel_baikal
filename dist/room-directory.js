@@ -9,7 +9,6 @@ const setViewerActions = (() => {
   const unitStay = document.querySelector('#unit-stay');
   const unitPrevious = document.querySelector('#unit-previous');
   const unitNext = document.querySelector('#unit-next');
-  const unitPhotoSource = document.querySelector('#unit-photo-source');
   const viewerActions = document.querySelector('#viewer-room-actions');
   const actionTemplate = document.querySelector('#room-actions-template');
   const calendar = document.querySelector('#room-calendar');
@@ -88,8 +87,8 @@ const setViewerActions = (() => {
 
   function fillActions(container, context) {
     container.replaceChildren();
-    container.hidden = !context?.roomId;
-    if (!context?.roomId) return;
+    container.hidden = !context?.roomId || isUnderMaintenance(context.number);
+    if (container.hidden) return;
     container.append(actionTemplate.content.cloneNode(true));
     const parent = container.closest('dialog');
     const action = container.querySelector('button');
@@ -101,6 +100,11 @@ const setViewerActions = (() => {
   }
 
   function showRoomDates(number) {
+    if (isUnderMaintenance(number)) {
+      unitStay.hidden = false;
+      unitStay.textContent = 'Номер временно недоступен для бронирования';
+      return;
+    }
     unitStay.hidden = !stayRange;
     if (!stayRange) return;
     const state = stayRoomStatus(stayRange, number);
@@ -116,8 +120,6 @@ const setViewerActions = (() => {
     document.querySelector('#unit-context').textContent = roomFloor(number) + ' этаж';
     document.querySelector('#unit-category').textContent = category?.name ?? 'Категорию уточнит администратор';
     unit.querySelector('.unit-contact').textContent = 'Уточнить номер ' + roomKeyLabel(number) + ' у администратора';
-    unitPhotoSource.hidden = Boolean(exactPhotos);
-    unitPhotoSource.textContent = category ? 'Фото категории «' + category.name + '»' : 'Фото отеля';
     showRoomDates(number);
     unitDetails.hidden = !category;
     unitDetails.innerHTML = category ? roomDetailsMarkup(category) : '';
@@ -347,6 +349,7 @@ const setViewerActions = (() => {
   }
 
   async function openCalendar(context, dates = stayRange) {
+    if (isUnderMaintenance(context.number)) return;
     const openId = ++calendarOpenId;
     calendarContext = context;
     firstNight = Date.parse(localHotelDay.format(new Date()));
