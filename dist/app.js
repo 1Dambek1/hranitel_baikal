@@ -661,6 +661,8 @@ if ('IntersectionObserver' in window) {
 
 function activateMaxBridge() {
   if (typeof window.WebApp?.ready !== 'function') return;
+  const { platform } = window.WebApp;
+  if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
   window.WebApp.ready();
   window.dispatchEvent(new Event('max-bridge-ready'));
 }

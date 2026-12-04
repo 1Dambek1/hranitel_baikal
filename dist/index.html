@@ -13,11 +13,17 @@
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
-  <link rel="stylesheet" href="style.css?v=50">
+  <script>
+    {
+      const platform = new URLSearchParams(location.hash.slice(1)).get('WebAppPlatform');
+      if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
+    }
+  </script>
+  <link rel="stylesheet" href="style.css?v=51">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=46" defer></script>
+  <script src="app.js?v=47" defer></script>
   <script src="room-directory.js?v=45" defer></script>
   <script src="concierge.js?v=49" defer></script>
   <script src="banquet.js?v=62" defer></script>
