@@ -148,7 +148,6 @@ function installRoomDirectory(metadata) {
 installRoomDirectory(JSON.parse(document.querySelector('#hotel-room-directory').textContent));
 const floorTabs = [...floors.querySelectorAll('[data-floor]')];
 const firstRoomFloor = floorTabs.find(tab => roomNumbers[tab.dataset.floor]);
-const countEnding = new Intl.PluralRules('ru');
 const oneDay = 86400000;
 const localHotelDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
 const shortStayDay = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -160,10 +159,6 @@ let freeOnly = false;
 let availabilityData = JSON.parse(document.querySelector('#hotel-availability').textContent);
 let availabilityRequest;
 let lastAvailabilityRequest = currentAvailability() ? Date.now() : 0;
-
-function nightsLabel(count) {
-  return count + ' ' + ({ one: 'ночь', few: 'ночи' }[countEnding.select(count)] ?? 'ночей');
-}
 
 function stayLabel(range) {
   const start = Date.parse(range.arrival);
@@ -462,15 +457,18 @@ document.querySelector('.equipment-calculator').addEventListener('input', update
 
 function setStayRange(range) {
   stayRange = range;
-  freeOnly = false;
+  freeOnly = Boolean(range);
   stayReset.hidden = !range;
+  stayPicker.querySelector('strong').textContent = range ? stayLabel(range) : 'Найти по датам';
+  stayPicker.querySelector('small').textContent = range ? 'Изменить даты' : 'Заезд и выезд';
   if (!range) {
     renderFloor();
     return;
   }
-  const floorHasRoom = tab => roomNumbers[tab.dataset.floor]?.some(number => stayRoomStatus(range, number) === 'free');
-  const nextFloor = roomNumbers[floorTabs[activeFloor]?.dataset.floor] ? floorTabs[activeFloor] :
-    floorTabs.find(floorHasRoom) ?? firstRoomFloor;
+  const floorHasRoom = tab => roomNumbers[tab?.dataset.floor]?.some(number => stayRoomStatus(range, number) === 'free');
+  const activeTab = floorTabs[activeFloor];
+  const nextFloor = floorHasRoom(activeTab) ? activeTab :
+    floorTabs.find(floorHasRoom) ?? (roomNumbers[activeTab?.dataset.floor] ? activeTab : firstRoomFloor);
   selectFloor(nextFloor);
 }
 

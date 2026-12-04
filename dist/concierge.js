@@ -2,10 +2,11 @@
   const chat = document.querySelector('#help');
   const topics = document.querySelector('#faq-topics');
   const answer = document.querySelector('#faq-answer');
+  const roomPicker = document.querySelector('.tab-book');
   const canned = {
     dates: { title: 'Даты и цены',
-      reply: 'Выберите номер, затем посмотрите свободные даты и цены',
-      action: 'Выбрать номер' },
+      reply: 'Выберите заезд и выезд, чтобы увидеть свободные номера',
+      action: 'Найти по датам' },
     rooms: { title: 'Номера',
       reply: 'Есть Семейный, Семейный комфорт, Комфорт+, Люкс и Президентский',
       action: 'Посмотреть номера' },
@@ -95,7 +96,7 @@
     action.addEventListener('click', () => {
       chat.close();
       if (topic.destination) go(topic.destination);
-      else stayPicker.click();
+      else (chip.dataset.topic === 'dates' ? stayPicker : roomPicker).click();
     });
     answer.replaceChildren(message, action);
   });
@@ -126,7 +127,7 @@
       else if (/^room-\d{1,3}$/.test(target)) {
         const label = target.slice(5);
         const roomNumber = hotelRoomNumbers.find(number => String(number) === label || roomKeyLabel(number) === label);
-        stayPicker.click();
+        roomPicker.click();
         if (roomNumber) document.querySelector('#room-catalog [data-unit="' + roomNumber + '"]')?.click();
       } else if (target === 'arrival') go('map', true);
       else if (Object.hasOwn(canned, target) && canned[target].destination) go(canned[target].destination, true);

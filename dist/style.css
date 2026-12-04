@@ -414,14 +414,14 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .unit-body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .unit-footer { flex: none; padding-top: 7px; border-top: 1px solid var(--stay-line); }
 .unit-footer .unit-stay { margin-block: 3px 7px; }
-.unit-neighbors, .calendar-links { display: flex; align-items: center; justify-content: space-between; gap: 5px 12px; }
-.unit-neighbors button, .calendar-links > * {
+.unit-neighbors { display: flex; align-items: center; justify-content: space-between; gap: 5px 12px; }
+.unit-neighbors button {
   display: inline-flex; align-items: center; gap: 5px; min-height: 40px;
   color: var(--stay-accent); font-size: 13px; font-weight: 650; text-align: left;
 }
 .unit-neighbors button:disabled { visibility: hidden; }
 .unit-neighbors .icon { width: 14px; height: 14px; }
-.unit-neighbors button:hover, .calendar-links > *:hover { text-decoration: underline; text-underline-offset: 3px; }
+.unit-neighbors button:hover { text-decoration: underline; text-underline-offset: 3px; }
 .unit-contact { display: grid; place-items: center; }
 .room-photo-actions { display: grid; gap: 6px; }
 .booking-sheet { width: min(100% - 24px, 510px); padding: clamp(17px, 5vw, 27px); background: var(--white); }
@@ -436,6 +436,9 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .room-catalog[open] { display: flex; flex-direction: column; }
 .room-catalog-header { position: relative; flex: none; padding: 17px 18px 12px; border-bottom: 1px solid var(--stay-line); background: var(--white); }
 .room-catalog-header h2 { margin: 0 0 12px; font-size: clamp(32px, 9vw, 46px); }
+.catalog-dates { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 8px; }
+.catalog-dates #catalog-dates { width: auto; min-height: 42px; padding: 5px 11px; border: 1px solid var(--stay-line); border-radius: 9px; font-size: 13px; font-weight: 650; }
+.catalog-availability { margin: 0 0 7px; color: var(--stay-muted); font-size: 13px; }
 .room-catalog-floors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .room-catalog-floors button {
   min-height: 44px; padding: 5px 2px; border: 1px solid var(--stay-line); border-radius: 10px;
@@ -443,6 +446,7 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
   transition: background-color .18s var(--ease), transform .18s var(--ease);
 }
 .room-catalog-floors button:active { transform: scale(.96); }
+.room-catalog-floors button:disabled { opacity: .46; cursor: default; }
 .room-catalog-list { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 18px max(16px, env(safe-area-inset-bottom, 0px)); }
 .room-catalog-list h3 { padding-block: 13px 8px; color: var(--stay-accent); font-family: var(--body); font-size: 16px; font-weight: 650; }
 .room-catalog-list h3:focus-visible { outline-offset: -2px; }
@@ -523,8 +527,9 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
   min-height: 38px; padding: 3px 11px; border-radius: 8px; background: #dcefe1; color: #164835;
   font-size: 13px; font-weight: 650;
 }
-.calendar-apply, .calendar-reservation { margin-top: 6px; }
-.calendar-links { flex-wrap: wrap; }
+.calendar-feedback:not(:has(> :not([hidden]))) { display: none; }
+.calendar-feedback:not(:has(> :not([hidden]))) + .calendar-action { margin-top: 0; }
+.calendar-action { margin-top: 6px; }
 .reception-help h2 { font-size: clamp(34px, 8vw, 49px); }
 .reception-contact { display: flex; justify-content: space-between; margin-bottom: 14px; }
 .faq-topics { display: flex; flex-wrap: wrap; gap: 6px; }

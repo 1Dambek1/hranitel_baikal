@@ -19,13 +19,13 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=52">
+  <link rel="stylesheet" href="style.css?v=53">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=48" defer></script>
-  <script src="room-directory.js?v=47" defer></script>
-  <script src="concierge.js?v=50" defer></script>
+  <script src="app.js?v=49" defer></script>
+  <script src="room-directory.js?v=48" defer></script>
+  <script src="concierge.js?v=51" defer></script>
   <script src="banquet.js?v=63" defer></script>
 </head>
 <body>
@@ -86,9 +86,9 @@
       <div class="section floor-inner">
         <div class="floor-header">
           <h2 id="floor-title">Номера по этажам</h2>
-          <button type="button" class="stay-picker" data-room-catalog aria-haspopup="dialog">
-            <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-bed"/></svg></span>
-            <span class="stay-picker-text"><strong>Выбрать номер</strong><small>Все номера по этажам</small></span>
+          <button type="button" class="stay-picker" data-stay-search aria-haspopup="dialog">
+            <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg></span>
+            <span class="stay-picker-text"><strong>Найти по датам</strong><small>Заезд и выезд</small></span>
             <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
           </button>
         </div>
@@ -222,6 +222,12 @@
     <header class="room-catalog-header">
       <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть список номеров"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="room-catalog-title">Выбрать номер</h2>
+      <div class="catalog-dates">
+        <button class="stay-secondary" id="catalog-dates" type="button" data-stay-search aria-haspopup="dialog">Найти по датам</button>
+        <button class="floor-filter" id="catalog-filter" type="button" aria-pressed="false" aria-controls="room-catalog-list" hidden>Только свободные</button>
+        <button class="stay-reset" id="catalog-reset" type="button" hidden>Сбросить</button>
+      </div>
+      <p class="catalog-availability" id="catalog-availability" role="status" hidden></p>
       <div class="room-catalog-floors" id="room-catalog-floors" role="group" aria-label="Перейти к этажу"></div>
     </header>
     <div class="room-catalog-list" id="room-catalog-list"></div>
@@ -297,19 +303,7 @@
         <p id="calendar-status" class="unit-context" role="status"></p>
         <button id="calendar-suggestion" class="calendar-suggestion" type="button" hidden></button>
       </div>
-      <button class="button stay-cta calendar-apply" id="calendar-apply" type="button" hidden></button>
-      <div id="calendar-reservation" class="calendar-reservation" hidden>
-        <a class="button stay-cta" id="calendar-room-request" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Запросить этот номер</a>
-        <div class="calendar-links">
-          <button type="button" id="calendar-copy-dates">Скопировать даты</button>
-          <button type="button" id="calendar-ecvi">Онлайн по категории</button>
-        </div>
-      </div>
-      <div class="calendar-links">
-        <button type="button" id="calendar-other-room">Другой номер</button>
-        <button type="button" id="calendar-category" hidden>Даты в ECVI</button>
-        <a id="calendar-help" data-reception href="tel:+79953235878" target="_blank" rel="noopener" hidden>Уточнить у администратора</a>
-      </div>
+      <button class="button stay-cta calendar-action" id="calendar-action" type="button" hidden></button>
     </div>
   </dialog>
 
