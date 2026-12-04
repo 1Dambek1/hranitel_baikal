@@ -1,10 +1,12 @@
 {
   const host = document.querySelector('#banquet-menu-builder');
   const gastroHost = document.querySelector('#gastro-menu-browser');
+  const tableHost = document.querySelector('#gastro-table-reservation');
   const status = document.querySelector('#banquet-launch-status');
   const orderUrl = 'https://hranitel-baikala.vercel.app/api/banquet-order';
   let builder;
   let gastro;
+  let table;
   let loadingGastro = false;
   let openedLeads = false;
 
@@ -34,13 +36,32 @@
     loadingGastro = true;
     const trigger = event.currentTarget;
     try {
-      if (!gastro) {
-        const { mountGastroMenu } = await import('./gastro-menu.js?v=4');
-        gastro = mountGastroMenu(gastroHost, openBanquet);
-      }
-      await gastro.open(trigger);
+      await (await getGastro()).open(trigger);
     } catch { location.assign(trigger.href); }
     finally { loadingGastro = false; }
+  }
+
+  async function getGastro() {
+    if (!gastro) {
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=5');
+      gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
+    }
+    return gastro;
+  }
+
+  async function openTable(trigger) {
+    try {
+      if (!table) {
+        const { mountTableReservation } = await import('./table-reservation.js?v=1');
+        table ??= mountTableReservation(tableHost, {
+          orderUrl, phone: 'tel:+79951652878', chatUrl: document.querySelector('#direct-max').href,
+          getDishes: () => gastro?.reservationDishes() ?? [],
+          chooseDishes: (from, resume) => { void getGastro().then(menu => menu.open(from, resume)).catch(resume); },
+        });
+      }
+      await getGastro().catch(() => null);
+      await table.open(trigger);
+    } catch { location.assign('tel:+79951652878'); }
   }
 
   async function openManagerLink() {
@@ -59,6 +80,11 @@
     button.addEventListener('click', event => { void openBanquet(event.currentTarget); });
   }
   document.querySelector('[data-gastro-menu]')?.addEventListener('click', openGastro);
+  document.querySelector('#gastro-booking')?.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void openTable(event.currentTarget);
+  });
   window.addEventListener('max-bridge-ready', openManagerLink, { once: true });
   void openManagerLink();
 }

@@ -317,7 +317,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
   min-width: 0; padding: clamp(16px, 3vw, 33px); border: 1px solid var(--gastro-line); border-radius: 19px;
   background: #fffcf7;
 }
-.gastro-banquet h3 { font-size: clamp(30px, 4vw, 52px); text-wrap: initial; }
+.gastro-banquet { container-type: inline-size; }
+.gastro-banquet h3 { font: 700 clamp(12px, 5.2cqi, 25px)/1.2 var(--body); white-space: nowrap; text-wrap: initial; }
 .gastro-banquet p { max-width: 35ch; margin-top: 7px; color: var(--gastro-muted); font-size: 14px; }
 .event-card { background: var(--white); border: 1px solid var(--border); border-radius: 19px; align-self: start; overflow: hidden; }
 .event-card > summary { display: grid; grid-template-columns: clamp(66px, 12vw, 122px) 1fr auto; align-items: center; gap: 11px; padding: 10px; cursor: pointer; list-style: none; }

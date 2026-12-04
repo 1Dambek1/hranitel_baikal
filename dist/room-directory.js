@@ -201,6 +201,7 @@ const setViewerActions = (() => {
     calendarReservation.hidden = !ready;
     calendarRoomRequest.textContent = 'Запросить номер ' + roomKeyLabel(calendarContext.number);
     calendarHelp.hidden = calendarLoading || hasCalendar;
+    document.querySelector('#calendar-category').hidden = calendarLoading || !calendarContext.roomId;
     calendarArrival.querySelector('strong').textContent = dayStart ? shortStayDay.format(dayStart) : 'Выберите дату';
     calendarDeparture.querySelector('strong').textContent = dayEnd ? shortStayDay.format(dayEnd) : 'Выберите дату';
     calendarArrival.setAttribute('aria-pressed', String(editingDate === 'arrival'));
@@ -325,7 +326,7 @@ const setViewerActions = (() => {
 
   function selectionMessage() {
     if (calendarLoading) return 'Проверяем даты для номера ' + roomKeyLabel(calendarContext.number);
-    if (!currentAvailability()?.rooms[calendarContext.number]) return 'Для этого номера даты уточнит администратор';
+    if (!currentAvailability()?.rooms[calendarContext.number]) return 'Проверяем наличие по категории номера в ECVI';
     if (editingDate === 'arrival') {
       return calendarDays.querySelector('button:not([aria-disabled])') ? 'Выберите день заезда' : 'В этом месяце в календаре нет свободных дат';
     }
@@ -366,6 +367,11 @@ const setViewerActions = (() => {
     if (!calendar.open || openId !== calendarOpenId) return;
     calendarLoading = false;
     const snapshot = currentAvailability();
+    if (!snapshot?.rooms[context.number] && context.roomId) {
+      calendar.close();
+      openBooking(context);
+      return;
+    }
     if (initial && snapshot === initial) return;
     if (snapshot) restoreDates(snapshot, dayEnd ? selectedRange() : dayStart ? { arrival: isoDay(dayStart) } : dates);
     showMonth();
@@ -378,6 +384,10 @@ const setViewerActions = (() => {
     }
     calendar.close();
     openBooking(calendarContext, selectedRange(), openCalendar);
+  });
+  document.querySelector('#calendar-category').addEventListener('click', () => {
+    calendar.close();
+    openBooking(calendarContext);
   });
   document.querySelector('#calendar-other-room').addEventListener('click', () => {
     calendar.close();

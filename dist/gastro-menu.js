@@ -57,10 +57,10 @@ function previousDishId(group, dish) {
   return 'saved:' + JSON.stringify([group, dish.name, dish.portion, dish.thumbnail]);
 }
 
-export function mountGastroMenu(host, openBanquet) {
+export function mountGastroMenu(host, openBanquet, openTable) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./gastro-menu.css?v=2', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./gastro-menu.css?v=3', import.meta.url).href}">
     <dialog class="gastro-catalog" aria-labelledby="gastro-menu-title">
       <header class="menu-header">
         <h2 class="visually-hidden" id="gastro-menu-title" tabindex="-1">Меню à la carte</h2>
@@ -115,6 +115,7 @@ export function mountGastroMenu(host, openBanquet) {
           <button class="basket-copy sheet-secondary" type="button">Скопировать список</button>
           <a class="menu-order sheet-primary" href="${restaurant}" target="_blank" rel="noopener noreferrer">Открыть QR-заказ</a>
         </div>
+        <button class="basket-table sheet-secondary" type="button">Забронировать столик</button>
       </footer>
     </dialog>`;
   const dialog = view.querySelector('dialog');
@@ -151,6 +152,7 @@ export function mountGastroMenu(host, openBanquet) {
   let savedMenu = false;
   let loading;
   let entry;
+  let returnToTable;
 
   function filter() {
     const query = normalize(search.value);
@@ -436,6 +438,10 @@ export function mountGastroMenu(host, openBanquet) {
   view.querySelector('.menu-close').addEventListener('click', () => dialog.close());
   view.querySelector('.menu-basket').addEventListener('click', event => openBasket(event.currentTarget));
   view.querySelector('.menu-banquet').addEventListener('click', () => {
+    if (returnToTable) {
+      dialog.close();
+      return;
+    }
     dialog.close();
     openBanquet(entry);
   });
@@ -470,6 +476,13 @@ export function mountGastroMenu(host, openBanquet) {
     if (!basketSheet.open) (dishTrigger?.isConnected ? dishTrigger : search).focus({ preventScroll: true });
   });
   basketSheet.addEventListener('close', () => basketTrigger?.focus({ preventScroll: true }));
+  const tableButton = view.querySelector('.basket-table');
+  tableButton.hidden = !openTable;
+  tableButton.addEventListener('click', () => {
+    basketSheet.close();
+    dialog.close();
+    if (!returnToTable) openTable(entry);
+  });
   view.querySelector('.basket-copy').addEventListener('click', async () => {
     const lines = selectedDishes();
     const text = lines.map(({ dish, quantity }) => dish.name + ' × ' + quantity).join('\n');
@@ -485,14 +498,30 @@ export function mountGastroMenu(host, openBanquet) {
       feedback.textContent = 'Скопируйте выделенный список';
     }
   });
-  dialog.addEventListener('close', () => entry?.focus({ preventScroll: true }));
+  dialog.addEventListener('close', () => {
+    const resume = returnToTable;
+    returnToTable = undefined;
+    if (resume) resume();
+    else entry?.focus({ preventScroll: true });
+  });
 
   return {
-    async open(from) {
+    reservationDishes() {
+      if (!dishes.size && basket.size) {
+        const data = cache.read()?.data ?? [];
+        dishes = new Map(data.flatMap(group => group.dishes.map(dish => [dish.id, dish])));
+      }
+      return selectedDishes().map(({ dish, quantity }) => ({ name: dish.name, quantity }));
+    },
+    async open(from, resume) {
       load();
       await styled;
       if (dialog.open) return;
       entry = from;
+      returnToTable = resume;
+      const banquetButton = view.querySelector('.menu-banquet');
+      banquetButton.textContent = resume ? 'К брони' : 'Банкеты';
+      banquetButton.setAttribute('aria-label', resume ? 'Вернуться к бронированию столика' : 'Банкетное меню');
       dialog.showModal();
       view.getElementById('gastro-menu-title').focus({ preventScroll: true });
       navigator.refresh();

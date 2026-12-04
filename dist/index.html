@@ -19,14 +19,14 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=51">
+  <link rel="stylesheet" href="style.css?v=52">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
   <script src="app.js?v=47" defer></script>
-  <script src="room-directory.js?v=45" defer></script>
+  <script src="room-directory.js?v=46" defer></script>
   <script src="concierge.js?v=49" defer></script>
-  <script src="banquet.js?v=62" defer></script>
+  <script src="banquet.js?v=63" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -149,7 +149,7 @@
             <div class="gastro-actions">
               <a class="button gastro-reserve" data-gastro-menu aria-haspopup="dialog" href="https://hranitelbaikala.myresto.online/" target="_blank" rel="noopener noreferrer">Меню Гастродома <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
               <button type="button" class="button gastro-menu" id="banquet-calculator" data-banquet aria-haspopup="dialog">Банкетное меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
-              <a class="button gastro-reserve" id="gastro-booking" href="tel:+79951652878" aria-label="Забронировать столик по телефону">
+              <a class="button gastro-reserve" id="gastro-booking" href="tel:+79951652878" aria-haspopup="dialog">
                 Забронировать столик <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
               </a>
               <p id="banquet-launch-status" role="status" hidden></p>
@@ -162,7 +162,7 @@
             <button type="button" class="gastro-photo" data-gastro-photo="2" aria-label="Открыть фото зала" aria-haspopup="dialog"><img src="photos/album-gastro-3.webp" width="800" height="537" alt="" loading="lazy" decoding="async"></button>
           </div>
           <div class="gastro-banquet">
-            <h3>Банкеты и свадьбы</h3>
+            <h3>Банкеты, свадьбы и мероприятия</h3>
             <p>Закрытие зала на 6 часов · банкетный расчёт для 8–40 гостей</p>
             <button class="button gastro-reserve" type="button" data-banquet aria-haspopup="dialog">Рассчитать банкет <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
           </div>
@@ -170,6 +170,7 @@
       </section>
       <div id="banquet-menu-builder"></div>
       <div id="gastro-menu-browser"></div>
+      <div id="gastro-table-reservation"></div>
       <details class="event-card" id="conference">
         <summary>
           <img src="photos/album-conf-1.webp" alt="" loading="lazy" decoding="async">
@@ -307,6 +308,7 @@
       </div>
       <div class="calendar-links">
         <button type="button" id="calendar-other-room">Другой номер</button>
+        <button type="button" id="calendar-category" hidden>Даты в ECVI</button>
         <a id="calendar-help" data-reception href="tel:+79953235878" target="_blank" rel="noopener" hidden>Уточнить у администратора</a>
       </div>
     </div>
