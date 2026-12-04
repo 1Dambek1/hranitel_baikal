@@ -35,7 +35,7 @@
     const trigger = event.currentTarget;
     try {
       if (!gastro) {
-        const { mountGastroMenu } = await import('./gastro-menu.js?v=3');
+        const { mountGastroMenu } = await import('./gastro-menu.js?v=4');
         gastro = mountGastroMenu(gastroHost, openBanquet);
       }
       await gastro.open(trigger);

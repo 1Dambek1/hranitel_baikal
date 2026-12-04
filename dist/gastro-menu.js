@@ -53,6 +53,10 @@ function readBasket() {
   } catch { return new Map(); }
 }
 
+function previousDishId(group, dish) {
+  return 'saved:' + JSON.stringify([group, dish.name, dish.portion, dish.thumbnail]);
+}
+
 export function mountGastroMenu(host, openBanquet) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
@@ -131,10 +135,12 @@ export function mountGastroMenu(host, openBanquet) {
   const retry = view.querySelector('.menu-retry');
   const navigator = connectMenuSections(body, toolbar, tabs, list);
   const cache = createMenuCache(menuEndpoint, 'gastro-2');
+  const previousCache = createMenuCache(menuEndpoint, 'gastro-1');
   const dishSheet = view.querySelector('.dish-sheet');
   const basketSheet = view.querySelector('.basket-sheet');
   const dishPhoto = view.querySelector('.dish-photo');
   const basket = readBasket();
+  const basketRows = new Map();
   let dishes = new Map();
   let cardButtons = new Map();
   let activeDish;
@@ -226,6 +232,10 @@ export function mountGastroMenu(host, openBanquet) {
     badge.textContent = total;
   }
 
+  function saveBasket() {
+    try { localStorage.setItem(basketKey, JSON.stringify([...basket])); } catch { /* The cart stays available in memory. */ }
+  }
+
   function changeQuantity(dish, delta) {
     if (!dishes.has(dish.id)) return;
     const current = basket.get(dish.id) ?? 0;
@@ -233,7 +243,7 @@ export function mountGastroMenu(host, openBanquet) {
     if (quantity === current) return;
     if (quantity) basket.set(dish.id, quantity);
     else basket.delete(dish.id);
-    try { localStorage.setItem(basketKey, JSON.stringify([...basket])); } catch { /* The cart stays available in memory. */ }
+    saveBasket();
     const button = cardButtons.get(dish.id);
     if (button) updateAddButton(dish, button);
     updateBasketButton();
@@ -287,9 +297,16 @@ export function mountGastroMenu(host, openBanquet) {
     const list = view.querySelector('.basket-lines');
     const active = view.activeElement;
     let refocus;
-    list.replaceChildren(...lines.map(({ dish, quantity }) => {
-      const row = document.createElement('li');
-      row.innerHTML = '<div class="basket-line-copy"><strong></strong><span></span></div><div class="basket-quantity"><button type="button">−</button><span></span><button type="button">+</button></div>';
+    const rows = lines.map(({ dish, quantity }) => {
+      let row = basketRows.get(dish.id);
+      if (!row) {
+        row = document.createElement('li');
+        row.innerHTML = '<div class="basket-line-copy"><strong></strong><span></span></div><div class="basket-quantity"><button type="button">−</button><span></span><button type="button">+</button></div>';
+        const [minus, plus] = row.querySelectorAll('button');
+        minus.addEventListener('click', () => changeQuantity(dishes.get(dish.id) ?? dish, -1));
+        plus.addEventListener('click', () => changeQuantity(dishes.get(dish.id) ?? dish, 1));
+        basketRows.set(dish.id, row);
+      }
       row.querySelector('strong').textContent = dish.name;
       row.querySelector('.basket-line-copy span').textContent = money(dish.price * quantity) + (dish.portion ? ' · ' + dish.portion : '');
       row.querySelector('.basket-quantity span').textContent = quantity;
@@ -299,18 +316,21 @@ export function mountGastroMenu(host, openBanquet) {
         button.dataset.delta = delta;
         button.setAttribute('aria-label', label + ' · ' + dish.name);
         button.disabled = delta > 0 && quantity >= basketLimit;
-        button.addEventListener('click', () => changeQuantity(dish, delta));
         if (active?.dataset.dish === dish.id && Number(active.dataset.delta) === delta && !button.disabled) refocus = button;
       }
       return row;
-    }));
+    });
+    for (const id of basketRows.keys()) {
+      if (!basket.has(id) || !dishes.has(id)) basketRows.delete(id);
+    }
+    if (rows.length !== list.children.length || rows.some((row, index) => list.children[index] !== row)) list.replaceChildren(...rows);
     view.querySelector('.basket-empty').hidden = Boolean(lines.length);
     view.querySelector('.basket-copy').hidden = !lines.length;
     view.querySelector('.basket-note').hidden = !lines.length;
     const total = view.querySelector('.basket-total');
     total.hidden = !lines.length;
     total.querySelector('strong').textContent = money(basketTotal(lines));
-    if (active?.dataset.dish) (refocus ?? view.getElementById('gastro-basket-title')).focus({ preventScroll: true });
+    if (active?.dataset.dish && refocus !== active) (refocus ?? view.getElementById('gastro-basket-title')).focus({ preventScroll: true });
   }
 
   function openBasket(trigger) {
@@ -368,10 +388,16 @@ export function mountGastroMenu(host, openBanquet) {
     if (loading) return;
     retry.hidden = true;
     const cached = cache.read();
+    const previous = cached ? null : previousCache.read();
     if (cached) {
       savedMenu = !cached.fresh;
       populate(cached.data);
       if (cached.fresh) return;
+    } else if (previous) {
+      savedMenu = true;
+      populate(previous.data.map(group => ({
+        ...group, dishes: group.dishes.map(dish => ({ ...dish, id: previousDishId(group.name, dish) })),
+      })));
     } else {
       list.replaceChildren();
       groups = [];
@@ -385,6 +411,17 @@ export function mountGastroMenu(host, openBanquet) {
         if (!response.ok) throw new Error('Menu is unavailable');
         const data = menuGroups(await response.json());
         if (!data.length) throw new Error('Menu is empty');
+        let migratedBasket = false;
+        for (const group of data) for (const dish of group.dishes) {
+          const previousId = previousDishId(group.name, dish);
+          if (activeDish?.id === previousId) activeDish = dish;
+          const quantity = basket.get(previousId);
+          if (!quantity) continue;
+          basket.set(dish.id, Math.min(basketLimit, quantity + (basket.get(dish.id) ?? 0)));
+          basket.delete(previousId);
+          migratedBasket = true;
+        }
+        if (migratedBasket) saveBasket();
         cache.save(data);
         savedMenu = false;
         populate(data);
