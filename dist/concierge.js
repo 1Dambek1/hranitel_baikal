@@ -116,6 +116,10 @@
         go('gastro', true);
         document.querySelector('[data-banquet]')?.click();
       }
+      else if (target === 'table') {
+        go('gastro', true);
+        document.querySelector('#gastro-booking')?.click();
+      }
       else if (target === 'payment') showHotelPayment();
       else if (target === 'floor') go('rooms', true);
       else if (target === 'walk') go('gallery', true);

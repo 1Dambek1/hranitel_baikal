@@ -2,6 +2,7 @@ const miniApp = 'https://max.ru/id3812997183_bot?startapp';
 const hotelPhone = '+7 995 323-58-78';
 const hotelAddress = 'Листвянка, ул. Партизанская, 1';
 const banquetMiniApp = miniApp + '=banquet';
+const tableMiniApp = miniApp + '=table';
 const gastroMenu = 'https://hranitelbaikala.myresto.online/';
 const routeUrl = 'https://yandex.ru/maps/?rtext=~' + encodeURIComponent(hotelAddress);
 const dayMs = 86_400_000;
@@ -107,7 +108,9 @@ function screen(payload, today, siteOrigin) {
     case 'room': return room ? showRoom(room) : listRooms(false);
     case 'book': return room ? book(room, date, nights, guests, today) : listRooms(true);
     case 'map': return card('**Как добраться**\n' + hotelAddress + '\nРесепшен: ' + hotelPhone, [[link('Яндекс Карты', routeUrl)], homeRow]);
-    case 'gastro': return card('**Гастродом**\n10:00–22:00 · до 50 гостей\nБронь столика: +7 995 165-28-78', [[link('Меню Гастродома', gastroMenu), link('Банкетное меню', banquetMiniApp)], homeRow]);
+    case 'gastro': return card('**Гастродом**\n10:00–22:00 · до 50 гостей\nБронь столика: +7 995 165-28-78', [
+      [link('Забронировать столик', tableMiniApp)], [link('Меню Гастродома', gastroMenu), link('Банкетное меню', banquetMiniApp)], homeRow,
+    ]);
     case 'hall': return card('**Конференц-зал**\n40 мест · 1 500 ₽/час\nПанорамная веранда, оборудование и сопровождение. Свободное время: ' + hotelPhone, [[link('Цены оборудования', siteOrigin ? siteOrigin + '/#conference' : miniApp)], homeRow]);
     case 'photos': return card('**Хранитель Байкала зимой**\nБольше фото отеля и номеров в галерее', [[link('Фотогалерея', siteOrigin ? siteOrigin + '/#gallery' : miniApp)], homeRow], siteOrigin ? siteOrigin + '/photos/winter.webp' : null);
     case 'bye': return card('До встречи на Байкале!', [homeRow]);
