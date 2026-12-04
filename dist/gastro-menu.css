@@ -1,10 +1,10 @@
 :host {
-  --ink:#173159;
+  --ink:#142946;
   --text:#25384d;
   --quiet:#526378;
-  --line:#dce1e8;
-  --wash:#edf2f8;
-  --paper:#fdfbf7;
+  --line:#d2d6dc;
+  --wash:#e5e9ef;
+  --paper:#efeae1;
   color:var(--text);
   font:15px/1.45 system-ui,sans-serif;
 }
@@ -47,7 +47,7 @@ dialog::backdrop { background:#10203a8c; }
 .menu-card-add[data-picked='true'] { background:var(--ink); border-color:var(--ink); color:white; font-size:14px; }
 .menu-status { padding:8px 12px; color:var(--quiet); font-size:13px; }
 .menu-retry { min-height:40px; margin:0 12px 6px; padding:4px 10px; border:1px solid var(--line); border-radius:8px; background:white; color:var(--ink); }
-.menu-footer { flex:none; display:flex; gap:6px; justify-content:flex-end; padding:5px 10px max(5px,env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); background:white; }
+.menu-footer { flex:none; display:flex; gap:6px; justify-content:flex-end; padding:5px 10px max(5px,env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); background:var(--paper); }
 .menu-footer :is(button,a),.sheet-footer :is(button,a) { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:42px; padding:5px 10px; border:1px solid var(--line); border-radius:10px; font-size:13px; font-weight:700; text-align:center; text-decoration:none; }
 .menu-banquet,.menu-order,.sheet-secondary { color:var(--ink); background:white; }
 .menu-footer .menu-basket,.sheet-footer .sheet-primary { background:var(--ink); border-color:var(--ink); color:white; }

@@ -1,6 +1,7 @@
 import { formatBanquetOrder, money, selectedDateLabel } from './banquet-format.js?v=1';
 import { connectMenuSections } from './menu-sections.js?v=1';
 import { createMenuCache } from './menu-cache.js?v=1';
+import { showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=1';
 
 const rates = {
   season: { label: 'Праздничные дни', minimum: 115000, free: 150000, rent: 35000, perGuest: 5000 },
@@ -52,7 +53,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=13', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=14', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -118,6 +119,7 @@ export function mountBanquetBuilder(host, options = {}) {
             <h3>Как оплатить банкет</h3>
             <ol><li>Отправьте заявку в MAX</li><li>Согласуйте дату, меню и итоговую сумму</li><li>Администратор пришлёт ссылку на оплату</li></ol>
           </div>
+          ${venuePaymentMarkup}
           <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a></div>
           <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
         </section>
@@ -139,6 +141,8 @@ export function mountBanquetBuilder(host, options = {}) {
       stylesheet.addEventListener('error', resolve, { once: true });
     }
   });
+  const paymentPanel = view.querySelector('.venue-qr');
+  let venuePayment = false;
   const body = view.querySelector('.planner-body');
   const guestsInput = find('guest-count');
   const search = find('dish-search');
@@ -435,6 +439,7 @@ export function mountBanquetBuilder(host, options = {}) {
   }
 
   function renderReview() {
+    paymentPanel.hidden = true;
     const rate = rates[period];
     const quote = estimate(total, rate);
     setText('review-date', selectedDateLabel(eventDate));
@@ -471,7 +476,7 @@ export function mountBanquetBuilder(host, options = {}) {
     const canSubmit = canSave && reviewingOrder?.id && !reference;
     send.hidden = step !== 2 || !canSubmit;
     send.disabled = Boolean(pendingOrder);
-    send.textContent = pendingOrder ? 'Отправляем…' : 'Отправить заявку';
+    send.textContent = pendingOrder ? 'Отправляем…' : venuePayment ? 'Оплатить по QR' : 'Отправить заявку';
     share.hidden = step !== 2 || Boolean(canSubmit);
     const savedMessage = reviewingOrder?.notified ? ' отправлена. Дождитесь ответа администратора' : ' сохранена. Откройте MAX, чтобы согласовать банкет';
     setText('send-note', reference ? 'Заявка ' + reference + savedMessage : canSubmit ?
@@ -639,7 +644,7 @@ export function mountBanquetBuilder(host, options = {}) {
     pendingOrder = order;
     showDelivery();
     try {
-      const data = await submitRequest({ ...order.payload, action: 'menu', id: order.id, leadId: contact.id, phone, initData: maxInitData() });
+      const data = await submitRequest({ ...order.payload, action: 'menu', id: order.id, leadId: contact.id, phone, initData: maxInitData(), payment: venuePayment ? 'qr' : undefined });
       if (!data.reference) {
         if (data.code === 'price_changed') {
           menuCache.clear();
@@ -657,7 +662,13 @@ export function mountBanquetBuilder(host, options = {}) {
       order.phone = phone;
       order.notified = data.notified === true;
       contact.menuDate = order.payload.eventDate;
-      if (reviewingOrder === order && step === 2) setText('share-status', '');
+      if (reviewingOrder === order && step === 2) {
+        setText('share-status', '');
+        if (order.notified && venuePayment) {
+          const amount = estimate(order.payload.total, rates[order.payload.period]).total;
+          showVenuePayment(paymentPanel, 'Предварительный итог · ' + money(amount));
+        }
+      }
     } catch {
       canSave = false;
       if (reviewingOrder === order && step === 2) setText('share-status', 'Заявку пока не удалось сохранить. Передайте заказ администратору в MAX');
@@ -693,7 +704,7 @@ export function mountBanquetBuilder(host, options = {}) {
       if (options.orderUrl) {
         void fetch(options.orderUrl, { cache: 'no-store', signal: AbortSignal.timeout?.(3000) })
           .then(response => response.ok ? response.json() : null)
-          .then(data => { if (data) { canSave = data.canSave ?? data.ready === true; showDelivery(); } }).catch(() => {});
+          .then(data => { if (data) { canSave = data.canSave ?? data.ready === true; venuePayment = data.venuePayment === true; showDelivery(); } }).catch(() => {});
       }
     },
   };

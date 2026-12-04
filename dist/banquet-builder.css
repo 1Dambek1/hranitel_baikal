@@ -1,4 +1,4 @@
-:host { --ink:#172c44; --muted:#4e6178; --blue:#173159; --ice:#e5edf8; --cream:#f1f5fa; --paper:#fdfdff; --line:#d6e0ed; color:var(--ink); font:15px/1.45 system-ui,sans-serif; }
+:host { --ink:#172c44; --muted:#45586f; --blue:#142946; --ice:#dde5ef; --cream:#e9e9e9; --paper:#efeae1; --line:#d2d6dc; color:var(--ink); font:15px/1.45 system-ui,sans-serif; }
 *, *::before, *::after { box-sizing:border-box; }
 [hidden] { display:none !important; }
 .screen-reader { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -9,7 +9,7 @@ dialog::backdrop { background:#101e37a3; animation:fade-in .2s ease both; }
 @keyframes appear { from { opacity:0; transform:translateY(12px) scale(.989); } to { opacity:1; transform:none; } }
 @keyframes fade-in { from { opacity:0; } to { opacity:1; } }
 
-.planner-head { flex:none; background:#173159; color:#f5f8ff; padding:17px 22px 12px; }
+.planner-head { flex:none; background:var(--blue); color:#f5f8ff; padding:17px 22px 12px; }
 .headline { display:flex; align-items:start; justify-content:space-between; gap:8px; }
 .headline p { margin:0 0 2px; font-size:12px; color:#bed5f2; font-weight:650; }
 h2 { margin:0; font:400 clamp(29px, 5.2vw, 46px)/1.07 Georgia,serif; letter-spacing:-.04em; }
@@ -139,6 +139,8 @@ textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:
 .progress span { display:block; width:100%; height:100%; transform:scaleX(var(--filled,0)); transform-origin:left; background:#346dad; transition:transform .23s cubic-bezier(.18,.75,.22,1); }
 .progress[data-over='true'] span { background:#9a493b; }
 .send-note { margin: 0 0 7px; color: var(--muted); font-size: 12px; }
+.venue-qr { display:grid; gap:7px; margin:9px 0; padding:10px; border:1px solid var(--line); border-radius:12px; color:var(--blue); font-size:13px; }
+.venue-qr img { width:180px; height:180px; margin:auto; border:6px solid white; border-radius:8px; }
 .foot-actions { display:flex; gap:7px; }
 button { border:1px solid transparent; background:transparent; color:inherit; cursor:pointer; font:inherit; font-weight:650; transition:background .17s ease, border-color .17s ease, transform .15s ease; }
 button:active:not(:disabled), .primary:active { transform:scale(.975); }

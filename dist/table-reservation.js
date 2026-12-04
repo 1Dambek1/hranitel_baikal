@@ -1,3 +1,5 @@
+import { showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=1';
+
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 
@@ -29,7 +31,7 @@ function normalizePhone(raw) {
 export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDishes, clearDishes }) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=3', import.meta.url)}">
+    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=4', import.meta.url)}">
     <dialog aria-labelledby="table-title">
       <header><h2 id="table-title" tabindex="-1">Забронировать столик</h2><button class="close" type="button" aria-label="Закрыть бронь столика">×</button></header>
       <form>
@@ -39,7 +41,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
           <label>Время<input type="time" name="time" min="10:00" max="21:59" required></label>
           <label>Гостей<input type="number" name="guests" min="1" max="50" value="2" inputmode="numeric" required></label>
           <label>Телефон<input type="tel" name="phone" autocomplete="tel" maxlength="24" placeholder="+7 999 000-00-00" required></label>
-          <label>Желаемый столик<select name="table"><option value="">Любой</option>${Array.from({ length: 10 }, (_, index) => `<option value="${index + 1}">№ ${index + 1}</option>`).join('')}</select></label>
+          <label>Желаемый столик<select name="table"><option value="">Любой</option>${Array.from({ length: 10 }, (_, index) => `<option value="${index + 1}">№ ${index + 1}</option>`).join('')}</select><small>Наличие подтвердит администратор</small></label>
           <label>Пожелания<input type="text" name="seating" maxlength="140" placeholder="Например, у окна"></label>
         </div>
         <button class="primary" type="submit">Перейти к меню</button>
@@ -50,6 +52,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
         <p class="review-total" hidden></p>
         <p class="hint review-hint">Администратор перезвонит вам и подтвердит столик</p>
         <p class="feedback" role="status" hidden></p>
+        ${venuePaymentMarkup}
         <div class="manual" hidden><button class="secondary copy" type="button">Скопировать заявку</button><a class="secondary admin" target="_blank" rel="noopener noreferrer">Написать в MAX</a><textarea aria-label="Текст заявки" rows="5" readonly hidden></textarea></div>
         <button class="primary submit" type="button">Отправить администратору</button>
         <div class="review-actions"><button class="secondary edit-menu" type="button">К меню</button><button class="secondary edit-visit" type="button">Изменить дату и время</button></div>
@@ -76,12 +79,18 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   const admin = view.querySelector('.admin');
   admin.href = chatUrl;
   const editActions = view.querySelector('.review-actions');
+  const paymentPanel = view.querySelector('.venue-qr');
   let trigger;
   let choosing = false;
   let pending = false;
   let delivery;
   let visit;
   let request;
+  let venuePayment = false;
+
+  function updateSubmit() {
+    submit.textContent = venuePayment && request?.dishes.length ? 'Оплатить по QR' : 'Отправить администратору';
+  }
 
   function showReview(dishes) {
     request = { ...visit, dishes };
@@ -96,6 +105,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     total.hidden = !dishes.length;
     total.textContent = dishes.length ? 'Итого · ' + rubles.format(dishes.reduce((sum, dish) => sum + dish.price * dish.quantity, 0)) : '';
     submit.hidden = editActions.hidden = false;
+    updateSubmit();
+    paymentPanel.hidden = true;
     clearFeedback();
     showStep(true);
   }
@@ -127,7 +138,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   });
   submit.addEventListener('click', async () => {
     if (pending || !request) return;
-    const body = JSON.stringify(request);
+    const wantsPayment = venuePayment && request.dishes.length > 0;
+    const body = JSON.stringify({ ...request, payment: wantsPayment ? 'qr' : undefined });
     if (body !== delivery?.body) delivery = { id: crypto.randomUUID(), body };
     clearFeedback();
     pending = submit.disabled = true;
@@ -135,12 +147,13 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     try {
       const response = await fetch(orderUrl, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...request, action: 'table', id: delivery.id }), signal: AbortSignal.timeout?.(8000),
+        body: JSON.stringify({ ...request, action: 'table', id: delivery.id, payment: wantsPayment ? 'qr' : undefined }), signal: AbortSignal.timeout?.(8000),
       });
       const result = await response.json();
       if (!response.ok || !result.notified) throw new Error('Delivery unavailable');
       report('Заявка в MAX у администратора. Он перезвонит, чтобы подтвердить столик');
       submit.hidden = editActions.hidden = true;
+      if (wantsPayment) showVenuePayment(paymentPanel, view.querySelector('.review-total').textContent);
       clearDishes?.();
       form.reset();
     } catch {
@@ -191,6 +204,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     dateField.min = localDay.format(new Date());
     if (!dateField.value || dateField.value < dateField.min) dateField.value = dateField.min;
     showStep(false);
+    void fetch(orderUrl, { signal: AbortSignal.timeout?.(2000) }).then(response => response.ok ? response.json() : null)
+      .then(data => { venuePayment = data?.venuePayment === true; updateSubmit(); }).catch(() => {});
   }
 
   return { open };

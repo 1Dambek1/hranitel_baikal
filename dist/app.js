@@ -70,20 +70,6 @@ const floorPreviews = {
   5: { title: 'Президентский', source: '5 этаж', photos: categoryPhotos('presidential', 'floor-presidential.webp') },
 };
 
-const equipment = [
-  ['Мультимедиа проектор', 4000],
-  ['Подвесной экран', 1000],
-  ['Акустическая система', 2000],
-  ['Радиомикрофон', 500],
-  ['Флипчарт (20 листов и маркеры)', 1500],
-  ['Ноутбук', 1000],
-  ['Магнитно-маркерная доска', 1500],
-  ['Блокнот и ручка', 250, 'шт.'],
-  ['Вода в бутылке', 50, 'шт.'],
-  ['Настройка и удалённое сопровождение', 3000],
-  ['Присутствие системного администратора', 6000],
-];
-
 const currency = new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: 'RUB', minimumFractionDigits: 0, maximumFractionDigits: 2,
 });
@@ -440,21 +426,6 @@ sceneTabs.addEventListener('click', event => {
 onHorizontalSwipe(document.querySelector('.hero'), direction =>
   void showScene((requestedScene + direction + scenes.length) % scenes.length));
 
-const equipmentList = document.querySelector('#equipment');
-const equipmentHours = document.querySelector('#equipment-hours');
-const equipmentTotal = document.querySelector('#equipment-total');
-equipmentList.innerHTML = equipment.map(([name, price, unit = 'день'], index) =>
-  '<label class="equipment-item"><span>' + name + '<small>' + formatPrice(price) + ' / ' + unit + '</small></span>' +
-  '<input type="number" min="0" step="1" value="0" inputmode="numeric" aria-label="' + name + ' — ' +
-  (unit === 'день' ? 'количество дней' : 'количество штук') + '" data-equipment="' + index + '"></label>').join('');
-const equipmentCounts = [...equipmentList.querySelectorAll('input')];
-function updateEquipmentTotal() {
-  const quantity = input => Math.max(Number(input.min), Math.floor(input.valueAsNumber || 0));
-  equipmentTotal.value = formatPrice(quantity(equipmentHours) * 1500 + equipmentCounts.reduce(
-    (sum, input, index) => sum + quantity(input) * equipment[index][1], 0));
-}
-document.querySelector('.equipment-calculator').addEventListener('input', updateEquipmentTotal);
-
 function setStayRange(range) {
   stayRange = range;
   freeOnly = Boolean(range);
@@ -486,7 +457,6 @@ const bookingEdit = document.querySelector('#booking-edit');
 let bookingFrame = document.querySelector('#booking-frame');
 let bookingUrl;
 let bookingLoadTimeout;
-let bookingProbe;
 let bookingContext;
 let bookingCalendar;
 
@@ -501,9 +471,7 @@ const ecviFormSettings = {
 
 function loadBookingFrame() {
   window.clearTimeout(bookingLoadTimeout);
-  bookingProbe?.abort();
-  const probe = new AbortController();
-  bookingProbe = probe;
+  document.querySelector('#booking-external').href = bookingUrl.href;
   bookingStatus.textContent = 'Загружаем форму отеля';
   bookingStatus.hidden = false;
   bookingFallback.hidden = true;
@@ -515,17 +483,13 @@ function loadBookingFrame() {
   const failed = () => {
     if (!booking.open || frame !== bookingFrame) return;
     window.clearTimeout(bookingLoadTimeout);
-    probe.abort();
     frame.hidden = true;
     bookingStatus.textContent = 'Форма отеля не загрузилась. Попробуйте ещё раз или свяжитесь с отелем';
     bookingStatus.hidden = false;
     bookingFallback.hidden = false;
   };
-  // Check connectivity alongside the frame. A successful iframe need not wait for this request.
-  void fetch(bookingUrl.href, { method: 'HEAD', mode: 'no-cors', credentials: 'omit', signal: probe.signal })
-    .catch(() => { if (!probe.signal.aborted) failed(); });
   frame.addEventListener('load', () => {
-    if (!booking.open || frame !== bookingFrame || probe.signal.aborted) return;
+    if (!booking.open || frame !== bookingFrame) return;
     window.clearTimeout(bookingLoadTimeout);
     bookingStatus.hidden = true;
     bookingFallback.hidden = true;
@@ -583,7 +547,6 @@ window.addEventListener('message', event => {
 });
 booking.addEventListener('close', () => {
   window.clearTimeout(bookingLoadTimeout);
-  bookingProbe?.abort();
   bookingFrame.hidden = true;
   bookingFrame.removeAttribute('src');
 });

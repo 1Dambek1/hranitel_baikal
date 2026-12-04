@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <meta name="theme-color" media="(max-width: 680px)" content="#ffffff">
+  <meta name="theme-color" media="(max-width: 680px)" content="#eee9de">
   <meta name="theme-color" content="#172c29">
   <meta name="description" content="Хранитель Байкала — отель на берегу озера в Листвянке">
   <meta name="robots" content="noindex">
@@ -20,14 +20,14 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=54">
+  <link rel="stylesheet" href="style.css?v=55">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=51" defer></script>
+  <script src="app.js?v=52" defer></script>
   <script src="room-directory.js?v=49" defer></script>
   <script src="concierge.js?v=51" defer></script>
-  <script src="banquet.js?v=67" defer></script>
+  <script src="banquet.js?v=68" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -182,9 +182,18 @@
         </summary>
         <div class="event-content">
           <p>Зал для встреч и презентаций с выходом на панорамную веранду</p>
-          <a class="button primary" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Обсудить конференцию <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg></a>
           <details class="equipment-calculator"><summary>Рассчитать зал и оборудование <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></summary>
-            <div class="equipment-calc-body"><label class="equipment-hours">Часов аренды <input id="equipment-hours" type="number" min="1" step="1" value="1" inputmode="numeric"></label><div id="equipment"></div><p class="equipment-sum"><span>Предварительный итог</span><output id="equipment-total" aria-live="polite">1 500 ₽</output></p></div>
+            <div class="equipment-calc-body">
+              <label class="equipment-hours">Часов аренды <input id="equipment-hours" type="number" min="1" max="168" step="1" value="1" inputmode="numeric"></label>
+              <div id="equipment"></div>
+              <p class="equipment-sum"><span>Предварительный итог</span><output id="equipment-total" aria-live="polite">1 500 ₽</output></p>
+              <form class="conference-request" hidden>
+                <div class="conference-fields"><label>Дата, если известна<input name="date" type="date"></label><label>Ваш телефон<input name="phone" type="tel" autocomplete="tel" placeholder="+7 999 000-00-00" maxlength="24" required></label></div>
+                <button class="button primary" type="submit">Отправить расчёт</button>
+                <p role="status"></p>
+                <div class="conference-manual" hidden><button class="button outline" type="button">Скопировать расчёт</button><a class="button outline" target="_blank" rel="noopener">Открыть чат в MAX</a><textarea aria-label="Текст заявки" rows="4" readonly hidden></textarea></div>
+              </form>
+            </div>
           </details>
         </div>
       </details>
@@ -248,6 +257,7 @@
       <p class="booking-room-note" id="booking-room-note" hidden>Онлайн оформляется категория. Чтобы закрепить этот номер, напишите администратору</p>
       <div class="booking-portal-links">
         <button class="booking-edit" id="booking-edit" type="button" hidden>Изменить даты</button>
+        <a class="booking-edit" id="booking-external" data-external-link target="_blank" rel="noopener">Открыть форму отдельно</a>
         <a class="booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать администратору</a>
       </div>
       <details class="payment-terms"><summary>Оплата и возврат</summary><p>В отеле принимают наличные, карты «Мир», Visa International и Mastercard Worldwide, а также оплату через СБП</p><button class="booking-edit" type="button" data-payment aria-haspopup="dialog">Оплатить подтверждённую бронь</button><p>Заявление на возврат нужно подать не позднее чем за 7 дней до заезда. Деньги вернутся на банковский счёт в течение 5–30 рабочих дней. Срок зависит от банка</p></details>

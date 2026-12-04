@@ -17,17 +17,17 @@
 
 :root {
   color-scheme: only light;
-  --paper: #f7f4ed;
-  --white: #fffdf8;
+  --paper: #eee9de;
+  --white: #f5f0e5;
   --forest: #172c29;
   --button-green: #16533f;
   --ink: #192c27;
   --muted: #535c51;
-  --sage: #e9ede3;
+  --sage: #e1e6db;
   --gold: #edd0a0;
-  --brand-blue: #173159;
-  --tile-wash: #f2ede1;
-  --border: #dedbd0;
+  --brand-blue: #142946;
+  --tile-wash: #e9e1d3;
+  --border: #d3ccbd;
   --edge: clamp(16px, 5vw, 64px);
   --ease: cubic-bezier(.2,.75,.22,1);
   --body: Onest, system-ui, -apple-system, sans-serif;
@@ -345,6 +345,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .equipment-hours { margin-bottom: 9px; }
 .equipment-sum { color: var(--brand-blue); font-weight: 650; }
 .equipment-sum output { white-space: nowrap; }
+.conference-request { display: grid; gap: 8px; padding-top: 12px; margin-top: 9px; border-top: 1px solid var(--border); }
+.conference-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.conference-fields label { min-width: 0; font-size: 13px; font-weight: 650; }
+.conference-request input, .conference-request textarea { display: block; width: 100%; margin-top: 3px; text-align: start; font-size: 16px; }
+.conference-request p { color: var(--muted); font-size: 13px; }
+.conference-request p:empty { display: none; }
+.conference-manual { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .visit { padding-top: 0; }
 .map-card { overflow: hidden; background: var(--sage); border: 1px solid var(--border); border-radius: 22px; }

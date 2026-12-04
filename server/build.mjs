@@ -6,6 +6,7 @@ const names = ['index.html', 'booking.html', 'style.css', 'ecvi-widget.css', 'ap
 names.push('banquet-builder.js', 'banquet-builder.css', 'banquet-format.js', 'banquet-menu.json', 'gastro-menu.js', 'gastro-menu.css', 'menu-sections.js', 'menu-cache.js');
 names.push('table-reservation.js', 'table-reservation.css');
 names.push('gastro-menu-data.js', 'gastro-menu-data.json');
+names.push('conference.js', 'venue-payment.js');
 names.push(...(await readdir(dist)).filter(name => /^ecvi-room-\d+\.css$/.test(name)));
 for (const font of (await readdir(new URL('fonts/', dist))).sort()) {
   if (/^(cormorant|onest)(\.|-)/.test(font)) names.push('fonts/' + font);

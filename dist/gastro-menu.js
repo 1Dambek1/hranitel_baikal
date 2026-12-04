@@ -29,7 +29,7 @@ function previousDishId(group, dish) {
 export function mountGastroMenu(host, openBanquet, openTable) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./gastro-menu.css?v=3', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./gastro-menu.css?v=4', import.meta.url).href}">
     <dialog class="gastro-catalog" aria-labelledby="gastro-menu-title">
       <header class="menu-header">
         <h2 class="visually-hidden" id="gastro-menu-title" tabindex="-1">Меню à la carte</h2>
