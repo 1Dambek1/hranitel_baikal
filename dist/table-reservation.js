@@ -1,7 +1,7 @@
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 
-export function tableRequestText({ date, time, guests, phone, seating, dishes }) {
+export function tableRequestText({ date, time, guests, phone, table, seating, dishes }) {
   const lines = dishes.map(({ name, quantity, portion, price }) =>
     name + ' × ' + quantity + (portion ? ' · ' + portion : '') + (Number.isFinite(price) ? ' — ' + rubles.format(price * quantity) : ''));
   const total = dishes.length && dishes.every(dish => Number.isFinite(dish.price))
@@ -11,7 +11,8 @@ export function tableRequestText({ date, time, guests, phone, seating, dishes })
     'Дата — ' + date.split('-').reverse().join('.'),
     'Время — ' + time + ' по Листвянке',
     'Гостей — ' + guests,
-    seating && 'Столик или пожелание — ' + seating,
+    table && 'Желаемый столик — № ' + table,
+    seating && 'Пожелание — ' + seating,
     'Телефон для связи — ' + phone,
     lines.length ? '\nБлюда:\n' + lines.join('\n') : 'Блюда выберут в ресторане',
     total,
@@ -28,7 +29,7 @@ function normalizePhone(raw) {
 export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDishes, clearDishes }) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=2', import.meta.url)}">
+    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=3', import.meta.url)}">
     <dialog aria-labelledby="table-title">
       <header><h2 id="table-title" tabindex="-1">Забронировать столик</h2><button class="close" type="button" aria-label="Закрыть бронь столика">×</button></header>
       <form>
@@ -38,7 +39,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
           <label>Время<input type="time" name="time" min="10:00" max="21:59" required></label>
           <label>Гостей<input type="number" name="guests" min="1" max="50" value="2" inputmode="numeric" required></label>
           <label>Телефон<input type="tel" name="phone" autocomplete="tel" maxlength="24" placeholder="+7 999 000-00-00" required></label>
-          <label class="wide">Столик или пожелание <span>по желанию</span><input type="text" name="seating" maxlength="140" placeholder="Например, у окна"></label>
+          <label>Желаемый столик<select name="table"><option value="">Любой</option>${Array.from({ length: 10 }, (_, index) => `<option value="${index + 1}">№ ${index + 1}</option>`).join('')}</select></label>
+          <label>Пожелания<input type="text" name="seating" maxlength="140" placeholder="Например, у окна"></label>
         </div>
         <button class="primary" type="submit">Перейти к меню</button>
       </form>
@@ -84,7 +86,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   function showReview(dishes) {
     request = { ...visit, dishes };
     view.querySelector('.review-summary').textContent = [request.date.split('-').reverse().join('.'), request.time,
-      'гостей: ' + request.guests, request.phone, request.seating].filter(Boolean).join(' · ');
+      'гостей: ' + request.guests, request.phone, request.table && 'столик № ' + request.table, request.seating].filter(Boolean).join(' · ');
     view.querySelector('.review-dishes').replaceChildren(...(dishes.length ? dishes : [{ name: 'Блюда выберем в Гастродоме' }]).map(({ name, quantity, price }) => {
       const row = document.createElement('li');
       row.textContent = quantity ? name + ' × ' + quantity + ' — ' + rubles.format(price * quantity) : name;
@@ -119,7 +121,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     if (!phoneField.reportValidity()) return;
     visit = {
       date: String(values.get('date')), time: String(values.get('time')), guests: Number(values.get('guests')),
-      phone: contact, seating: String(values.get('seating')).trim(),
+      phone: contact, table: Number(values.get('table')) || null, seating: String(values.get('seating')).trim(),
     };
     openMenu();
   });

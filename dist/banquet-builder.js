@@ -3,13 +3,14 @@ import { connectMenuSections } from './menu-sections.js?v=1';
 import { createMenuCache } from './menu-cache.js?v=1';
 
 const rates = {
-  weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
+  season: { label: 'Праздничные дни', minimum: 115000, free: 150000, rent: 35000, perGuest: 5000 },
   weekend: { label: 'Выходные', minimum: 90000, free: 120000, rent: 30000, perGuest: 4000 },
-  season: { label: 'Сезон и праздники', minimum: 115000, free: 150000, rent: 35000, perGuest: 5000 },
+  weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
 };
 const steps = ['Условия', 'Блюда', 'Заказ'];
 const headings = ['Банкет у Байкала', 'Соберите меню', 'Ваш заказ'];
 const defaultGuests = 15;
+const maxGuests = 50;
 const defaultPeriod = 'weekday';
 const adminChat = 'https://max.ru/u/f9LHodD0cOJlXNaH5s3gV49D9JK49DI3uTDTXAfvkn4KZvPpHy6fx-TLPPY';
 const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
@@ -51,7 +52,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=12', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=13', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -76,6 +77,12 @@ export function mountBanquetBuilder(host, options = {}) {
             </div>
             <p class="note event-feedback" id="event-feedback" role="status" hidden></p>
           </div>
+          <fieldset><legend>Тариф банкета</legend><div class="periods">
+            ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === defaultPeriod ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
+          </div></fieldset>
+          <fieldset class="budget-box"><legend>Чек на гостя</legend><div id="presets" class="presets"></div></fieldset>
+          <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до ${maxGuests} гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="${maxGuests}" inputmode="numeric" value="${defaultGuests}"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
+          <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-estimate"></p><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
           <details class="callback" id="callback" hidden>
             <summary>Попросить перезвонить</summary>
             <form id="callback-form" class="contact-form">
@@ -88,13 +95,6 @@ export function mountBanquetBuilder(host, options = {}) {
               <textarea id="callback-copy" aria-label="Текст заявки" rows="4" readonly hidden></textarea>
             </form>
           </details>
-          <fieldset><legend>Тариф банкета</legend><div class="periods">
-            ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === defaultPeriod ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
-          </div></fieldset>
-          <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до 40 гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="40" inputmode="numeric" value="${defaultGuests}"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
-          <fieldset class="budget-box"><legend>Бюджет на гостя</legend><div id="presets" class="presets"></div><label class="budget-scale" for="budget-scale"><output id="budget-amount" for="budget-scale"></output><input id="budget-scale" type="range" min="4000" max="6500" step="100" value="4000" aria-label="Бюджет на гостя"><span id="budget-min"></span><span>6 500 ₽</span></label></fieldset>
-          <div class="estimate"><div><span>Бюджет на блюда</span><strong id="budget-total"></strong></div><p id="venue-estimate"></p></div>
-          <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
         </section>
         <section id="dishes" hidden aria-label="Блюда">
           <div class="menu-tools" id="menu-tools" hidden><div class="categories" id="categories" role="group" aria-label="Разделы меню"></div></div>
@@ -141,7 +141,6 @@ export function mountBanquetBuilder(host, options = {}) {
   });
   const body = view.querySelector('.planner-body');
   const guestsInput = find('guest-count');
-  const budgetInput = find('budget-scale');
   const search = find('dish-search');
   const list = find('dish-list');
   const menuTools = find('menu-tools');
@@ -272,15 +271,12 @@ export function mountBanquetBuilder(host, options = {}) {
   function updateConditions() {
     const rate = rates[period];
     const quote = estimate(draftBudget(), rate);
-    setText('budget-total', money(draftBudget()));
-    setText('budget-amount', money(average));
-    budgetInput.setAttribute('aria-valuetext', money(average));
     setText('venue-estimate', quote.missing ? 'Для закрытия зала нужно ещё ' + money(quote.missing) + ' к заказу' :
       'С закрытием зала ≈ ' + money(quote.total));
     setText('venue-rules', 'Закрытие на 6 часов. Минимальный заказ ' + money(rate.minimum) + '. Бесплатное закрытие от ' + money(rate.free));
     find('private-service').hidden = guests < 30;
     find('guest-minus').disabled = guests === 8;
-    find('guest-plus').disabled = guests === 40;
+    find('guest-plus').disabled = guests === maxGuests;
     for (const button of find('presets').children) button.setAttribute('aria-pressed', String(Number(button.dataset.amount) === average));
     updateFooter();
   }
@@ -288,9 +284,6 @@ export function mountBanquetBuilder(host, options = {}) {
   function renderPresets() {
     const minimum = rates[period].perGuest;
     average = Math.max(minimum, average);
-    budgetInput.min = minimum;
-    budgetInput.value = average;
-    setText('budget-min', money(minimum));
     find('presets').replaceChildren(...[3500, 4000, 5000].filter(value => value >= minimum).map(value => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -488,8 +481,8 @@ export function mountBanquetBuilder(host, options = {}) {
   }
 
   function showStep(next, focus = true) {
-    if (next === 2 && eventDate < hotelDay.format(new Date())) {
-      pickEventDate('Укажите дату, чтобы добавить её в заказ');
+    if (next > 0 && eventDate < hotelDay.format(new Date())) {
+      pickEventDate('Сначала выберите дату банкета');
       return;
     }
     if (step === 1 && next !== 1) dishScrollTop = body.scrollTop;
@@ -518,7 +511,7 @@ export function mountBanquetBuilder(host, options = {}) {
   }
 
   function setGuests(value) {
-    guests = clamp(value, 8, 40);
+    guests = clamp(value, 8, maxGuests);
     updateConditions();
   }
 
@@ -528,18 +521,16 @@ export function mountBanquetBuilder(host, options = {}) {
   find('guest-plus').addEventListener('click', () => { setGuests(guests + 1); guestsInput.value = guests; });
   panels[0].addEventListener('change', event => {
     if (event.target.name !== 'period') return;
-    if (average === rates[period].perGuest) average = rates[event.target.value].perGuest;
     period = event.target.value;
+    average = rates[period].perGuest;
     renderPresets();
   });
   find('presets').addEventListener('click', event => {
     const button = event.target.closest('[data-amount]');
     if (!button) return;
     average = Number(button.dataset.amount);
-    budgetInput.value = average;
     updateConditions();
   });
-  budgetInput.addEventListener('input', () => { average = budgetInput.valueAsNumber; updateConditions(); });
   for (const button of stepButtons) button.addEventListener('click', () => showStep(Number(button.dataset.step)));
   find('next').addEventListener('click', () => showStep(step + 1));
   find('back').addEventListener('click', () => showStep(step - 1));

@@ -59,20 +59,14 @@ legend, .setting label { margin-bottom:8px; font-weight:700; font-size:15px; }
 .periods span, .presets button { display:grid; place-items:center; min-height:44px; border:1px solid var(--line); border-radius:10px; padding:5px; background:var(--cream); color:var(--blue); text-align:center; font-size:13px; font-weight:650; }
 .periods input:checked + span, .presets button[aria-pressed='true'] { background:var(--blue); color:white; border-color:var(--blue); }
 .periods input:focus-visible + span { outline:2px solid #3c6ea9; outline-offset:2px; }
-.setting { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:15px 0; padding:12px 0; border-block:1px solid var(--line); }
+.setting { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:10px 0; padding:7px 0; border-block:1px solid var(--line); }
 .setting p,.note,.rules p { color:var(--muted); font-size:13px; }
-.budget-scale { display:grid; grid-template-columns:1fr auto; gap:0 10px; align-items:center; margin-top:10px; color:var(--muted); font-size:12px; }
-.budget-scale output { grid-column:1 / -1; color:var(--blue); font-size:16px; font-weight:700; }
-.budget-scale input { grid-column:1 / -1; width:100%; min-height:34px; margin:0; accent-color:var(--blue); }
+.budget-box { margin-top:9px; }
 .counter { display:grid; align-items:center; grid-template-columns:41px 43px 41px; gap:3px; }
 .counter button, .counter input { width:100%; min-width:0; min-height:43px; padding:0; border:1px solid var(--line); border-radius:9px; background:var(--paper); color:var(--blue); text-align:center; font-weight:700; }
 .counter button { background:var(--ice); font-size:20px; }
 .counter input { font:inherit; font-weight:700; appearance:textfield; font-variant-numeric:tabular-nums; }
 .counter input::-webkit-inner-spin-button { appearance:none; }
-.estimate { padding:12px; margin-top:6px; border-radius:11px; background:var(--ice); }
-.estimate div { display:flex; justify-content:space-between; align-items:baseline; gap:7px; }
-.estimate strong { color:var(--blue); font-size:19px; white-space:nowrap; }
-.estimate p { font-size:13px; color:#375579; }
 .rules summary { padding:10px 0; cursor:pointer; font-size:13px; font-weight:650; }
 .rules p + p { margin-top:6px; }
 
@@ -159,6 +153,11 @@ button:disabled { opacity:.43; cursor:default; }
   .planner-head { padding:12px 13px 10px; }
   .planner-body > section { padding-inline:12px; }
   .planner-foot { padding-inline:12px; }
+  [data-step='conditions'] .planner-head { padding-block:8px 6px; }
+  [data-step='conditions'] .steps { margin-top:6px; }
+  [data-step='conditions'] #conditions { padding-block:8px 10px; }
+  [data-step='conditions'] .event-date { margin-bottom:8px; }
+  [data-step='conditions'] .date-toggle { min-height:49px; }
   #dishes { padding-inline:10px; }
   .dish { margin-bottom:4px; padding:6px 8px; gap:6px; border-radius:9px; }
   .dish-group-title { margin:9px 0 5px; font-size:21px; }
