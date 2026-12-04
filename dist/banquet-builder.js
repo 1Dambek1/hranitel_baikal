@@ -1,5 +1,6 @@
 import { formatBanquetOrder, money, selectedDateLabel } from './banquet-format.js?v=1';
 import { connectMenuSections } from './menu-sections.js?v=1';
+import { createMenuCache } from './menu-cache.js?v=1';
 
 const rates = {
   weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
@@ -159,9 +160,11 @@ export function mountBanquetBuilder(host, options = {}) {
   const stepButtons = [...view.querySelectorAll('[data-step]')];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const quantityByDish = new Map();
+  const menuUrl = options.menuUrl ?? new URL('./banquet-menu.json', import.meta.url);
+  const menuCache = createMenuCache(menuUrl, 'banquet-1');
   let groups;
+  let menuSnapshot;
   let menuRequest;
-  let menuReady = false;
   let dishGroups = [];
   let dishScrollTop = 0;
   let step = 0;
@@ -382,24 +385,58 @@ export function mountBanquetBuilder(host, options = {}) {
     menuSections.refresh();
   }
 
-  function prepareMenu() {
-    if (menuRequest || menuReady) return;
-    const url = options.menuUrl ?? new URL('./banquet-menu.json', import.meta.url);
-    menuStatus.hidden = false;
-    menuStatus.textContent = 'Загружаем меню';
-    find('retry').hidden = true;
-    menuRequest = loadMenu(url).then(data => ({ data, backup: false })).catch(async error => {
-      if (!options.backupUrl) throw error;
-      return { data: await loadMenu(options.backupUrl), backup: true };
-    }).then(({ data, backup }) => {
+  function applyMenu(data, message) {
+    const snapshot = JSON.stringify(data);
+    if (snapshot !== menuSnapshot) {
+      if (groups && (step === 2 || pendingOrder)) return;
+      const selected = new Map([...quantityByDish].map(([dish, qty]) => [dish.name, qty]));
+      const currentDishes = new Map(data.flatMap(group => group.dishes.map(dish => [dish.name, dish])));
+      const before = total;
+      const previousPortions = portions;
+      quantityByDish.clear();
+      total = 0;
+      portions = 0;
+      for (const [name, qty] of selected) {
+        const dish = currentDishes.get(name);
+        if (!dish) continue;
+        quantityByDish.set(dish, qty);
+        total += dish.price * qty;
+        portions += qty;
+      }
       groups = data;
-      menuReady = true;
-      menuStatus.hidden = !backup;
-      menuStatus.textContent = 'Показан сохранённый прайс. Актуальные цены подтвердит Гастродом';
+      menuSnapshot = snapshot;
+      const scrollTop = body.scrollTop;
       populateDishes();
       if (step === 1) renderDishes();
-    }).catch(() => {
-      menuStatus.textContent = 'Меню пока не загрузилось';
+      body.scrollTop = scrollTop;
+      updateFooter();
+      if (previousPortions !== portions) message = 'Некоторые выбранные блюда больше недоступны';
+      else if (before !== total) message = 'Цены обновились. Сумма пересчитана';
+    }
+    menuStatus.hidden = !message;
+    menuStatus.textContent = message;
+  }
+
+  function prepareMenu() {
+    if (menuRequest) return;
+    find('retry').hidden = true;
+    const cached = menuCache.read();
+    const savedMessage = 'Показан сохранённый прайс. Актуальные цены подтвердит Гастродом';
+    if (cached) {
+      applyMenu(cached.data, cached.fresh ? '' : savedMessage);
+      if (cached.fresh) return;
+    } else {
+      menuStatus.hidden = false;
+      menuStatus.textContent = groups ? savedMessage : 'Загружаем меню';
+    }
+    menuRequest = loadMenu(menuUrl).then(data => {
+      menuCache.save(data);
+      applyMenu(data, '');
+    }).catch(async () => {
+      if (!groups && options.backupUrl) {
+        try { applyMenu(await loadMenu(options.backupUrl), savedMessage); } catch { /* Show the retry below. */ }
+      }
+      if (!groups) menuStatus.textContent = 'Меню пока не загрузилось';
       find('retry').hidden = false;
     }).finally(() => { menuRequest = null; });
   }
@@ -614,8 +651,9 @@ export function mountBanquetBuilder(host, options = {}) {
       const data = await submitRequest({ ...order.payload, action: 'menu', id: order.id, leadId: contact.id, phone, initData: maxInitData() });
       if (!data.reference) {
         if (data.code === 'price_changed') {
+          menuCache.clear();
           canSave = false;
-          if (reviewingOrder === order && step === 2) setText('share-status', 'Цены обновились. Обновите страницу, чтобы пересчитать заказ');
+          if (reviewingOrder === order && step === 2) setText('share-status', 'Цены обновились. Вернитесь к блюдам, чтобы пересчитать заказ');
           return;
         }
         if (data.code === 'invalid_date') {

@@ -1,5 +1,6 @@
 import { money } from './banquet-format.js?v=1';
 import { connectMenuSections } from './menu-sections.js?v=1';
+import { createMenuCache } from './menu-cache.js?v=1';
 
 const restaurant = 'https://hranitelbaikala.myresto.online/';
 const menuEndpoint = new URL('api/v1/menu', restaurant);
@@ -74,7 +75,10 @@ export function mountGastroMenu(host, openBanquet) {
   const status = view.querySelector('.menu-status');
   const retry = view.querySelector('.menu-retry');
   const navigator = connectMenuSections(body, toolbar, tabs, list);
+  const cache = createMenuCache(menuEndpoint, 'gastro-1');
   let groups = [];
+  let renderedMenu;
+  let savedMenu = false;
   let loading;
   let entry;
 
@@ -87,8 +91,10 @@ export function mountGastroMenu(host, openBanquet) {
       matches ||= !section.hidden;
     }
     toolbar.hidden = Boolean(query) || !groups.length;
-    status.hidden = matches || !groups.length;
-    if (!matches && groups.length) status.textContent = 'Ничего не нашли. Попробуйте другое название';
+    if (groups.length) {
+      status.hidden = matches && !savedMenu;
+      status.textContent = matches ? 'Показано сохранённое меню' : 'Ничего не нашли. Попробуйте другое название';
+    }
     body.scrollTop = 0;
     navigator.refresh();
   }
@@ -130,6 +136,14 @@ export function mountGastroMenu(host, openBanquet) {
   }
 
   function populate(data) {
+    const snapshot = JSON.stringify(data);
+    const scrollTop = body.scrollTop;
+    if (snapshot === renderedMenu) {
+      filter();
+      body.scrollTop = scrollTop;
+      return;
+    }
+    renderedMenu = snapshot;
     groups = data.map((group, groupIndex) => {
       const section = document.createElement('section');
       const title = document.createElement('h3');
@@ -147,21 +161,35 @@ export function mountGastroMenu(host, openBanquet) {
     list.replaceChildren(...groups.map(group => group.section));
     navigator.set(data);
     filter();
+    body.scrollTop = scrollTop;
   }
 
   function load() {
-    if (loading || groups.length) return;
-    status.textContent = 'Загружаем меню';
-    status.hidden = false;
+    if (loading) return;
     retry.hidden = true;
-    loading = fetch(menuEndpoint, { signal: AbortSignal.timeout?.(7000) })
+    const cached = cache.read();
+    if (cached) {
+      savedMenu = !cached.fresh;
+      populate(cached.data);
+      if (cached.fresh) return;
+    } else {
+      list.replaceChildren();
+      groups = [];
+      renderedMenu = undefined;
+      toolbar.hidden = true;
+      status.textContent = 'Загружаем меню';
+      status.hidden = false;
+    }
+    loading = fetch(menuEndpoint, { cache: 'no-cache', signal: AbortSignal.timeout?.(7000) })
       .then(async response => {
         if (!response.ok) throw new Error('Menu is unavailable');
         const data = menuGroups(await response.json());
         if (!data.length) throw new Error('Menu is empty');
+        cache.save(data);
+        savedMenu = false;
         populate(data);
       }).catch(() => {
-        status.textContent = 'Меню пока не загрузилось. Заказ можно открыть в MyResto';
+        if (!groups.length) status.textContent = 'Меню пока не загрузилось. Заказ можно открыть в MyResto';
         retry.hidden = false;
       }).finally(() => { loading = null; });
   }

@@ -13,7 +13,7 @@
     trigger.disabled = true;
     try {
       if (!builder) {
-        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=13');
+        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=14');
         builder ??= mountBanquetBuilder(host, { orderUrl });
       }
       status.hidden = true;
@@ -35,7 +35,7 @@
     const trigger = event.currentTarget;
     try {
       if (!gastro) {
-        const { mountGastroMenu } = await import('./gastro-menu.js?v=1');
+        const { mountGastroMenu } = await import('./gastro-menu.js?v=2');
         gastro = mountGastroMenu(gastroHost, openBanquet);
       }
       await gastro.open(trigger);
@@ -50,7 +50,7 @@
     const managerHost = document.createElement('div');
     document.body.append(managerHost);
     try {
-      const { showBanquetLeads } = await import('./banquet-builder.js?v=13');
+      const { showBanquetLeads } = await import('./banquet-builder.js?v=14');
       await showBanquetLeads(managerHost, orderUrl);
     } catch { managerHost.remove(); }
   }
