@@ -123,14 +123,13 @@ const setViewerActions = (() => {
 
   function showRoomDates(number) {
     if (isUnderMaintenance(number)) {
-      unitStay.hidden = false;
-      unitStay.textContent = 'Номер временно недоступен для бронирования';
+      unitStay.hidden = true;
       return;
     }
-    unitStay.hidden = !stayRange;
     if (!stayRange) return;
     const state = stayRoomStatus(stayRange, number);
-    unitStay.textContent = stayLabel(stayRange) + ' · ' + ({ free: 'свободен', busy: 'занят', unknown: 'наличие уточняется' }[state]);
+    unitStay.hidden = state === 'unknown';
+    if (!unitStay.hidden) unitStay.textContent = stayLabel(stayRange) + ' · ' + (state === 'free' ? 'свободен' : 'занят');
   }
 
   function populateRoom({ number }) {
@@ -140,8 +139,7 @@ const setViewerActions = (() => {
     document.querySelector('#unit-title').textContent = title;
     const exactPhotos = details?.images?.length;
     document.querySelector('#unit-context').textContent = roomFloor(number) + ' этаж';
-    document.querySelector('#unit-category').textContent = category?.name ?? 'Категорию уточнит администратор';
-    unit.querySelector('.unit-contact').textContent = 'Уточнить номер ' + roomKeyLabel(number) + ' у администратора';
+    document.querySelector('#unit-category').textContent = category?.name ?? '';
     showRoomDates(number);
     unitDetails.hidden = !category;
     unitDetails.innerHTML = category ? roomDetailsMarkup(category) : '';
@@ -250,7 +248,7 @@ const setViewerActions = (() => {
   function dateProblem(time, state, checkout) {
     if (calendarLoading) return 'Проверяем наличие. Подождите немного';
     if (time < firstNight) return 'Эта дата уже прошла. Выберите день начиная с сегодняшнего';
-    if (calendarContext && isUnderMaintenance(calendarContext.number)) return 'Номер временно недоступен для бронирования';
+    if (calendarContext && isUnderMaintenance(calendarContext.number)) return 'Занято';
     if (checkout !== null) {
       if (time <= dayStart) return 'Выезд должен быть позже заезда';
       if (time > checkout) return 'На весь этот период нет свободного номера. Выберите более ранний выезд или другой заезд';
@@ -349,7 +347,7 @@ const setViewerActions = (() => {
   }
 
   function selectionMessage() {
-    if (calendarContext && isUnderMaintenance(calendarContext.number)) return 'Номер временно недоступен для бронирования';
+    if (calendarContext && isUnderMaintenance(calendarContext.number)) return '';
     if (calendarLoading) return 'Проверяем наличие';
     const snapshot = currentAvailability();
     if (calendarContext && !snapshot?.rooms[calendarContext.number]) return 'Наличие можно проверить по категории в ECVI';

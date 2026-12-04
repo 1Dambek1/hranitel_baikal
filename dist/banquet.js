@@ -3,7 +3,9 @@
   const gastroHost = document.querySelector('#gastro-menu-browser');
   const tableHost = document.querySelector('#gastro-table-reservation');
   const status = document.querySelector('#banquet-launch-status');
-  const orderUrl = 'https://hranitel-baikala.vercel.app/api/banquet-order';
+  const orderUrl = document.documentElement.hasAttribute('data-website') ? '/api/banquet-order' :
+    'https://hranitel-baikala.vercel.app/api/banquet-order';
+  const managerChat = 'https://max.ru/u/f9LHodD0cOJlXNaH5s3gV49D9JK49DI3uTDTXAfvkn4KZvPpHy6fx-TLPPY';
   let builder;
   let gastro;
   let table;
@@ -43,7 +45,7 @@
 
   async function getGastro() {
     if (!gastro) {
-      const { mountGastroMenu } = await import('./gastro-menu.js?v=5');
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=6');
       gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
     }
     return gastro;
@@ -52,11 +54,11 @@
   async function openTable(trigger) {
     try {
       if (!table) {
-        const { mountTableReservation } = await import('./table-reservation.js?v=1');
+        const { mountTableReservation } = await import('./table-reservation.js?v=2');
         table ??= mountTableReservation(tableHost, {
-          orderUrl, phone: 'tel:+79951652878', chatUrl: document.querySelector('#direct-max').href,
-          getDishes: () => gastro?.reservationDishes() ?? [],
-          chooseDishes: (from, resume) => { void getGastro().then(menu => menu.open(from, resume)).catch(resume); },
+          orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
+          clearDishes: () => gastro?.clearBasket(),
+          chooseDishes: (from, booking) => { void getGastro().then(menu => menu.open(from, booking)).catch(booking.onClose); },
         });
       }
       await getGastro().catch(() => null);

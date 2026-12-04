@@ -1,8 +1,11 @@
-const myResto = 'https://hranitelbaikala.myresto.online/';
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
+const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2, minimumFractionDigits: 0 });
 
 export function tableRequestText({ date, time, guests, phone, seating, dishes }) {
-  const lines = dishes.map(({ name, quantity }) => name + ' × ' + quantity);
+  const lines = dishes.map(({ name, quantity, portion, price }) =>
+    name + ' × ' + quantity + (portion ? ' · ' + portion : '') + (Number.isFinite(price) ? ' — ' + rubles.format(price * quantity) : ''));
+  const total = dishes.length && dishes.every(dish => Number.isFinite(dish.price))
+    ? 'Итого по меню — ' + rubles.format(dishes.reduce((sum, dish) => sum + dish.price * dish.quantity, 0)) : '';
   return [
     'Заявка на столик · Гастродом «Хранитель Байкала»',
     'Дата — ' + date.split('-').reverse().join('.'),
@@ -10,7 +13,8 @@ export function tableRequestText({ date, time, guests, phone, seating, dishes })
     'Гостей — ' + guests,
     seating && 'Столик или пожелание — ' + seating,
     'Телефон для связи — ' + phone,
-    lines.length ? 'Пожелания по меню:\n' + lines.join('\n') : 'Блюда выберут в ресторане',
+    lines.length ? '\nБлюда:\n' + lines.join('\n') : 'Блюда выберут в ресторане',
+    total,
   ].filter(Boolean).join('\n');
 }
 
@@ -21,14 +25,14 @@ function normalizePhone(raw) {
   return /^[1-9]\d{9,14}$/.test(digits) ? '+' + digits : '';
 }
 
-export function mountTableReservation(host, { orderUrl, phone, chatUrl, getDishes, chooseDishes }) {
+export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDishes, clearDishes }) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=1', import.meta.url)}">
+    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=2', import.meta.url)}">
     <dialog aria-labelledby="table-title">
       <header><h2 id="table-title" tabindex="-1">Забронировать столик</h2><button class="close" type="button" aria-label="Закрыть бронь столика">×</button></header>
       <form>
-        <p class="hint">Гастродом открыт с 10:00 до 22:00. Администратор перезвонит по указанному телефону и подтвердит столик</p>
+        <p class="hint">Гастродом открыт с 10:00 до 22:00</p>
         <div class="fields">
           <label>Дата<input type="date" name="date" required></label>
           <label>Время<input type="time" name="time" min="10:00" max="21:59" required></label>
@@ -36,12 +40,19 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, getDishe
           <label>Телефон<input type="tel" name="phone" autocomplete="tel" maxlength="24" placeholder="+7 999 000-00-00" required></label>
           <label class="wide">Столик или пожелание <span>по желанию</span><input type="text" name="seating" maxlength="140" placeholder="Например, у окна"></label>
         </div>
-        <details class="dishes"><summary>Блюда <span class="dish-count"></span></summary><ul></ul><button class="text-action" type="button">Выбрать блюда в меню</button></details>
+        <button class="primary" type="submit">Перейти к меню</button>
+      </form>
+      <section class="review" hidden>
+        <p class="review-summary"></p>
+        <ul class="review-dishes"></ul>
+        <p class="review-total" hidden></p>
+        <p class="hint review-hint">Администратор перезвонит вам и подтвердит столик</p>
         <p class="feedback" role="status" hidden></p>
         <div class="manual" hidden><button class="secondary copy" type="button">Скопировать заявку</button><a class="secondary admin" target="_blank" rel="noopener noreferrer">Написать в MAX</a><textarea aria-label="Текст заявки" rows="5" readonly hidden></textarea></div>
-        <button class="primary submit" type="submit">Бронирование, связь с администратором</button>
-        <div class="adjacent"><a class="call">Позвонить в Гастродом</a><a class="pay" href="${myResto}" target="_blank" rel="noopener noreferrer">Заказать и оплатить в MyResto ↗</a></div>
-      </form>
+        <button class="primary submit" type="button">Отправить администратору</button>
+        <div class="review-actions"><button class="secondary edit-menu" type="button">К меню</button><button class="secondary edit-visit" type="button">Изменить дату и время</button></div>
+        <a class="call" hidden>Позвонить в Гастродом</a>
+      </section>
     </dialog>`;
   const dialog = view.querySelector('dialog');
   const css = view.querySelector('link');
@@ -50,35 +61,47 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, getDishe
     else for (const event of ['load', 'error']) css.addEventListener(event, resolve, { once: true });
   });
   const form = view.querySelector('form');
+  const title = view.getElementById('table-title');
+  const review = view.querySelector('.review');
   const submit = view.querySelector('.submit');
   const feedback = view.querySelector('.feedback');
   const manual = view.querySelector('.manual');
   const fallback = view.querySelector('textarea');
   const phoneField = form.elements.namedItem('phone');
   const dateField = form.elements.namedItem('date');
-  view.querySelector('.call').href = phone;
-  view.querySelector('.admin').href = chatUrl;
+  const call = view.querySelector('.call');
+  call.href = phone;
+  const admin = view.querySelector('.admin');
+  admin.href = chatUrl;
+  const editActions = view.querySelector('.review-actions');
   let trigger;
   let choosing = false;
   let pending = false;
   let delivery;
-  let sentText = '';
-  let selected = [];
+  let visit;
+  let request;
 
-  function updateDishes() {
-    selected = getDishes();
-    view.querySelector('.dish-count').textContent = selected.length ? '· ' + selected.reduce((total, dish) => total + dish.quantity, 0) : 'по желанию';
-    view.querySelector('.dishes ul').replaceChildren(...selected.map(({ name, quantity }) => {
+  function showReview(dishes) {
+    request = { ...visit, dishes };
+    view.querySelector('.review-summary').textContent = [request.date.split('-').reverse().join('.'), request.time,
+      'гостей: ' + request.guests, request.phone, request.seating].filter(Boolean).join(' · ');
+    view.querySelector('.review-dishes').replaceChildren(...(dishes.length ? dishes : [{ name: 'Блюда выберем в Гастродоме' }]).map(({ name, quantity, price }) => {
       const row = document.createElement('li');
-      row.textContent = name + ' × ' + quantity;
+      row.textContent = quantity ? name + ' × ' + quantity + ' — ' + rubles.format(price * quantity) : name;
       return row;
     }));
+    const total = view.querySelector('.review-total');
+    total.hidden = !dishes.length;
+    total.textContent = dishes.length ? 'Итого · ' + rubles.format(dishes.reduce((sum, dish) => sum + dish.price * dish.quantity, 0)) : '';
+    submit.hidden = editActions.hidden = false;
+    clearFeedback();
+    showStep(true);
   }
 
   function clearFeedback() {
     if (pending) return;
     submit.disabled = false;
-    feedback.hidden = manual.hidden = fallback.hidden = true;
+    feedback.hidden = manual.hidden = fallback.hidden = call.hidden = true;
   }
 
   function report(message) {
@@ -86,24 +109,24 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, getDishe
     feedback.textContent = message;
   }
 
-  form.addEventListener('input', () => {
-    phoneField.setCustomValidity('');
-    clearFeedback();
-  });
-  form.addEventListener('submit', async event => {
+  phoneField.addEventListener('input', () => phoneField.setCustomValidity(''));
+  form.addEventListener('submit', event => {
     event.preventDefault();
     if (pending) return;
     const values = new FormData(form);
     const contact = normalizePhone(String(values.get('phone') ?? '').trim());
     phoneField.setCustomValidity(contact ? '' : 'Введите телефон с кодом страны');
     if (!phoneField.reportValidity()) return;
-    const request = {
+    visit = {
       date: String(values.get('date')), time: String(values.get('time')), guests: Number(values.get('guests')),
-      phone: contact, seating: String(values.get('seating')).trim(), dishes: selected,
+      phone: contact, seating: String(values.get('seating')).trim(),
     };
+    openMenu();
+  });
+  submit.addEventListener('click', async () => {
+    if (pending || !request) return;
     const body = JSON.stringify(request);
     if (body !== delivery?.body) delivery = { id: crypto.randomUUID(), body };
-    sentText = tableRequestText(request);
     clearFeedback();
     pending = submit.disabled = true;
     report('Отправляем заявку');
@@ -115,44 +138,57 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, getDishe
       const result = await response.json();
       if (!response.ok || !result.notified) throw new Error('Delivery unavailable');
       report('Заявка в MAX у администратора. Он перезвонит, чтобы подтвердить столик');
+      submit.hidden = editActions.hidden = true;
+      clearDishes?.();
+      form.reset();
     } catch {
       report('Заявка автоматически не отправилась. Скопируйте её и отправьте в MAX или позвоните');
       manual.hidden = false;
+      call.hidden = false;
       submit.disabled = false;
     } finally { pending = false; }
   });
   view.querySelector('.copy').addEventListener('click', async () => {
+    const sentText = tableRequestText(request);
     try { await navigator.clipboard.writeText(sentText); report('Заявка скопирована. Вставьте её в чат MAX'); }
     catch { fallback.value = sentText; fallback.hidden = false; fallback.select(); }
   });
-  view.querySelector('.text-action').addEventListener('click', () => {
+  function openMenu() {
     choosing = true;
     dialog.close();
-    chooseDishes(trigger, () => { void open(trigger); });
-  });
+    chooseDishes(trigger, { onClose: () => showStep(false), onReview: showReview });
+  }
+  view.querySelector('.edit-menu').addEventListener('click', openMenu);
+  view.querySelector('.edit-visit').addEventListener('click', () => showStep(false));
   view.querySelector('.close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     if (!choosing) trigger?.focus({ preventScroll: true });
     choosing = false;
   });
-  for (const link of view.querySelectorAll('.pay, .admin')) link.addEventListener('click', event => {
+  admin.addEventListener('click', event => {
     const bridge = window.WebApp;
     if (!bridge?.platform || bridge.platform === 'web') return;
     try {
-      const openLink = link.classList.contains('admin') ? bridge.openMaxLink : bridge.openLink;
-      if (typeof openLink === 'function') { openLink.call(bridge, link.href); event.preventDefault(); }
+      if (typeof bridge.openMaxLink === 'function') { bridge.openMaxLink(admin.href); event.preventDefault(); }
     } catch { /* The browser link remains available. */ }
   });
 
+  function showStep(isReview) {
+    form.hidden = isReview;
+    review.hidden = !isReview;
+    title.textContent = isReview ? 'Проверьте заявку' : 'Забронировать столик';
+    if (!dialog.open) dialog.showModal();
+    title.focus({ preventScroll: true });
+    dialog.scrollTop = 0;
+  }
+
   async function open(from) {
     await styled;
-    if (dialog.open) return;
+    if (dialog.open || pending) return;
     trigger = from;
     dateField.min = localDay.format(new Date());
     if (!dateField.value || dateField.value < dateField.min) dateField.value = dateField.min;
-    updateDishes();
-    dialog.showModal();
-    view.getElementById('table-title').focus({ preventScroll: true });
+    showStep(false);
   }
 
   return { open };

@@ -210,8 +210,8 @@ function stayRoomStatus(range, number) {
 
 function floorRow({ title, description, photo, attributes, status }) {
   const image = photo ? '<span class="floor-room-photo"><img src="photos/' + photo + '" alt="" width="92" height="66" loading="lazy" decoding="async"></span>' : '';
-  const badge = status ? '<small class="floor-row-status" data-night="' + status + '">' +
-    ({ free: 'Свободен', busy: 'Занят', unknown: 'Уточнить' }[status]) + '</small>' : '';
+  const badge = status && status !== 'unknown' ? '<small class="floor-row-status" data-night="' + status + '">' +
+    (status === 'free' ? 'Свободен' : 'Занят') + '</small>' : '';
   return '<li><button type="button" class="floor-room" ' + attributes + '>' + image + '<span class="floor-room-copy">' +
     '<span class="floor-room-heading"><strong>' + title + '</strong>' + badge + '</span>' +
     (description ? '<small>' + description + '</small>' : '') + '</span>' + icon('next') + '</button></li>';
