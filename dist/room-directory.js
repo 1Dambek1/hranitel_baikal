@@ -122,11 +122,10 @@ const setViewerActions = (() => {
   }
 
   function showRoomDates(number) {
-    if (isUnderMaintenance(number)) {
+    if (!stayRange || isUnderMaintenance(number)) {
       unitStay.hidden = true;
       return;
     }
-    if (!stayRange) return;
     const state = stayRoomStatus(stayRange, number);
     unitStay.hidden = state === 'unknown';
     if (!unitStay.hidden) unitStay.textContent = stayLabel(stayRange) + ' · ' + (state === 'free' ? 'свободен' : 'занят');

@@ -223,7 +223,7 @@ function roomRows(numbers, range) {
     const category = rooms.find(item => room?.roomId === item.id);
     return floorRow({
       title: 'Номер ' + roomKeyLabel(number),
-      description: category ? category.name + ' · от ' + formatPrice(category.weekday) + ' за ночь' : 'Категорию уточнит администратор',
+      description: category ? category.name + ' · от ' + formatPrice(category.weekday) + ' за ночь' : '',
       photo: room?.images[0] ?? room?.preview,
       attributes: 'data-unit="' + number + '" aria-haspopup="dialog"',
       status: range ? stayRoomStatus(range, number) : isUnderMaintenance(number) ? 'busy' : '',
