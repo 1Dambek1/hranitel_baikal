@@ -4,6 +4,7 @@ import { createMenuCache } from './menu-cache.js?v=1';
 
 const restaurant = 'https://hranitelbaikala.myresto.online/';
 const menuEndpoint = new URL('api/v1/menu', restaurant);
+const menuRelay = 'https://hranitel-baikala.vercel.app/api/gastro-menu';
 const basketKey = 'baikal-gastro-basket-v1';
 const basketLimit = 99;
 const searchIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>';
@@ -416,11 +417,15 @@ export function mountGastroMenu(host, openBanquet, openTable) {
       status.textContent = 'Загружаем меню';
       status.hidden = false;
     }
-    loading = fetch(menuEndpoint, { cache: 'no-cache', signal: AbortSignal.timeout?.(7000) })
-      .then(async response => {
+    const readMenu = async url => {
+        const response = await fetch(url, { signal: AbortSignal.timeout?.(7000) });
         if (!response.ok) throw new Error('Menu is unavailable');
         const data = menuGroups(await response.json());
         if (!data.length) throw new Error('Menu is empty');
+        return data;
+    };
+    loading = Promise.any([readMenu(menuEndpoint), readMenu(menuRelay)])
+      .then(data => {
         let migratedBasket = false;
         for (const group of data) for (const dish of group.dishes) {
           const previousId = previousDishId(group.name, dish);

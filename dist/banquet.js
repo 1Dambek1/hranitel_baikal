@@ -45,7 +45,7 @@
 
   async function getGastro() {
     if (!gastro) {
-      const { mountGastroMenu } = await import('./gastro-menu.js?v=6');
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=7');
       gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
     }
     return gastro;
