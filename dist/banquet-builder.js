@@ -50,7 +50,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=11', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=12', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -115,7 +115,7 @@ export function mountBanquetBuilder(host, options = {}) {
           </div>
           <div class="banquet-payment" aria-label="Что дальше">
             <h3>Как оплатить банкет</h3>
-            <ol><li>Отправьте заявку в MAX</li><li>Согласуйте дату, меню и итоговую сумму</li><li>Оплатите по ссылке от администратора</li></ol>
+            <ol><li>Отправьте заявку в MAX</li><li>Согласуйте дату, меню и итоговую сумму</li><li>Администратор пришлёт ссылку на оплату</li></ol>
           </div>
           <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a></div>
           <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
@@ -670,10 +670,58 @@ export function mountBanquetBuilder(host, options = {}) {
   };
 }
 
+function paymentForm(orderUrl, leadId) {
+  const section = document.createElement('details');
+  section.className = 'payment-form';
+  section.innerHTML = `
+    <summary>Ссылка на оплату</summary>
+    <form>
+      <label>Согласованная сумма, ₽ <input name="amount" inputmode="decimal" maxlength="10" required></label>
+      <label>Что оплачивает гость <select name="kind" required><option value="">Выберите</option><option value="deposit">Предоплата</option><option value="full">Вся сумма</option></select></label>
+      <button class="secondary" type="submit">Подготовить ссылку</button>
+    </form>
+    <div class="payment-form-link" hidden><input readonly aria-label="Ссылка на оплату"><button type="button" class="secondary">Скопировать ссылку</button></div>
+    <p class="note" role="status"></p>`;
+  const form = section.querySelector('form');
+  const status = section.querySelector('[role=status]');
+  const result = section.querySelector('.payment-form-link');
+  const input = result.querySelector('input');
+  const submit = form.querySelector('button');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    const data = new FormData(form);
+    submit.disabled = true;
+    try {
+      const response = await fetch(orderUrl, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'issue_payment', leadId, amount: data.get('amount').trim(), kind: data.get('kind'), initData: maxInitData() }),
+        signal: AbortSignal.timeout?.(8000),
+      });
+      const body = await response.json();
+      if (response.ok && typeof body.url === 'string') {
+        input.value = body.url;
+        result.hidden = false;
+        status.textContent = body.status === 'succeeded' ? 'Платёж уже подтверждён' : 'Ссылка готова. Передайте её гостю в MAX';
+      } else {
+        result.hidden = true;
+        status.textContent = body.code === 'payment_started' ? 'По этой заявке уже начали оплату. Сумму менять нельзя' :
+          body.code === 'invalid_payment' ? 'Проверьте сумму платежа' : 'Ссылка пока недоступна. Попробуйте ещё раз';
+      }
+    } catch { status.textContent = 'Ссылка пока недоступна. Попробуйте ещё раз'; }
+    finally { submit.disabled = false; }
+  });
+  result.querySelector('button').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(input.value); status.textContent = 'Ссылка скопирована'; }
+    catch { input.select(); status.textContent = 'Скопируйте выделенную ссылку'; }
+  });
+  return section;
+}
+
 export async function showBanquetLeads(host, orderUrl) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=11', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=12', import.meta.url).href}">
     <dialog aria-labelledby="lead-heading">
       <header class="planner-head"><div class="headline"><h2 id="lead-heading">Заявки Гастродома</h2><button class="close" type="button" aria-label="Закрыть">×</button></div></header>
       <main class="planner-body"><section><p id="leads-status" class="note" role="status">Загружаем заявки…</p><ul class="order-lines" id="lead-list"></ul></section></main>
@@ -695,7 +743,7 @@ export async function showBanquetLeads(host, orderUrl) {
     });
     if (response.status === 403) { status.textContent = 'Список доступен администратору в MAX'; return; }
     if (!response.ok) throw new Error('List unavailable');
-    const { leads } = await response.json();
+    const { leads, checkoutEnabled } = await response.json();
     const list = view.getElementById('lead-list');
     for (const lead of leads) {
       const row = document.createElement('li');
@@ -720,6 +768,7 @@ export async function showBanquetLeads(host, orderUrl) {
           order.append(item);
         }
         details.append(order);
+        if (checkoutEnabled) details.append(paymentForm(orderUrl, lead.id));
       }
       row.append(details, phone);
       list.append(row);

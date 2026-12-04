@@ -119,6 +119,10 @@ button.add { min-height:43px; padding:4px 10px; border:0; border-radius:9px; col
 #lead-list a { flex:none; color:var(--blue); }
 #lead-list summary { padding:5px 0; color:var(--blue); cursor:pointer; }
 #lead-list details p { padding-bottom:4px; font-size:12px; color:var(--muted); }
+.payment-form form, .payment-form-link { display:grid; gap:7px; margin:4px 0 7px; }
+.payment-form :is(input,select) { display:block; width:100%; min-width:0; min-height:40px; margin-top:3px; padding:6px; border:1px solid var(--line); border-radius:8px; background:white; color:var(--ink); font-size:16px; }
+.payment-form .secondary { min-height:40px; }
+#lead-list li > div { min-width:0; }
 .order-lines { list-style:none; margin:10px 0 14px; padding:0; }
 .order-lines li,.receipt > div { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
 .order-lines strong,.receipt dd { white-space:nowrap; font-weight:700; }

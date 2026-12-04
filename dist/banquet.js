@@ -13,7 +13,7 @@
     trigger.disabled = true;
     try {
       if (!builder) {
-        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=12');
+        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=13');
         builder ??= mountBanquetBuilder(host, { orderUrl });
       }
       status.hidden = true;
@@ -50,7 +50,7 @@
     const managerHost = document.createElement('div');
     document.body.append(managerHost);
     try {
-      const { showBanquetLeads } = await import('./banquet-builder.js?v=12');
+      const { showBanquetLeads } = await import('./banquet-builder.js?v=13');
       await showBanquetLeads(managerHost, orderUrl);
     } catch { managerHost.remove(); }
   }
