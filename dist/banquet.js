@@ -45,7 +45,7 @@
 
   async function getGastro() {
     if (!gastro) {
-      const { mountGastroMenu } = await import('./gastro-menu.js?v=7');
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=8');
       gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
     }
     return gastro;
@@ -61,8 +61,8 @@
           chooseDishes: (from, booking) => { void getGastro().then(menu => menu.open(from, booking)).catch(booking.onClose); },
         });
       }
-      await getGastro().catch(() => null);
       await table.open(trigger);
+      void getGastro().then(menu => menu.prepare()).catch(() => {});
     } catch { location.assign('tel:+79951652878'); }
   }
 

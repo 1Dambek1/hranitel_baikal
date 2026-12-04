@@ -21,6 +21,8 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Read current prices from the banquet menu
         run: python server/publish-banquet-menu.py
+      - name: Refresh the restaurant catalogue
+        run: node server/publish-gastro-menu.mjs
       - name: Apply the public mini-app settings
         env:
           BAIKAL_ADMIN_PHONE: ${{ vars.BAIKAL_ADMIN_PHONE }}

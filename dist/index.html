@@ -9,7 +9,8 @@
   <meta name="description" content="Хранитель Байкала — отель на берегу озера в Листвянке">
   <meta name="robots" content="noindex">
   <title>Хранитель Байкала · Отель в Листвянке</title>
-  <link rel="preload" as="image" href="photos/winter-cover.webp" imagesrcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" imagesizes="(max-width: 680px) 100vw, 60vw">
+  <link rel="preload" as="image" href="photos/winter-mobile.webp" media="(max-width: 680px)">
+  <link rel="preload" as="image" href="photos/winter-cover.webp" media="(min-width: 681px)">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
@@ -19,14 +20,14 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=53">
+  <link rel="stylesheet" href="style.css?v=54">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=50" defer></script>
+  <script src="app.js?v=51" defer></script>
   <script src="room-directory.js?v=49" defer></script>
   <script src="concierge.js?v=51" defer></script>
-  <script src="banquet.js?v=66" defer></script>
+  <script src="banquet.js?v=67" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -60,7 +61,10 @@
   <main>
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-media" id="hero-media">
-        <img class="hero-photo is-active" src="photos/winter-cover.webp" srcset="photos/winter-mobile.webp 640w, photos/winter-cover.webp 1024w" sizes="(max-width: 680px) 100vw, 60vw" width="1024" height="740" alt="Зимний фасад отеля на берегу Байкала" fetchpriority="high" decoding="async">
+        <picture>
+          <source media="(max-width: 680px)" srcset="photos/winter-mobile.webp">
+          <img class="hero-photo is-active" src="photos/winter-cover.webp" width="1024" height="740" alt="Зимний фасад отеля на берегу Байкала" fetchpriority="high" decoding="async">
+        </picture>
       </div>
       <div class="section hero-inner">
         <div class="hero-copy">
@@ -189,7 +193,10 @@
     <section class="section visit" id="map">
       <div class="section-heading reveal"><h2>Как добраться</h2><p>Листвянка, улица Партизанская, 1</p></div>
       <div class="map-card">
-        <iframe title="Карта отеля «Хранитель Байкала»" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" src="https://yandex.ru/map-widget/v1/?mode=search&amp;oid=165502291324&amp;ol=biz&amp;z=16"></iframe>
+        <div class="map-preview">
+          <button class="button outline" id="show-map" type="button" aria-controls="hotel-map">Показать карту</button>
+          <iframe id="hotel-map" title="Карта отеля «Хранитель Байкала»" referrerpolicy="strict-origin-when-cross-origin" data-src="https://yandex.ru/map-widget/v1/?mode=search&amp;oid=165502291324&amp;ol=biz&amp;z=16" hidden></iframe>
+        </div>
         <div class="map-actions">
           <a class="button primary" data-external-link href="https://yandex.ru/maps/?rtext=~Листвянка%2C%20Партизанская%20улица%2C%201" rel="noopener" target="_blank"><svg class="icon"><use href="#i-route"/></svg>Построить маршрут</a>
         </div>

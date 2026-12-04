@@ -334,7 +334,7 @@ function showMorePhotos() {
   const start = gallery.childElementCount;
   gallery.insertAdjacentHTML('beforeend', galleryPhotos.slice(start, start + 7).map(([file, caption], index) =>
     '<button class="gallery-item" type="button" data-photo="' + (start + index) + '" aria-label="Открыть фото: ' +
-    caption + '"><img src="photos/' + (file === 'winter.webp' ? 'floor-3-winter.webp' : file) + '" alt="" loading="lazy" decoding="async"></button>'
+    caption + '"><img src="photos/' + (file === 'winter.webp' ? 'floor-3-winter.webp' : file) + '" alt="" loading="lazy" decoding="async" fetchpriority="low"></button>'
   ).join(''));
   if (start > 0 && gallery.childElementCount > start) gallery.children[start].focus({ preventScroll: true });
   morePhotos.hidden = gallery.childElementCount === galleryPhotos.length;
@@ -403,7 +403,7 @@ onHorizontalSwipe(photoViewer, direction => showPhoto(photoIndex + direction));
 const sceneTabs = document.querySelector('#scene-tabs');
 const sceneMedia = document.querySelector('#hero-media');
 const scenes = [
-  { image: sceneMedia.firstElementChild },
+  { image: sceneMedia.querySelector('img') },
   { alt: 'Байкал и горы с балкона отеля', file: 'roof-balcony.webp', position: '47%' },
   { alt: 'Ресепшен отеля с лестницей и панорамными окнами', file: 'lobby.webp', position: '44%' },
 ];
@@ -521,15 +521,10 @@ function loadBookingFrame() {
     bookingStatus.hidden = false;
     bookingFallback.hidden = false;
   };
-  // Browsers also fire iframe load for a network error page.
-  frame.addEventListener('load', async () => {
-    if (!booking.open || frame !== bookingFrame || probe.signal.aborted) return;
-    try {
-      await fetch(frame.src, { method: 'HEAD', mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: probe.signal });
-    } catch {
-      if (!probe.signal.aborted) failed();
-      return;
-    }
+  // Check connectivity alongside the frame. A successful iframe need not wait for this request.
+  void fetch(bookingUrl.href, { method: 'HEAD', mode: 'no-cors', credentials: 'omit', signal: probe.signal })
+    .catch(() => { if (!probe.signal.aborted) failed(); });
+  frame.addEventListener('load', () => {
     if (!booking.open || frame !== bookingFrame || probe.signal.aborted) return;
     window.clearTimeout(bookingLoadTimeout);
     bookingStatus.hidden = true;
@@ -646,6 +641,20 @@ for (const link of navLinks) link.addEventListener('click', () => {
   link.setAttribute('aria-current', 'location');
 });
 
+const map = document.querySelector('#hotel-map');
+const showMap = document.querySelector('#show-map');
+function loadMap() {
+  if (!map.dataset.src) return;
+  map.src = map.dataset.src;
+  delete map.dataset.src;
+  map.hidden = false;
+  showMap.hidden = true;
+}
+showMap.addEventListener('click', () => {
+  loadMap();
+  map.focus();
+});
+
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -658,6 +667,12 @@ if ('IntersectionObserver' in window) {
     if (section.getBoundingClientRect().top >= window.innerHeight) section.classList.add('will-reveal');
     observer.observe(section);
   }
+  const mapObserver = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    mapObserver.disconnect();
+    loadMap();
+  }, { rootMargin: '100px 0px' });
+  mapObserver.observe(showMap.parentElement);
 }
 
 function activateMaxBridge() {
@@ -668,4 +683,4 @@ function activateMaxBridge() {
   window.dispatchEvent(new Event('max-bridge-ready'));
 }
 if (window.WebApp) activateMaxBridge();
-else document.querySelector('script[src="https://st.max.ru/js/max-web-app.js"]').addEventListener('load', activateMaxBridge, { once: true });
+else document.querySelector('script[src="https://st.max.ru/js/max-web-app.js"]')?.addEventListener('load', activateMaxBridge, { once: true });

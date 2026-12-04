@@ -1,51 +1,19 @@
 import { money } from './banquet-format.js?v=1';
 import { connectMenuSections } from './menu-sections.js?v=1';
 import { createMenuCache } from './menu-cache.js?v=1';
+import { menuGroups } from './gastro-menu-data.js?v=1';
 
 const restaurant = 'https://hranitelbaikala.myresto.online/';
 const menuEndpoint = new URL('api/v1/menu', restaurant);
 const menuRelay = 'https://hranitel-baikala.vercel.app/api/gastro-menu';
+const menuSnapshot = new URL('./gastro-menu-data.json', import.meta.url);
+const snapshotFreshFor = 90 * 60 * 1000;
 const basketKey = 'baikal-gastro-basket-v1';
 const basketLimit = 99;
 const searchIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>';
 const basketIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-2 9H6l-2-9Zm4 0 2.5-5m5.5 5-2.5-5"/></svg>';
 const closeIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>';
-const portionNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const normalize = text => text.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');
-
-function safePhoto(value) {
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'https:' && url.hostname.endsWith('.selstorage.ru')) return url.href;
-  } catch { /* A dish may lack a photo. */ }
-  return '';
-}
-
-function menuGroups(data) {
-  const categories = data?.result?.itemCategories;
-  if (!Array.isArray(categories)) throw new Error('Menu is unavailable');
-  return categories.flatMap(group => {
-    if (group.isHidden || typeof group.name !== 'string' || !Array.isArray(group.items)) return [];
-    const dishes = group.items.flatMap(item => {
-      if (item.isHidden || typeof item.name !== 'string' || !Array.isArray(item.itemSizes)) return [];
-      const visible = item.itemSizes.filter(size => !size.isHidden);
-      const size = visible.find(itemSize => itemSize.isDefault) ?? visible[0];
-      const price = size?.prices?.find(entry => Number.isFinite(entry.price))?.price;
-      if (price === undefined || price < 0) return [];
-      const image = size.buttonImage;
-      const name = item.name.trim().replace(/[,\s]+\d+\s*(?:г(?:р)?|мл)\.?$/iu, '');
-      const unit = size.measureUnitType === 'MILLILITER' ? 'мл' : 'г';
-      const id = JSON.stringify([item.id ?? item.itemId ?? [group.name, item.name], size.id ?? size.itemSizeId ?? size.portionWeightGrams]);
-      return [{ id, name, price, portion: size.portionWeightGrams > 0 ? portionNumber.format(size.portionWeightGrams) + ' ' + unit : '',
-        description: typeof item.description === 'string' ? item.description.trim() : '',
-        thumbnail: safePhoto(image?.['254x196x100.webp']) || safePhoto(image?.src),
-        photo: safePhoto(image?.src),
-      }];
-    });
-    dishes.sort((left, right) => Number(Boolean(right.thumbnail)) - Number(Boolean(left.thumbnail)));
-    return dishes.length ? [{ name: group.name, dishes }] : [];
-  });
-}
 
 function readBasket() {
   try {
@@ -395,7 +363,33 @@ export function mountGastroMenu(host, openBanquet, openTable) {
     }
   }
 
-  function load() {
+  function applyMenu(data, saved) {
+    let migratedBasket = false;
+    for (const group of data) for (const dish of group.dishes) {
+      const previousId = previousDishId(group.name, dish);
+      if (activeDish?.id === previousId) activeDish = dish;
+      const quantity = basket.get(previousId);
+      if (!quantity) continue;
+      basket.set(dish.id, Math.min(basketLimit, quantity + (basket.get(dish.id) ?? 0)));
+      basket.delete(previousId);
+      migratedBasket = true;
+    }
+    if (migratedBasket) saveBasket();
+    if (!saved) cache.save(data);
+    savedMenu = saved;
+    populate(data);
+  }
+
+  async function readMenu(url, timeout) {
+    const response = await fetch(url, { signal: AbortSignal.timeout?.(timeout) });
+    if (!response.ok) throw new Error('Menu is unavailable');
+    const payload = await response.json();
+    const data = payload.groups ?? menuGroups(payload);
+    if (!Array.isArray(data) || !data.length) throw new Error('Menu is empty');
+    return { data, checkedAt: payload.checkedAt };
+  }
+
+  function load(force = false) {
     if (loading) return;
     retry.hidden = true;
     const cached = cache.read();
@@ -403,7 +397,7 @@ export function mountGastroMenu(host, openBanquet, openTable) {
     if (cached) {
       savedMenu = !cached.fresh;
       populate(cached.data);
-      if (cached.fresh) return;
+      if (cached.fresh && !force) return;
     } else if (previous) {
       savedMenu = true;
       populate(previous.data.map(group => ({
@@ -417,38 +411,28 @@ export function mountGastroMenu(host, openBanquet, openTable) {
       status.textContent = 'Загружаем меню';
       status.hidden = false;
     }
-    const readMenu = async url => {
-        const response = await fetch(url, { signal: AbortSignal.timeout?.(7000) });
-        if (!response.ok) throw new Error('Menu is unavailable');
-        const data = menuGroups(await response.json());
-        if (!data.length) throw new Error('Menu is empty');
-        return data;
-    };
-    loading = Promise.any([readMenu(menuEndpoint), readMenu(menuRelay)])
-      .then(data => {
-        let migratedBasket = false;
-        for (const group of data) for (const dish of group.dishes) {
-          const previousId = previousDishId(group.name, dish);
-          if (activeDish?.id === previousId) activeDish = dish;
-          const quantity = basket.get(previousId);
-          if (!quantity) continue;
-          basket.set(dish.id, Math.min(basketLimit, quantity + (basket.get(dish.id) ?? 0)));
-          basket.delete(previousId);
-          migratedBasket = true;
+    loading = (async () => {
+      if (!cached) {
+        const snapshot = await readMenu(menuSnapshot, 2600).catch(() => null);
+        if (snapshot) {
+          const age = Date.now() - Date.parse(snapshot.checkedAt);
+          const fresh = age >= 0 && age < snapshotFreshFor;
+          applyMenu(snapshot.data, !fresh);
+          if (fresh && !force) return;
         }
-        if (migratedBasket) saveBasket();
-        cache.save(data);
-        savedMenu = false;
-        populate(data);
-      }).catch(() => {
+      }
+      const { data } = await readMenu(menuRelay + '?compact=1', 5000)
+        .catch(() => readMenu(menuEndpoint, 4000));
+      applyMenu(data, false);
+    })().catch(() => {
         if (!groups.length) status.textContent = reservation ? 'Меню пока не загрузилось. Можно забронировать столик без блюд' :
           'Меню пока не загрузилось. Заказ можно открыть в MyResto';
         retry.hidden = false;
-      }).finally(() => { loading = null; });
+    }).finally(() => { loading = null; });
   }
 
   search.addEventListener('input', filter);
-  retry.addEventListener('click', load);
+  retry.addEventListener('click', () => load(true));
   view.querySelector('.menu-close').addEventListener('click', () => dialog.close());
   view.querySelector('.menu-basket').addEventListener('click', event => openBasket(event.currentTarget));
   view.querySelector('.menu-banquet').addEventListener('click', () => {
@@ -529,6 +513,7 @@ export function mountGastroMenu(host, openBanquet, openTable) {
   });
 
   return {
+    prepare: load,
     clearBasket() {
       for (const { dish, quantity } of selectedDishes()) changeQuantity(dish, -quantity);
     },

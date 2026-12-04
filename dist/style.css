@@ -348,7 +348,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 
 .visit { padding-top: 0; }
 .map-card { overflow: hidden; background: var(--sage); border: 1px solid var(--border); border-radius: 22px; }
-.map-card iframe { display: block; width: 100%; height: clamp(235px, 40vw, 370px); border: 0; background: #d8e5df; }
+.map-preview { display: grid; place-items: center; height: clamp(235px, 40vw, 370px); background: #e7ece5; }
+.map-card iframe { display: block; width: 100%; height: 100%; border: 0; }
 .map-actions { padding: 10px; background: var(--white); }
 .map-actions .button { width: 100%; }
 .brand small { display: block; margin-top: 2px; font: 650 9px/1.1 var(--body); letter-spacing: .09em; text-transform: uppercase; }
