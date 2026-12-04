@@ -1,4 +1,5 @@
 import { formatBanquetOrder, money, selectedDateLabel } from './banquet-format.js?v=1';
+import { connectMenuSections } from './menu-sections.js?v=1';
 
 const rates = {
   weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
@@ -49,7 +50,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=10', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=11', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -100,6 +101,7 @@ export function mountBanquetBuilder(host, options = {}) {
           <button type="button" class="secondary" id="retry" hidden>Загрузить ещё раз</button>
           <p id="dish-hint" class="screen-reader" hidden>Количество порций на всю компанию</p>
           <div id="dish-list" aria-describedby="dish-hint"></div>
+          <p id="dish-empty" class="empty" hidden>Ничего не нашли. Попробуйте другое название</p>
         </section>
         <section id="review" hidden aria-label="Ваш заказ">
           <div class="review-date"><div><span>Дата банкета</span><strong id="review-date"></strong></div><button type="button" class="secondary" id="change-event-date">Изменить</button></div>
@@ -141,6 +143,8 @@ export function mountBanquetBuilder(host, options = {}) {
   const budgetInput = find('budget-scale');
   const search = find('dish-search');
   const list = find('dish-list');
+  const menuTools = find('menu-tools');
+  const menuSections = connectMenuSections(body, menuTools, find('categories'), list);
   const share = find('share');
   const send = find('send-order');
   const dateToggle = find('event-date-toggle');
@@ -158,7 +162,8 @@ export function mountBanquetBuilder(host, options = {}) {
   let groups;
   let menuRequest;
   let menuReady = false;
-  let category = 0;
+  let dishGroups = [];
+  let dishScrollTop = 0;
   let step = 0;
   let guests = defaultGuests;
   let eventDate = '';
@@ -293,23 +298,27 @@ export function mountBanquetBuilder(host, options = {}) {
     updateConditions();
   }
 
-  function renderCategories() {
-    find('categories').replaceChildren(...groups.map((group, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.category = index;
-      button.textContent = group.name;
-      return button;
-    }));
+  function populateDishes() {
+    dishGroups = groups.map(group => {
+      const section = document.createElement('section');
+      const title = document.createElement('h3');
+      title.className = 'dish-group-title';
+      title.textContent = group.name;
+      const dishes = group.dishes.map(dish => ({ row: dishRow(dish), searchText: normalize(dish.name + ' ' + (dish.description ?? '')) }));
+      section.append(title, ...dishes.map(dish => dish.row));
+      return { section, dishes };
+    });
+    list.replaceChildren(...dishGroups.map(group => group.section));
+    menuSections.set(groups);
   }
 
   function dishRow(dish) {
     const row = document.createElement('article');
     row.className = 'dish';
-    row.innerHTML = '<div class="dish-info"><h3></h3><div class="dish-meta"><span></span><details><summary>Состав</summary><p></p></details></div></div>' +
+    row.innerHTML = '<div class="dish-info"><h4></h4><div class="dish-meta"><span></span><details><summary>Состав</summary><p></p></details></div></div>' +
       '<div class="dish-action"><button type="button" class="add"><span class="add-label">Добавить</span><span class="add-icon" aria-hidden="true">+</span></button>' +
       '<div class="counter" hidden><button type="button">−</button><input type="number" min="0" max="200" inputmode="numeric"><button type="button">+</button></div></div>';
-    row.querySelector('h3').textContent = dish.name;
+    row.querySelector('h4').textContent = dish.name;
     row.querySelector('.dish-meta > span').textContent = money(dish.price) + ' · ' + dish.portion + ' г';
     row.querySelector('details').hidden = !dish.description;
     row.querySelector('.dish-info p').textContent = dish.description ?? '';
@@ -361,18 +370,16 @@ export function mountBanquetBuilder(host, options = {}) {
   function renderDishes() {
     if (!groups) return;
     const query = normalize(search.value);
-    const matches = query ? groups.flatMap(group => group.dishes.filter(dish =>
-      normalize(dish.name + ' ' + (dish.description ?? '')).includes(query))) : groups[category].dishes;
-    find('dish-hint').hidden = !matches.length;
-    find('menu-tools').hidden = Boolean(query);
-    for (const button of find('categories').children) button.setAttribute('aria-pressed', String(Number(button.dataset.category) === category));
-    list.replaceChildren(...matches.map(dishRow));
-    if (!matches.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty';
-      empty.textContent = 'Ничего не нашли. Попробуйте другое название';
-      list.append(empty);
+    let matches = false;
+    for (const { section, dishes } of dishGroups) {
+      for (const { row, searchText } of dishes) row.hidden = !searchText.includes(query);
+      section.hidden = dishes.every(({ row }) => row.hidden);
+      matches ||= !section.hidden;
     }
+    find('dish-hint').hidden = !matches;
+    find('dish-empty').hidden = matches;
+    menuTools.hidden = Boolean(query);
+    menuSections.refresh();
   }
 
   function prepareMenu() {
@@ -389,7 +396,7 @@ export function mountBanquetBuilder(host, options = {}) {
       menuReady = true;
       menuStatus.hidden = !backup;
       menuStatus.textContent = 'Показан сохранённый прайс. Актуальные цены подтвердит Гастродом';
-      renderCategories();
+      populateDishes();
       if (step === 1) renderDishes();
     }).catch(() => {
       menuStatus.textContent = 'Меню пока не загрузилось';
@@ -448,6 +455,7 @@ export function mountBanquetBuilder(host, options = {}) {
       pickEventDate('Укажите дату, чтобы добавить её в заказ');
       return;
     }
+    if (step === 1 && next !== 1) dishScrollTop = body.scrollTop;
     step = next;
     dialog.dataset.step = ['conditions', 'dishes', 'review'][step];
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
@@ -465,7 +473,7 @@ export function mountBanquetBuilder(host, options = {}) {
     if (step === 2) renderReview();
     showDelivery();
     updateFooter();
-    body.scrollTop = 0;
+    body.scrollTop = step === 1 ? dishScrollTop : 0;
     if (!reducedMotion.matches) panels[step].animate?.(
       [{ opacity: .56, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }],
       { duration: 215, easing: 'cubic-bezier(.2,.7,.2,1)' });
@@ -503,14 +511,6 @@ export function mountBanquetBuilder(host, options = {}) {
   search.addEventListener('input', () => {
     renderDishes();
     body.scrollTop = 0;
-  });
-  find('categories').addEventListener('click', event => {
-    const button = event.target.closest('[data-category]');
-    if (!button) return;
-    category = Number(button.dataset.category);
-    renderDishes();
-    body.scrollTop = 0;
-    if (!reducedMotion.matches) list.animate?.([{ opacity: .62 }, { opacity: 1 }], { duration: 170 });
   });
 
   async function copyOrder(text, statusId = 'share-status', fallbackId = 'copy-fallback') {
@@ -673,7 +673,7 @@ export function mountBanquetBuilder(host, options = {}) {
 export async function showBanquetLeads(host, orderUrl) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=10', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=11', import.meta.url).href}">
     <dialog aria-labelledby="lead-heading">
       <header class="planner-head"><div class="headline"><h2 id="lead-heading">Заявки Гастродома</h2><button class="close" type="button" aria-label="Закрыть">×</button></div></header>
       <main class="planner-body"><section><p id="leads-status" class="note" role="status">Загружаем заявки…</p><ul class="order-lines" id="lead-list"></ul></section></main>

@@ -20,7 +20,7 @@
   <script src="app.js?v=46" defer></script>
   <script src="room-directory.js?v=45" defer></script>
   <script src="concierge.js?v=49" defer></script>
-  <script src="banquet.js?v=57" defer></script>
+  <script src="banquet.js?v=58" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -141,7 +141,7 @@
             <p class="gastro-intro">Завтрак у окна, обед после прогулки или ужин с видом на Байкал</p>
             <p class="gastro-breakfast">Завтрак <strong>500 ₽ за гостя</strong></p>
             <div class="gastro-actions">
-              <a class="button gastro-reserve" data-external-link href="https://hranitelbaikala.myresto.online/" target="_blank" rel="noopener noreferrer">Меню Гастродома <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+              <a class="button gastro-reserve" data-gastro-menu aria-haspopup="dialog" href="https://hranitelbaikala.myresto.online/" target="_blank" rel="noopener noreferrer">Меню Гастродома <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
               <button type="button" class="button gastro-menu" id="banquet-calculator" data-banquet aria-haspopup="dialog">Банкетное меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
               <a class="button gastro-reserve" id="gastro-booking" href="tel:+79951652878" aria-label="Забронировать столик по телефону">
                 Забронировать столик <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
@@ -163,6 +163,7 @@
         </div>
       </section>
       <div id="banquet-menu-builder"></div>
+      <div id="gastro-menu-browser"></div>
       <details class="event-card" id="conference">
         <summary>
           <img src="photos/album-conf-1.webp" alt="" loading="lazy" decoding="async">

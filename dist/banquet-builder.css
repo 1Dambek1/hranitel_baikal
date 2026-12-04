@@ -23,7 +23,7 @@ h2:focus { outline:none; }
 
 .planner-body { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
 .planner-body > section { padding:16px 21px 23px; }
-p, h3, ul, dl, dd { margin:0; }
+p, h3, h4, ul, dl, dd { margin:0; }
 fieldset { border:0; margin:0; padding:0; min-width:0; }
 legend, .setting label { margin-bottom:8px; font-weight:700; font-size:15px; }
 .event-date { margin-bottom:12px; }
@@ -91,9 +91,11 @@ legend, .setting label { margin-bottom:8px; font-weight:700; font-size:15px; }
 .categories button { min-height:40px; padding:4px 11px; border:1px solid var(--line); border-radius:99px; white-space:nowrap; font-size:13px; color:var(--blue); }
 .categories button[aria-pressed='true'] { color:white; background:var(--blue); border-color:var(--blue); }
 #menu-status { margin-block:3px 8px; }
+.dish-group-title { margin:13px 0 6px; color:var(--blue); font:400 25px/1.1 Georgia,serif; }
+#dish-list > section:first-child .dish-group-title { margin-top:4px; }
 .dish { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:center; margin-bottom:6px; padding:11px; border:1px solid var(--line); border-radius:12px; background:#fff; transition:background .18s ease,border-color .18s ease; }
 .dish[data-picked='true'] { border-color:#adc4e1; background:#eef5fd; }
-.dish h3 { font-size:14px; line-height:1.28; overflow-wrap:anywhere; }
+.dish h4 { font-size:14px; line-height:1.28; overflow-wrap:anywhere; }
 .dish-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; margin-top:3px; }
 .dish-meta > span { font-size:13px; font-weight:650; color:var(--blue); }
 .dish details { color:var(--muted); font-size:12px; }
@@ -155,7 +157,7 @@ button:disabled { opacity:.43; cursor:default; }
   .planner-foot { padding-inline:12px; }
   #dishes { padding-inline:10px; }
   .dish { margin-bottom:4px; padding:6px 8px; gap:6px; border-radius:9px; }
-  .dish h3 { font-size:14px; }
+  .dish-group-title { margin:9px 0 5px; font-size:21px; }
   .dish-meta { gap:0 6px; margin-top:0; }
   .dish details summary { min-height:24px; padding-block:3px; }
   .dish .counter button, .dish .counter input { min-height:39px; }
