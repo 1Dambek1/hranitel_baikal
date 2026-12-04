@@ -110,6 +110,9 @@ button.add { min-height:43px; padding:4px 10px; border:0; border-radius:9px; col
 .review-date { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px; padding:7px 10px; border:1px solid var(--line); border-radius:11px; background:var(--cream); }
 .review-date .secondary { min-height:40px; }
 .review-contact { margin:12px 0; }
+.banquet-payment { margin:12px 0; padding:9px 11px; border:1px solid var(--line); border-radius:11px; background:var(--cream); }
+.banquet-payment h3 { font-size:14px; }
+.banquet-payment ol { margin:4px 0 0; padding-inline-start:20px; color:var(--muted); font-size:13px; }
 #lead-list li { align-items:start; }
 #lead-list a { flex:none; color:var(--blue); }
 #lead-list summary { padding:5px 0; color:var(--blue); cursor:pointer; }

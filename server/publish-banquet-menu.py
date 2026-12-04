@@ -1,10 +1,8 @@
+import csv
 import json
 import re
 from pathlib import Path
 from sys import argv
-
-import pdfplumber
-
 
 ROOT = Path(__file__).resolve().parents[1]
 CATEGORIES = {
@@ -17,6 +15,8 @@ CATEGORIES = {
 
 
 def read_menu(source):
+    import pdfplumber
+
     menu = {name: [] for name in CATEGORIES}
     with pdfplumber.open(source) as pdf:
         for page in pdf.pages:
@@ -62,12 +62,35 @@ def read_menu(source):
     return {'groups': groups}
 
 
+def apply_price_list(source, menu):
+    dishes = {dish['name']: dish for group in menu['groups'] for dish in group['dishes']}
+    updated = set()
+    with source.open(encoding='utf-8-sig', newline='') as file:
+        rows = csv.DictReader(file, delimiter=';')
+        if rows.fieldnames != ['Название', 'Выход, г', 'Цена, ₽']:
+            raise ValueError('В прайсе должны быть колонки «Название», «Выход, г», «Цена, ₽»')
+        for row in rows:
+            name, portion, price = (row.get(column, '') for column in rows.fieldnames)
+            if name not in dishes or name in updated or not re.fullmatch(r'[1-9]\d*(?:/[1-9]\d*)*', portion or '') \
+                    or not re.fullmatch(r'[1-9]\d{0,6}', price or ''):
+                raise ValueError(f'Некорректная или повторная позиция в прайсе: {name}')
+            dishes[name].update(portion=portion, price=int(price))
+            updated.add(name)
+    if updated != dishes.keys():
+        raise ValueError('В прайсе отсутствуют позиции: ' + ', '.join(sorted(dishes.keys() - updated)))
+    return menu
+
+
 def main():
-    source = Path(argv[1]) if len(argv) > 1 else ROOT / 'menu' / 'banquet-menu.pdf'
+    source = Path(argv[1]) if len(argv) > 1 else ROOT / 'menu' / 'banquet-prices.csv'
     output = Path(argv[2]) if len(argv) > 2 else ROOT / 'dist' / 'banquet-menu.json'
-    menu = read_menu(source)
-    if output.exists():
-        previous = json.loads(output.read_text(encoding='utf-8'))
+    previous = json.loads(output.read_text(encoding='utf-8')) if output.exists() else None
+    if source.suffix.lower() == '.csv':
+        base = previous if previous is not None else json.loads((ROOT / 'dist' / 'banquet-menu.json').read_text(encoding='utf-8'))
+        menu = apply_price_list(source, base)
+    else:
+        menu = read_menu(source)
+    if previous is not None:
         names = lambda data: {group['name']: {dish['name'] for dish in group['dishes']} for group in data['groups']}
         if names(previous) != names(menu):
             raise ValueError('Названия блюд изменились. Проверьте PDF перед публикацией')

@@ -1,5 +1,5 @@
-const numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
-const money = amount => numberFormat.format(amount) + ' ₽';
+import { formatBanquetOrder, money, selectedDateLabel } from './banquet-format.js?v=1';
+
 const rates = {
   weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
   weekend: { label: 'Выходные', minimum: 90000, free: 120000, rent: 30000, perGuest: 4000 },
@@ -13,10 +13,8 @@ const adminChat = 'https://max.ru/u/f9LHodD0cOJlXNaH5s3gV49D9JK49DI3uTDTXAfvkn4K
 const normalize = text => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').trim();
 const clamp = (value, min, max) => Math.min(max, Math.max(min, Math.trunc(value) || 0));
 const hotelDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
-const fullDay = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const monthName = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const dayLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-const selectedDateLabel = date => fullDay.format(new Date(date + 'T00:00:00Z')).replace(/\sг\.$/, '');
 
 function maxInitData() {
   return window.WebApp?.initData || new URLSearchParams(window.location.hash.slice(1)).get('WebAppData');
@@ -51,7 +49,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=9', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=10', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -113,6 +111,10 @@ export function mountBanquetBuilder(host, options = {}) {
             <input id="review-phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+7 999 000-00-00" aria-describedby="review-phone-note" required>
             <p class="note" id="review-phone-note">Администратор свяжется с вами по этой заявке</p>
           </div>
+          <div class="banquet-payment" aria-label="Что дальше">
+            <h3>Как оплатить банкет</h3>
+            <ol><li>Отправьте заявку в MAX</li><li>Согласуйте дату, меню и итоговую сумму</li><li>Оплатите по ссылке от администратора</li></ol>
+          </div>
           <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a></div>
           <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
         </section>
@@ -169,7 +171,7 @@ export function mountBanquetBuilder(host, options = {}) {
   let total = 0;
   let portions = 0;
   let opener;
-  let orderText = '';
+  let orderSummary;
   let pendingOrder;
   let reviewingOrder;
 
@@ -408,7 +410,7 @@ export function mountBanquetBuilder(host, options = {}) {
     const note = quote.missing ? 'Для закрытия зала нужно ещё ' + money(quote.missing) + ' к заказу. Меню можно отправить на согласование' :
       'Дата, меню и итоговая стоимость согласуются с Гастродомом';
     setText('review-note', note);
-    const lines = [...quantityByDish].map(([dish, qty]) => ({ name: dish.name, qty, price: money(qty * dish.price) }));
+    const lines = [...quantityByDish].map(([dish, qty]) => ({ name: dish.name, qty, subtotal: qty * dish.price }));
     const payload = { eventDate, guests, average, period, total, dishes: lines.map(({ name, qty }) => ({ name, qty })) };
     const fingerprint = JSON.stringify(payload);
     if (reviewingOrder?.fingerprint !== fingerprint) reviewingOrder = { payload, fingerprint, id: crypto.randomUUID?.() };
@@ -418,17 +420,11 @@ export function mountBanquetBuilder(host, options = {}) {
       const name = document.createElement('span');
       const price = document.createElement('strong');
       name.textContent = line.name + ' × ' + line.qty;
-      price.textContent = line.price;
+      price.textContent = money(line.subtotal);
       item.append(name, price);
       return item;
     }));
-    orderText = [
-      'Здравствуйте! Хочу согласовать банкет в Гастродоме «Хранитель Байкала».',
-      'Дата банкета — ' + selectedDateLabel(eventDate),
-      rate.label + ' · гостей ' + guests + ' · бюджет ' + money(average) + ' на гостя', '',
-      ...lines.map(line => line.name + ' × ' + line.qty + ' — ' + line.price), '',
-      'Итого за блюда — ' + money(total) + ' · ' + money(total / guests) + ' на гостя',
-    ].join('\n');
+    orderSummary = { eventDate, periodLabel: rate.label, guests, average, dishes: lines, total };
     setText('share-status', '');
     find('copy-fallback').hidden = true;
   }
@@ -440,9 +436,9 @@ export function mountBanquetBuilder(host, options = {}) {
     send.disabled = Boolean(pendingOrder);
     send.textContent = pendingOrder ? 'Отправляем…' : 'Отправить заявку';
     share.hidden = step !== 2 || Boolean(canSubmit);
-    const savedMessage = reviewingOrder?.notified ? ' отправлена администратору' : ' сохранена. Можно обсудить её в MAX';
+    const savedMessage = reviewingOrder?.notified ? ' отправлена. Дождитесь ответа администратора' : ' сохранена. Откройте MAX, чтобы согласовать банкет';
     setText('send-note', reference ? 'Заявка ' + reference + savedMessage : canSubmit ?
-      'Администратор уточнит дату и подтвердит банкет' : 'Текст заказа скопируется. Вставьте его в чат и отправьте');
+      'Администратор уточнит дату и подтвердит банкет' : 'Откройте чат, вставьте скопированный заказ и отправьте его');
     share.firstChild.textContent = reference ? 'Обсудить заказ ' : 'Открыть чат в MAX ';
     reviewPhone.readOnly = Boolean(reference || pendingOrder);
   }
@@ -555,10 +551,6 @@ export function mountBanquetBuilder(host, options = {}) {
     return lead;
   }
 
-  function orderWithPhone(phone, reference) {
-    return [reference && 'Заявка ' + reference, orderText, 'Телефон для связи — ' + phone].filter(Boolean).join('\n');
-  }
-
   async function submitRequest(payload) {
     const response = await fetch(options.orderUrl, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -607,7 +599,7 @@ export function mountBanquetBuilder(host, options = {}) {
 
   find('copy').addEventListener('click', () => {
     const phone = readPhone(reviewPhone);
-    if (phone) void copyOrder(orderWithPhone(phone, reviewingOrder?.reference));
+    if (phone) void copyOrder(formatBanquetOrder({ ...orderSummary, phone }));
   });
   send.addEventListener('click', async () => {
     if (pendingOrder || !reviewingOrder?.id) return;
@@ -649,7 +641,7 @@ export function mountBanquetBuilder(host, options = {}) {
     const phone = readPhone(reviewPhone);
     if (!phone) { event.preventDefault(); return; }
     const reference = reviewingOrder?.reference;
-    void copyOrder(reviewingOrder?.notified && reference ? 'Здравствуйте! Хочу обсудить заявку ' + reference + '\nДата банкета — ' + selectedDateLabel(eventDate) : orderWithPhone(phone, reference));
+    void copyOrder(reviewingOrder?.notified && reference ? 'Здравствуйте! Хочу обсудить заявку ' + reference + '\nДата банкета — ' + selectedDateLabel(eventDate) : formatBanquetOrder({ ...orderSummary, phone }));
     openMaxChat(event);
   });
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
@@ -681,7 +673,7 @@ export function mountBanquetBuilder(host, options = {}) {
 export async function showBanquetLeads(host, orderUrl) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=9', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=10', import.meta.url).href}">
     <dialog aria-labelledby="lead-heading">
       <header class="planner-head"><div class="headline"><h2 id="lead-heading">Заявки Гастродома</h2><button class="close" type="button" aria-label="Закрыть">×</button></div></header>
       <main class="planner-body"><section><p id="leads-status" class="note" role="status">Загружаем заявки…</p><ul class="order-lines" id="lead-list"></ul></section></main>

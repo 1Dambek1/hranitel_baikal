@@ -20,9 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - name: Read current prices from the banquet menu
-        run: |
-          python -m pip install pdfplumber==0.11.9
-          python server/publish-banquet-menu.py
+        run: python server/publish-banquet-menu.py
       - name: Apply the public mini-app settings
         env:
           BAIKAL_ADMIN_PHONE: ${{ vars.BAIKAL_ADMIN_PHONE }}
