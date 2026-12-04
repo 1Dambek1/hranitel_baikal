@@ -1,25 +1,8 @@
 import { showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=1';
+import { tableRequestText } from './banquet-format.js?v=2';
 
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2, minimumFractionDigits: 0 });
-
-export function tableRequestText({ date, time, guests, phone, table, seating, dishes }) {
-  const lines = dishes.map(({ name, quantity, portion, price }) =>
-    name + ' × ' + quantity + (portion ? ' · ' + portion : '') + (Number.isFinite(price) ? ' — ' + rubles.format(price * quantity) : ''));
-  const total = dishes.length && dishes.every(dish => Number.isFinite(dish.price))
-    ? 'Итого по меню — ' + rubles.format(dishes.reduce((sum, dish) => sum + dish.price * dish.quantity, 0)) : '';
-  return [
-    'Заявка на столик · Гастродом «Хранитель Байкала»',
-    'Дата — ' + date.split('-').reverse().join('.'),
-    'Время — ' + time + ' по Листвянке',
-    'Гостей — ' + guests,
-    table && 'Желаемый столик — № ' + table,
-    seating && 'Пожелание — ' + seating,
-    'Телефон для связи — ' + phone,
-    lines.length ? '\nБлюда:\n' + lines.join('\n') : 'Блюда выберут в ресторане',
-    total,
-  ].filter(Boolean).join('\n');
-}
 
 function normalizePhone(raw) {
   let digits = raw.replace(/\D/g, '');
