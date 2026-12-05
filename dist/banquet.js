@@ -8,7 +8,7 @@
   const managerChat = 'https://max.ru/u/f9LHodD0cOJlXNaH5s3gV49D9JK49DI3uTDTXAfvkn4KZvPpHy6fx-TLPPY';
   let builder;
   let gastro;
-  let table;
+  let tableLoading;
   let openedLeads = false;
 
   const conference = document.querySelector('.equipment-calculator');
@@ -43,22 +43,28 @@
 
   async function getGastro() {
     if (!gastro) {
-      const { mountGastroMenu } = await import('./gastro-menu.js?v=10');
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=11');
       gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
     }
     return gastro;
   }
 
+  function getTable() {
+    tableLoading ??= import('./table-reservation.js?v=10').then(({ mountTableReservation }) =>
+      mountTableReservation(tableHost, {
+        orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
+        clearDishes: () => gastro?.clearBasket(),
+        chooseDishes: (from, booking) => { void getGastro().then(menu => menu.open(from, booking)).catch(booking.onClose); },
+      })).catch(error => {
+      tableLoading = undefined;
+      throw error;
+    });
+    return tableLoading;
+  }
+
   async function openTable(trigger) {
     try {
-      if (!table) {
-        const { mountTableReservation } = await import('./table-reservation.js?v=9');
-        table ??= mountTableReservation(tableHost, {
-          orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
-          clearDishes: () => gastro?.clearBasket(),
-          chooseDishes: (from, booking) => { void getGastro().then(menu => menu.open(from, booking)).catch(booking.onClose); },
-        });
-      }
+      const table = await getTable();
       await table.open(trigger);
       void getGastro().then(menu => menu.prepare()).catch(() => {});
     } catch { location.assign('tel:+79951652878'); }
@@ -79,7 +85,11 @@
   for (const button of document.querySelectorAll('[data-banquet]')) {
     button.addEventListener('click', event => { void openBanquet(event.currentTarget); });
   }
-  document.querySelector('#gastro-booking')?.addEventListener('click', event => {
+  const bookingButton = document.querySelector('#gastro-booking');
+  for (const event of ['pointerenter', 'pointerdown', 'focusin']) {
+    bookingButton?.addEventListener(event, () => { void getTable().catch(() => {}); }, { passive: true });
+  }
+  bookingButton?.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     void openTable(event.currentTarget);

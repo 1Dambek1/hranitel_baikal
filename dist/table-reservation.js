@@ -14,11 +14,19 @@ function normalizePhone(raw) {
 export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDishes, clearDishes }) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=7', import.meta.url)}">
+    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=8', import.meta.url)}">
     <dialog aria-labelledby="table-title">
       <header><h2 id="table-title" tabindex="-1">Забронировать столик</h2><button class="close" type="button" aria-label="Закрыть бронь столика">×</button></header>
       <form>
         <p class="hint">Гастродом открыт с 10:00 до 22:00</p>
+        <details class="booking-help">
+          <summary>Как забронировать столик</summary>
+          <ol>
+            <li>Укажите дату, время и число гостей. Форма проверит свободные столики в iiko.</li>
+            <li>Выберите столик и укажите телефон. По нему администратор сможет с вами связаться.</li>
+            <li>Перейдите к меню. Можно добавить блюда или отправить заявку без предзаказа.</li>
+          </ol>
+        </details>
         <div class="fields">
           <label>Дата<input type="date" name="date" required></label>
           <label>Время<input type="time" name="time" min="10:00" max="21:59" required></label>
@@ -27,8 +35,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
           <label>Пожелания<input type="text" name="seating" maxlength="140" placeholder="Например, у окна"></label>
         </div>
         <div class="table-picker">
-          <label>Столик<select name="table" disabled></select></label>
-          <p class="table-status" role="status">Выберите дату и время</p>
+          <label>Столик<select name="table" aria-describedby="table-availability" disabled></select></label>
+          <p class="table-status" id="table-availability" role="status">Укажите дату, время и число гостей</p>
           <button type="button" class="table-retry" hidden>Обновить столики</button>
         </div>
         <button class="primary continue" type="submit">Перейти к меню</button>
@@ -82,6 +90,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   let availability;
   let availabilityRequest;
   let availabilityTimer;
+  let selectedTable = '';
 
   function slot() {
     return { date: dateField.value, time: timeField.value, guests: guestField.valueAsNumber };
@@ -92,26 +101,35 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     return ['№ ' + table.number, title, table.section, 'мест: ' + table.seats].filter(Boolean).join(' · ');
   }
 
-  function setTables(data, selected) {
+  function setTables(data) {
     availability = data;
     const live = data?.status === 'live';
     const tables = live ? data.tables : [];
-    tableField.replaceChildren(new Option(live ? 'Выберите свободный столик' : '—', ''));
+    let placeholder = 'Выберите дату и время';
+    if (live) placeholder = tables.length ? 'Выберите столик' : 'Нет свободных столиков';
+    if (data?.status === 'loading') placeholder = 'Проверяем…';
+    if (data?.status === 'unavailable') placeholder = 'Подберёт администратор';
+    tableField.replaceChildren(new Option(placeholder, ''));
     for (const table of tables) tableField.add(new Option(tableLabel(table), String(table.number)));
-    tableField.value = tables.some(table => String(table.number) === selected) ? selected : '';
+    tableField.value = tables.some(table => String(table.number) === selectedTable) ? selectedTable : '';
+    if (live) selectedTable = tableField.value;
     tableField.required = live && tables.length > 0;
     tableField.disabled = !tableField.required;
-    next.disabled = !availability || availability.status === 'loading' || (live && !tables.length);
+    next.disabled = !data || data.status === 'loading' || (live && !tables.length);
     retryTables.hidden = data?.status !== 'unavailable';
-    tableStatus.textContent = !data ? 'Выберите дату и время' : data.status === 'loading' ? 'Проверяем свободные столики…' :
-      live ? (tables.length ? '' : 'Свободных столиков на это время нет. Попробуйте другое время') :
+    tableStatus.textContent = !data ? 'Укажите дату, время и число гостей' : data.status === 'loading' ? 'Запрашиваем столики в iiko…' :
+      live ? (tables.length ? 'Свободных столиков по данным iiko: ' + tables.length : 'На это время нет свободных столиков для вашей компании. Выберите другое время.') :
       'Свободные столики из iiko пока недоступны. Можно оставить заявку администратору';
   }
 
-  function refreshTables() {
+  function cancelAvailability() {
     window.clearTimeout(availabilityTimer);
     availabilityRequest?.abort();
-    const selection = tableField.value;
+    availabilityRequest = undefined;
+  }
+
+  function refreshTables() {
+    cancelAvailability();
     if (!dateField.value || !timeField.value || !dateField.validity.valid || !timeField.validity.valid || !guestField.validity.valid) {
       setTables(null);
       return;
@@ -119,22 +137,24 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     const request = new AbortController();
     availabilityRequest = request;
     setTables({ status: 'loading' });
+    const url = new URL(orderUrl, document.baseURI);
+    url.search = new URLSearchParams({ action: 'available_tables', ...slot() });
     availabilityTimer = window.setTimeout(async () => {
-      const url = new URL(orderUrl, document.baseURI);
-      url.search = new URLSearchParams({ action: 'available_tables', ...slot() });
+      const deadline = window.setTimeout(() => request.abort(), 14000);
       try {
-        const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10500)]);
-        const response = await fetch(url, { signal });
+        const response = await fetch(url, { signal: request.signal });
         const result = await response.json();
-        if (request.signal.aborted) return;
+        if (availabilityRequest !== request) return;
         if (result.code === 'invalid_table_slot') {
           setTables(null);
           tableStatus.textContent = 'Выберите время позже текущего';
           return;
         }
-        setTables(result.status === 'live' && Array.isArray(result.tables) ? result : { status: 'unavailable' }, selection);
+        setTables(response.ok && result.status === 'live' && Array.isArray(result.tables) ? result : { status: 'unavailable' });
       } catch {
-        if (!request.signal.aborted) setTables({ status: 'unavailable' });
+        if (availabilityRequest === request) setTables({ status: 'unavailable' });
+      } finally {
+        window.clearTimeout(deadline);
       }
     }, 170);
   }
@@ -175,6 +195,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   }
 
   phoneField.addEventListener('input', () => phoneField.setCustomValidity(''));
+  tableField.addEventListener('change', () => { selectedTable = tableField.value; });
   retryTables.addEventListener('click', refreshTables);
   for (const field of [dateField, timeField, guestField]) field.addEventListener('input', refreshTables);
   form.addEventListener('submit', event => {
@@ -262,6 +283,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   view.querySelector('.edit-visit').addEventListener('click', () => { showStep(false); refreshTables(); });
   view.querySelector('.close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    cancelAvailability();
     if (!choosing) trigger?.focus({ preventScroll: true });
     choosing = false;
   });

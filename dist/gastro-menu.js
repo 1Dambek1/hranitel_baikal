@@ -133,12 +133,16 @@ export function mountGastroMenu(host, openBanquet, openTable) {
       matches ||= !section.hidden;
     }
     toolbar.hidden = Boolean(query) || !groups.length;
+    showSearchStatus(matches);
+    body.scrollTop = 0;
+    navigator.refresh();
+  }
+
+  function showSearchStatus(matches) {
     if (groups.length) {
       status.hidden = matches && !savedMenu;
       status.textContent = matches ? 'Показано сохранённое меню' : 'Ничего не нашли. Попробуйте другое название';
     }
-    body.scrollTop = 0;
-    navigator.refresh();
   }
 
   function dishCard(dish, firstRow) {
@@ -151,7 +155,7 @@ export function mountGastroMenu(host, openBanquet, openTable) {
     if (dish.thumbnail) {
       const image = document.createElement('img');
       image.alt = '';
-      image.loading = firstRow ? 'eager' : 'lazy';
+      image.loading = 'lazy';
       if (firstRow) image.fetchPriority = 'high';
       image.decoding = 'async';
       image.src = dish.thumbnail;
@@ -326,8 +330,7 @@ export function mountGastroMenu(host, openBanquet, openTable) {
     const snapshot = JSON.stringify(data);
     const scrollTop = body.scrollTop;
     if (snapshot === renderedMenu) {
-      filter();
-      body.scrollTop = scrollTop;
+      showSearchStatus(groups.some(({ section }) => !section.hidden));
       return;
     }
     renderedMenu = snapshot;
