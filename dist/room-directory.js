@@ -23,6 +23,7 @@ const setViewerActions = (() => {
   const calendarLabel = document.querySelector('#calendar-context');
   const calendarBody = calendar.querySelector('.calendar-body');
   const calendarSuggestion = document.querySelector('#calendar-suggestion');
+  const calendarRetry = document.querySelector('#calendar-retry');
   const calendarFilter = document.querySelector('#calendar-free-only');
   const monthLabel = document.querySelector('#calendar-month-label');
   const monthName = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -221,10 +222,12 @@ const setViewerActions = (() => {
   function updateApply() {
     const ready = !calendarLoading && canStay(dayStart, dayEnd);
     const closed = calendarContext && isUnderMaintenance(calendarContext.number);
-    const categoryOnly = calendarContext?.roomId && !closed && !currentAvailability()?.rooms[calendarContext.number];
-    calendarAction.hidden = !ready && (calendarLoading || !categoryOnly);
-    calendarAction.textContent = !calendarContext ? 'Показать свободные номера' : ready ? 'Перейти к бронированию' : 'Проверить даты в ECVI';
-    calendarFilter.hidden = Boolean(closed || categoryOnly || calendarLoading);
+    const snapshot = currentAvailability();
+    const canOpenForm = !closed && (!snapshot || (calendarContext && !snapshot.rooms[calendarContext.number]));
+    calendarAction.hidden = !ready && (calendarLoading || !canOpenForm);
+    calendarAction.textContent = ready ? (calendarContext ? 'Перейти к бронированию' : 'Показать свободные номера') : 'Проверить даты в форме отеля';
+    calendarFilter.hidden = Boolean(closed || canOpenForm || calendarLoading);
+    calendarRetry.hidden = Boolean(snapshot || closed || calendarLoading);
     calendarArrival.querySelector('strong').textContent = dayStart ? shortStayDay.format(dayStart) : 'Выберите дату';
     calendarDeparture.querySelector('strong').textContent = dayEnd ? shortStayDay.format(dayEnd) : 'Выберите дату';
     calendarArrival.setAttribute('aria-pressed', String(editingDate === 'arrival'));
@@ -349,11 +352,16 @@ const setViewerActions = (() => {
     if (calendarContext && isUnderMaintenance(calendarContext.number)) return '';
     if (calendarLoading) return 'Проверяем наличие';
     const snapshot = currentAvailability();
-    if (calendarContext && !snapshot?.rooms[calendarContext.number]) return 'Наличие можно проверить по категории в ECVI';
-    if (!snapshot) return 'Наличие пока не загрузилось. Откройте календарь чуть позже';
+    if (!snapshot) return 'Не удалось загрузить даты';
+    if (calendarContext && !snapshot.rooms[calendarContext.number]) {
+      return calendarContext.roomId ? 'Даты доступны в форме отеля по категории' : 'Проверьте даты в форме отеля';
+    }
     if (canStay(dayStart, dayEnd)) return '';
     if (editingDate === 'departure') return 'Выберите день выезда';
-    return calendarDays.querySelector('button:not([aria-disabled])') ? 'Выберите день заезда' : 'В этом месяце нет свободных дат';
+    if (calendarDays.querySelector('button:not([aria-disabled])')) return 'Выберите день заезда';
+    const covered = [...calendarDays.querySelectorAll('button[data-day]')].some(day =>
+      Number(day.dataset.day) >= firstNight && day.dataset.night !== 'unknown');
+    return covered ? 'В этом месяце нет свободных дат' : 'На этот месяц пока нет данных';
   }
 
   function restoreDates(snapshot, dates) {
@@ -377,23 +385,24 @@ const setViewerActions = (() => {
     editingDate = 'arrival';
     currentMonth = monthStart(firstNight);
     const initial = currentAvailability();
-    calendarLoading = !initial;
+    calendarLoading = !initial && !(context && isUnderMaintenance(context.number));
     onlyFreeDays = false;
     calendarFilter.setAttribute('aria-pressed', 'false');
     calendarLabel.textContent = context ? 'Номер ' + roomKeyLabel(context.number) : 'Все этажи';
     if (initial) restoreDates(initial, dates);
     showMonth();
-    calendar.showModal();
+    if (!calendar.open) calendar.showModal();
     calendarBody.scrollTop = 0;
+    if (!calendarLoading) return;
     await refreshAvailability();
     if (!calendar.open || openId !== calendarOpenId) return;
     calendarLoading = false;
     const snapshot = currentAvailability();
-    if (initial && snapshot === initial) return;
-    if (snapshot) restoreDates(snapshot, dayEnd ? selectedRange() : dayStart ? { arrival: isoDay(dayStart) } : dates);
+    if (snapshot) restoreDates(snapshot, dates);
     showMonth();
   }
 
+  calendarRetry.addEventListener('click', () => void openCalendar(calendarContext));
   calendarAction.addEventListener('click', () => {
     if (canStay(dayStart, dayEnd)) {
       const range = selectedRange();
@@ -404,7 +413,7 @@ const setViewerActions = (() => {
         setStayRange(range);
         openCatalog();
       }
-    } else if (calendarContext?.roomId && !isUnderMaintenance(calendarContext.number) && !currentAvailability()?.rooms[calendarContext.number]) {
+    } else if (!calendarAction.hidden && (!calendarContext || !isUnderMaintenance(calendarContext.number))) {
       calendar.close();
       openBooking(calendarContext, null, openCalendar);
     } else {

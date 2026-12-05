@@ -7,6 +7,19 @@ try {
 } catch {
   data = { status: 'unavailable' };
 }
+if (data.status !== 'live' && process.env.ECVI_PREVIOUS_AVAILABILITY_URL) {
+  console.warn('::warning::ECVI did not return calendar data');
+  try {
+    const response = await fetch(process.env.ECVI_PREVIOUS_AVAILABILITY_URL, { signal: AbortSignal.timeout(5000) });
+    const previous = response.ok ? await response.json() : null;
+    const age = Date.now() - Date.parse(previous?.checkedAt);
+    if (previous?.status === 'live' && age >= 0 && age < 2 * 60 * 60_000 && previous.rooms && previous.nights) {
+      data = previous;
+    }
+  } catch {
+    // The calendar shows the retry and hotel form if both reads failed.
+  }
+}
 const target = process.argv[2] ?? new URL('../dist/availability.json', import.meta.url);
 const json = JSON.stringify(data);
 await writeFile(target, json + '\n');

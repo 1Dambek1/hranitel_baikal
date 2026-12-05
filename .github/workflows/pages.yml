@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '13,33,53 * * * *'
 permissions:
   actions: read
   contents: read
@@ -44,6 +44,7 @@ jobs:
           NODE
       - name: Read availability from ECVI
         env:
+          ECVI_PREVIOUS_AVAILABILITY_URL: https://1dambek1.github.io/hranitel_baikal/availability.json
           ECVI_PMS_BASE_URL: https://ecvi.rt.ru/pmsapi
           ECVI_HOTEL_ID: '50'
           ECVI_SEGMENT_ID: '195'

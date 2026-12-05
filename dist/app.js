@@ -142,9 +142,9 @@ let activeFloor = -1;
 let activeFloorPhotos = [];
 let stayRange = null;
 let freeOnly = false;
-let availabilityData = JSON.parse(document.querySelector('#hotel-availability').textContent);
+const availabilityLifetime = 2 * 60 * 60_000;
+let availabilityData = parseAvailability(JSON.parse(document.querySelector('#hotel-availability').textContent));
 let availabilityRequest;
-let lastAvailabilityRequest = currentAvailability() ? Date.now() : 0;
 
 function stayLabel(range) {
   const start = Date.parse(range.arrival);
@@ -155,22 +155,40 @@ function stayLabel(range) {
 
 function refreshAvailability() {
   if (availabilityRequest) return availabilityRequest;
-  if (Date.now() - lastAvailabilityRequest < 60_000) return Promise.resolve();
-  lastAvailabilityRequest = Date.now();
-  availabilityRequest = fetch('./availability.json', { cache: 'no-store', signal: AbortSignal.timeout?.(2400) })
-    .then(response => response.ok ? response.json() : null)
-    .then(data => {
-      if (data?.status === 'live' && data.nights && data.rooms && Number.isFinite(Date.parse(data.checkedAt))) {
-        availabilityData = data;
-      }
-    })
-    .catch(() => {})
+  if (currentAvailability()) return Promise.resolve();
+  availabilityRequest = (async () => {
+    const snapshot = await readAvailability('./availability.json', 3500);
+    availabilityData = snapshot ??
+      await readAvailability('https://hranitel-baikala.vercel.app/api/room-availability', 11000);
+  })()
     .finally(() => { availabilityRequest = null; });
   return availabilityRequest;
 }
 
+async function readAvailability(url, timeout) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    return response.ok ? parseAvailability(await response.json()) : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function parseAvailability(snapshot) {
+  const checkedAt = Date.parse(snapshot?.checkedAt);
+  const age = Date.now() - checkedAt;
+  const today = localHotelDay.format(new Date());
+  if (snapshot?.status !== 'live' || !(age >= -60_000 && age < availabilityLifetime) ||
+      !snapshot.rooms || !Object.keys(snapshot.nights ?? {}).some(day => day >= today && Array.isArray(snapshot.nights[day]))) return null;
+  return { ...snapshot, expiresAt: checkedAt + availabilityLifetime };
+}
+
 function currentAvailability() {
-  return availabilityData && Date.now() - Date.parse(availabilityData.checkedAt) <= 120 * 60_000 ? availabilityData : null;
+  return availabilityData?.expiresAt > Date.now() ? availabilityData : null;
 }
 
 function nightAvailability(day, snapshot = currentAvailability()) {
