@@ -1,4 +1,5 @@
 import { tableRequestText } from './banquet-format.js?v=2';
+import { openVenueChat, showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=2';
 
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2, minimumFractionDigits: 0 });
@@ -13,7 +14,7 @@ function normalizePhone(raw) {
 export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDishes, clearDishes }) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=6', import.meta.url)}">
+    <link rel="stylesheet" href="${new URL('./table-reservation.css?v=7', import.meta.url)}">
     <dialog aria-labelledby="table-title">
       <header><h2 id="table-title" tabindex="-1">Забронировать столик</h2><button class="close" type="button" aria-label="Закрыть бронь столика">×</button></header>
       <form>
@@ -37,11 +38,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
         <ul class="review-dishes"></ul>
         <p class="review-total" hidden></p>
         <p class="feedback" role="status" hidden></p>
-        <section class="table-payment" aria-label="Оплата заказа" hidden>
-          <img width="180" height="180" alt="QR-код оплаты заказа" hidden>
-          <p class="hint" hidden>Наведите камеру телефона на QR-код</p>
-          <a class="primary online-pay" target="_blank" rel="noopener noreferrer"></a>
-        </section>
+        ${venuePaymentMarkup}
         <div class="manual" hidden><button class="secondary copy" type="button">Скопировать заявку</button><textarea aria-label="Текст заявки" rows="5" readonly hidden></textarea></div>
         <a class="secondary admin" target="_blank" rel="noopener noreferrer" hidden>Открыть чат администратора</a>
         <button class="primary submit" type="button">Забронировать столик</button>
@@ -75,10 +72,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   const admin = view.querySelector('.admin');
   admin.href = chatUrl;
   const editActions = view.querySelector('.review-actions');
-  const paymentPanel = view.querySelector('.table-payment');
-  const paymentLink = view.querySelector('.online-pay');
-  const paymentQr = paymentPanel.querySelector('img');
-  const paymentHint = paymentPanel.querySelector('p');
+  const paymentPanel = view.querySelector('.venue-payment');
   let trigger;
   let choosing = false;
   let pending = false;
@@ -157,12 +151,16 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     }));
     const total = view.querySelector('.review-total');
     total.hidden = !dishes.length;
-    total.textContent = dishes.length ? 'Итого · ' + rubles.format(dishes.reduce((sum, dish) => sum + dish.price * dish.quantity, 0)) : '';
+    total.textContent = dishes.length ? 'Итого · ' + rubles.format(dishesTotal(dishes)) : '';
     submit.hidden = editActions.hidden = false;
     submit.textContent = request.table ? 'Забронировать столик' : 'Сохранить заявку';
     paymentPanel.hidden = true;
     clearFeedback();
     showStep(true);
+  }
+
+  function dishesTotal(dishes) {
+    return dishes.reduce((sum, dish) => sum + dish.price * dish.quantity, 0);
   }
 
   function clearFeedback() {
@@ -227,21 +225,20 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
         return;
       }
       const confirmed = result.reservation === 'confirmed';
-      const notice = result.notified ? 'Администратор получил заявку в MAX' :
+      const notice = result.notified ? 'Уведомление отправлено администратору в MAX' :
         'Заявка сохранена. Доставку сообщения не удалось подтвердить';
       report(confirmed ? 'Столик забронирован. ' + notice : notice + '. Администратор подтвердит столик');
       submit.hidden = editActions.hidden = true;
-      if (confirmed && result.payment?.url && result.payment.amount > 0) {
-        paymentLink.href = result.payment.url;
-        paymentLink.textContent = 'Оплатить по СБП · ' + rubles.format(result.payment.amount / 100);
-        const qr = result.payment.qr;
-        paymentQr.hidden = paymentHint.hidden = typeof qr !== 'string' || !qr.startsWith('data:image/gif;base64,');
-        if (!paymentQr.hidden) paymentQr.src = qr;
-        paymentPanel.hidden = false;
+      const amount = dishesTotal(request.dishes);
+      if (result.notified && amount > 0) {
+        showVenuePayment(paymentPanel, { chatUrl, payment: result.payment, amount,
+          hint: confirmed ? 'Введите сумму в банке. Администратор проверит перевод' :
+            'После подтверждения столика введите сумму в банке. Перевод проверит администратор' });
+        admin.hidden = true;
+        feedback.scrollIntoView({ block: 'start' });
       }
       clearDishes?.();
       form.reset();
-      if (result.notified && paymentPanel.hidden) openAdminChat();
     } catch {
       report('Заявку пока не удалось сохранить. Её можно отправить в личный чат или позвонить');
       manual.hidden = false;
@@ -268,17 +265,9 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     if (!choosing) trigger?.focus({ preventScroll: true });
     choosing = false;
   });
-  function openAdminChat(event) {
-    const bridge = window.WebApp;
-    if (bridge?.platform && bridge.platform !== 'web' && typeof bridge.openMaxLink === 'function') {
-      try { bridge.openMaxLink(chatUrl); event?.preventDefault(); return; }
-      catch { /* Fall back to the public contact link. */ }
-    }
-    if (!event) location.assign(bridge?.platform === 'web' ? chatUrl.replace('https://max.ru/', 'https://web.max.ru/') : chatUrl);
-  }
   admin.addEventListener('click', event => {
     if (!manual.hidden) void copyRequest();
-    openAdminChat(event);
+    openVenueChat(event);
   });
 
   function showStep(isReview) {

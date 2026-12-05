@@ -27,7 +27,7 @@
     trigger.disabled = true;
     try {
       if (!builder) {
-        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=18');
+        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=19');
         builder ??= mountBanquetBuilder(host, { orderUrl });
       }
       status.hidden = true;
@@ -52,7 +52,7 @@
   async function openTable(trigger) {
     try {
       if (!table) {
-        const { mountTableReservation } = await import('./table-reservation.js?v=8');
+        const { mountTableReservation } = await import('./table-reservation.js?v=9');
         table ??= mountTableReservation(tableHost, {
           orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
           clearDishes: () => gastro?.clearBasket(),
@@ -71,7 +71,7 @@
     const managerHost = document.createElement('div');
     document.body.append(managerHost);
     try {
-      const { showBanquetLeads } = await import('./banquet-builder.js?v=18');
+      const { showBanquetLeads } = await import('./banquet-builder.js?v=19');
       await showBanquetLeads(managerHost, orderUrl);
     } catch { managerHost.remove(); }
   }

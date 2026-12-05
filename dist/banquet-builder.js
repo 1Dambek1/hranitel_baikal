@@ -1,6 +1,7 @@
 import { formatBanquetOrder, money, selectedDateLabel } from './banquet-format.js?v=1';
 import { connectMenuSections } from './menu-sections.js?v=1';
 import { createMenuCache } from './menu-cache.js?v=1';
+import { showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=2';
 
 const rates = {
   weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
@@ -53,7 +54,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=15', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=16', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -122,11 +123,7 @@ export function mountBanquetBuilder(host, options = {}) {
             <input id="review-phone" type="tel" autocomplete="tel" maxlength="24" placeholder="+7 999 000-00-00" aria-describedby="review-phone-note" required>
             <p class="note" id="review-phone-note">Администратор свяжется с вами по этой заявке</p>
           </div>
-          <div class="banquet-payment" aria-label="Что дальше">
-            <h3>Как оплатить банкет</h3>
-            <ol><li>Отправьте заявку</li><li>Дождитесь звонка администратора</li><li>Согласуйте дату, меню и оплату</li></ol>
-          </div>
-          <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a></div>
+          ${venuePaymentMarkup}
           <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
         </section>
       </main>
@@ -155,6 +152,7 @@ export function mountBanquetBuilder(host, options = {}) {
   const menuSections = connectMenuSections(body, menuTools, find('categories'), list);
   const share = find('share');
   const send = find('send-order');
+  const paymentPanel = view.querySelector('.venue-payment');
   const dateToggle = find('event-date-toggle');
   const calendar = find('event-calendar');
   const eventDays = find('event-days');
@@ -194,7 +192,6 @@ export function mountBanquetBuilder(host, options = {}) {
   const draftBudget = () => guests * average;
   const budgetRange = find('budget-range');
   const budgetAmount = find('budget-amount');
-  find('contact').href = options.gastroPhone ?? 'tel:+79951652878';
 
   function renderEventCalendar() {
     const today = hotelDay.format(new Date());
@@ -487,12 +484,19 @@ export function mountBanquetBuilder(host, options = {}) {
     send.disabled = Boolean(pendingOrder);
     send.textContent = pendingOrder ? 'Отправляем…' : 'Отправить заявку';
     share.hidden = step !== 2 || Boolean(canSubmit) || reviewingOrder?.notified === true;
-    const savedMessage = reviewingOrder?.notified ? ' отправлена администратору в MAX' :
+    const savedMessage = reviewingOrder?.notified ? ' · уведомление отправлено администратору в MAX' :
       ' сохранена. Доставку сообщения не удалось подтвердить';
     setText('send-note', reference ? 'Заявка ' + reference + savedMessage : canSubmit ?
       '' : 'Откройте чат, вставьте скопированный заказ и отправьте его');
     share.firstChild.textContent = 'Открыть чат в MAX ';
     reviewPhone.readOnly = Boolean(reference || pendingOrder);
+    if (step === 2 && reference && reviewingOrder.notified) {
+      if (paymentPanel.hidden) {
+        showVenuePayment(paymentPanel, { chatUrl: adminChat,
+          hint: 'После согласования банкета введите в банке сумму, которую назвал администратор' });
+        paymentPanel.scrollIntoView({ block: 'nearest' });
+      }
+    } else paymentPanel.hidden = true;
   }
 
   function showStep(next, focus = true) {
@@ -656,10 +660,6 @@ export function mountBanquetBuilder(host, options = {}) {
     openMaxChat(event);
   });
 
-  find('copy').addEventListener('click', () => {
-    const phone = readPhone(reviewPhone);
-    if (phone) void copyOrder(formatBanquetOrder({ ...orderSummary, phone }));
-  });
   send.addEventListener('click', async () => {
     if (pendingOrder || !reviewingOrder?.id) return;
     if (eventDate < hotelDay.format(new Date())) { pickEventDate('Выберите актуальную дату'); return; }
