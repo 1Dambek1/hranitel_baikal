@@ -52,7 +52,7 @@
   async function openTable(trigger) {
     try {
       if (!table) {
-        const { mountTableReservation } = await import('./table-reservation.js?v=7');
+        const { mountTableReservation } = await import('./table-reservation.js?v=8');
         table ??= mountTableReservation(tableHost, {
           orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
           clearDishes: () => gastro?.clearBasket(),

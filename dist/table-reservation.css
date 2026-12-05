@@ -21,6 +21,12 @@ label { min-width:0; color:var(--ink); font-weight:700; font-size:13px; }
 label small { display:block; margin-top:3px; color:var(--muted); font-weight:500; }
 label small:empty { display:none; }
 .table-picker { padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#e2e7ec; }
+.table-status { margin-top:4px; color:var(--muted); font-size:12px; }
+.table-status:empty { display:none; }
+.table-retry { min-height:34px; padding:3px 0; border:0; background:none; color:var(--ink); text-decoration:underline; font-size:13px; font-weight:700; }
+.table-payment { display:grid; justify-items:center; gap:7px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fcfaf5; }
+.table-payment img { max-width:100%; height:auto; border:6px solid white; border-radius:10px; image-rendering:pixelated; }
+.table-payment .primary { width:100%; }
 input,select,textarea { display:block; min-width:0; width:100%; min-height:40px; margin-top:3px; padding:7px; border:1px solid var(--line); border-radius:8px; background:#fcfaf5; color:var(--text); font-size:16px; }
 .review-summary { color:var(--ink); font-weight:700; }
 .review-dishes { margin:0; padding:8px 8px 8px 25px; border-block:1px solid var(--line); font-size:14px; }
