@@ -488,7 +488,7 @@ export function mountGastroMenu(host, openBanquet, openTable) {
     reservation = undefined;
     basketSheet.close();
     dialog.close();
-    onReview(lines.map(({ dish, quantity }) => ({ name: dish.name, quantity, portion: dish.portion, price: dish.price })));
+    onReview(lines.map(({ dish, quantity }) => ({ id: dish.id, name: dish.name, quantity, portion: dish.portion, price: dish.price })));
   });
   view.querySelector('.basket-copy').addEventListener('click', async () => {
     const lines = selectedDishes();

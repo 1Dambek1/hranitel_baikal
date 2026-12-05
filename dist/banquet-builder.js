@@ -1,13 +1,13 @@
 import { formatBanquetOrder, money, selectedDateLabel } from './banquet-format.js?v=1';
 import { connectMenuSections } from './menu-sections.js?v=1';
 import { createMenuCache } from './menu-cache.js?v=1';
-import { showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=1';
 
 const rates = {
-  season: { label: 'Праздничные дни', minimum: 115000, free: 150000, rent: 35000, perGuest: 5000 },
-  weekend: { label: 'Выходные', minimum: 90000, free: 120000, rent: 30000, perGuest: 4000 },
   weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
+  weekend: { label: 'Выходные', minimum: 90000, free: 120000, rent: 30000, perGuest: 4000 },
+  season: { label: 'Праздничные дни', minimum: 115000, free: 150000, rent: 35000, perGuest: 5000 },
 };
+const maxAverage = 6500;
 const steps = ['Условия', 'Блюда', 'Заказ'];
 const headings = ['Банкет у Байкала', 'Соберите меню', 'Ваш заказ'];
 const defaultGuests = 15;
@@ -53,7 +53,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=14', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=15', import.meta.url).href}">
     <dialog aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -81,7 +81,14 @@ export function mountBanquetBuilder(host, options = {}) {
           <fieldset><legend>Тариф банкета</legend><div class="periods">
             ${Object.entries(rates).map(([id, rate]) => '<label><input type="radio" name="period" value="' + id + '"' + (id === defaultPeriod ? ' checked' : '') + '><span>' + rate.label + '</span></label>').join('')}
           </div></fieldset>
-          <fieldset class="budget-box"><legend>Чек на гостя</legend><div id="presets" class="presets"></div></fieldset>
+          <fieldset class="budget-box">
+            <legend>Чек на гостя</legend>
+            <div id="presets" class="presets"></div>
+            <div class="budget-custom">
+              <input id="budget-range" type="range" min="3500" max="${maxAverage}" step="100" aria-label="Чек на гостя">
+              <label class="budget-amount"><input id="budget-amount" type="number" min="3500" max="${maxAverage}" step="100" inputmode="numeric" aria-label="Сумма на гостя в рублях"><span aria-hidden="true">₽</span></label>
+            </div>
+          </fieldset>
           <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до ${maxGuests} гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="${maxGuests}" inputmode="numeric" value="${defaultGuests}"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
           <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-estimate"></p><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
           <details class="callback" id="callback" hidden>
@@ -117,9 +124,8 @@ export function mountBanquetBuilder(host, options = {}) {
           </div>
           <div class="banquet-payment" aria-label="Что дальше">
             <h3>Как оплатить банкет</h3>
-            <ol><li>Отправьте заявку в MAX</li><li>Согласуйте дату, меню и итоговую сумму</li><li>Администратор пришлёт ссылку на оплату</li></ol>
+            <ol><li>Сохраните заявку</li><li>Отправьте заказ в личный чат администратора</li><li>Согласуйте дату, меню и оплату</li></ol>
           </div>
-          ${venuePaymentMarkup}
           <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a></div>
           <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
         </section>
@@ -141,8 +147,6 @@ export function mountBanquetBuilder(host, options = {}) {
       stylesheet.addEventListener('error', resolve, { once: true });
     }
   });
-  const paymentPanel = view.querySelector('.venue-qr');
-  let venuePayment = false;
   const body = view.querySelector('.planner-body');
   const guestsInput = find('guest-count');
   const search = find('dish-search');
@@ -188,6 +192,8 @@ export function mountBanquetBuilder(host, options = {}) {
 
   const setText = (id, value) => { find(id).textContent = value; };
   const draftBudget = () => guests * average;
+  const budgetRange = find('budget-range');
+  const budgetAmount = find('budget-amount');
   find('contact').href = options.gastroPhone ?? 'tel:+79951652878';
 
   function renderEventCalendar() {
@@ -282,12 +288,16 @@ export function mountBanquetBuilder(host, options = {}) {
     find('guest-minus').disabled = guests === 8;
     find('guest-plus').disabled = guests === maxGuests;
     for (const button of find('presets').children) button.setAttribute('aria-pressed', String(Number(button.dataset.amount) === average));
+    budgetRange.value = average;
+    if (view.activeElement !== budgetAmount) budgetAmount.value = average;
     updateFooter();
   }
 
   function renderPresets() {
     const minimum = rates[period].perGuest;
     average = Math.max(minimum, average);
+    budgetRange.min = budgetAmount.min = minimum;
+    budgetAmount.value = average;
     find('presets').replaceChildren(...[3500, 4000, 5000].filter(value => value >= minimum).map(value => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -439,7 +449,6 @@ export function mountBanquetBuilder(host, options = {}) {
   }
 
   function renderReview() {
-    paymentPanel.hidden = true;
     const rate = rates[period];
     const quote = estimate(total, rate);
     setText('review-date', selectedDateLabel(eventDate));
@@ -476,12 +485,11 @@ export function mountBanquetBuilder(host, options = {}) {
     const canSubmit = canSave && reviewingOrder?.id && !reference;
     send.hidden = step !== 2 || !canSubmit;
     send.disabled = Boolean(pendingOrder);
-    send.textContent = pendingOrder ? 'Отправляем…' : venuePayment ? 'Оплатить по QR' : 'Отправить заявку';
+    send.textContent = pendingOrder ? 'Сохраняем…' : 'Сохранить заявку';
     share.hidden = step !== 2 || Boolean(canSubmit);
-    const savedMessage = reviewingOrder?.notified ? ' отправлена. Дождитесь ответа администратора' : ' сохранена. Откройте MAX, чтобы согласовать банкет';
-    setText('send-note', reference ? 'Заявка ' + reference + savedMessage : canSubmit ?
-      'Администратор уточнит дату и подтвердит банкет' : 'Откройте чат, вставьте скопированный заказ и отправьте его');
-    share.firstChild.textContent = reference ? 'Обсудить заказ ' : 'Открыть чат в MAX ';
+    setText('send-note', reference ? 'Заявка ' + reference + ' сохранена. Передайте её в личный чат' : canSubmit ?
+      '' : 'Откройте чат, вставьте скопированный заказ и отправьте его');
+    share.firstChild.textContent = 'Открыть чат в MAX ';
     reviewPhone.readOnly = Boolean(reference || pendingOrder);
   }
 
@@ -534,6 +542,22 @@ export function mountBanquetBuilder(host, options = {}) {
     const button = event.target.closest('[data-amount]');
     if (!button) return;
     average = Number(button.dataset.amount);
+    updateConditions();
+  });
+  budgetRange.addEventListener('input', () => {
+    average = budgetRange.valueAsNumber;
+    updateConditions();
+  });
+  budgetAmount.addEventListener('input', () => {
+    if (!budgetAmount.value || !budgetAmount.validity.valid) return;
+    average = budgetAmount.valueAsNumber;
+    updateConditions();
+  });
+  budgetAmount.addEventListener('blur', () => {
+    if (budgetAmount.value && Number.isFinite(budgetAmount.valueAsNumber)) {
+      average = clamp(Math.round(budgetAmount.valueAsNumber / 100) * 100, rates[period].perGuest, maxAverage);
+    }
+    budgetAmount.value = average;
     updateConditions();
   });
   for (const button of stepButtons) button.addEventListener('click', () => showStep(Number(button.dataset.step)));
@@ -644,7 +668,7 @@ export function mountBanquetBuilder(host, options = {}) {
     pendingOrder = order;
     showDelivery();
     try {
-      const data = await submitRequest({ ...order.payload, action: 'menu', id: order.id, leadId: contact.id, phone, initData: maxInitData(), payment: venuePayment ? 'qr' : undefined });
+      const data = await submitRequest({ ...order.payload, action: 'menu', id: order.id, leadId: contact.id, phone, delivery: 'personal' });
       if (!data.reference) {
         if (data.code === 'price_changed') {
           menuCache.clear();
@@ -660,15 +684,8 @@ export function mountBanquetBuilder(host, options = {}) {
       }
       order.reference = data.reference;
       order.phone = phone;
-      order.notified = data.notified === true;
       contact.menuDate = order.payload.eventDate;
-      if (reviewingOrder === order && step === 2) {
-        setText('share-status', '');
-        if (order.notified && venuePayment) {
-          const amount = estimate(order.payload.total, rates[order.payload.period]).total;
-          showVenuePayment(paymentPanel, 'Предварительный итог · ' + money(amount));
-        }
-      }
+      if (reviewingOrder === order && step === 2) setText('share-status', '');
     } catch {
       canSave = false;
       if (reviewingOrder === order && step === 2) setText('share-status', 'Заявку пока не удалось сохранить. Передайте заказ администратору в MAX');
@@ -681,7 +698,7 @@ export function mountBanquetBuilder(host, options = {}) {
     const phone = readPhone(reviewPhone);
     if (!phone) { event.preventDefault(); return; }
     const reference = reviewingOrder?.reference;
-    void copyOrder(reviewingOrder?.notified && reference ? 'Здравствуйте! Хочу обсудить заявку ' + reference + '\nДата банкета — ' + selectedDateLabel(eventDate) : formatBanquetOrder({ ...orderSummary, phone }));
+    void copyOrder(formatBanquetOrder({ ...orderSummary, phone }) + (reference ? '\nЗаявка ' + reference : ''));
     openMaxChat(event);
   });
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
@@ -704,7 +721,7 @@ export function mountBanquetBuilder(host, options = {}) {
       if (options.orderUrl) {
         void fetch(options.orderUrl, { cache: 'no-store', signal: AbortSignal.timeout?.(3000) })
           .then(response => response.ok ? response.json() : null)
-          .then(data => { if (data) { canSave = data.canSave ?? data.ready === true; venuePayment = data.venuePayment === true; showDelivery(); } }).catch(() => {});
+          .then(data => { if (data) { canSave = data.canSave ?? data.ready === true; showDelivery(); } }).catch(() => {});
       }
     },
   };

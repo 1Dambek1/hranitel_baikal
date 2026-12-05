@@ -54,7 +54,8 @@ legend, .setting label { margin-bottom:8px; font-weight:700; font-size:15px; }
 .contact-form input { width:100%; min-height:44px; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:white; color:var(--ink); font:inherit; font-size:16px; }
 .contact-status:empty { display:none; }
 .periods, .presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr)); gap:6px; }
-.periods label { position:relative; cursor:pointer; }
+.periods { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.periods label { display:grid; position:relative; min-width:0; cursor:pointer; }
 .periods input { position:absolute; width:1px; height:1px; opacity:0; }
 .periods span, .presets button { display:grid; place-items:center; min-height:44px; border:1px solid var(--line); border-radius:10px; padding:5px; background:var(--cream); color:var(--blue); text-align:center; font-size:13px; font-weight:650; }
 .periods input:checked + span, .presets button[aria-pressed='true'] { background:var(--blue); color:white; border-color:var(--blue); }
@@ -62,6 +63,11 @@ legend, .setting label { margin-bottom:8px; font-weight:700; font-size:15px; }
 .setting { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:10px 0; padding:7px 0; border-block:1px solid var(--line); }
 .setting p,.note,.rules p { color:var(--muted); font-size:13px; }
 .budget-box { margin-top:9px; }
+.budget-custom { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:9px; align-items:center; margin-top:6px; }
+.budget-custom input[type='range'] { width:100%; min-width:0; min-height:32px; margin:0; accent-color:var(--blue); cursor:pointer; }
+.budget-amount { display:flex; align-items:center; gap:3px; padding:0 7px; border:1px solid var(--line); border-radius:8px; background:var(--cream); color:var(--blue); font-weight:700; }
+.budget-amount input { width:4.1ch; min-height:35px; padding:0; border:0; background:none; color:inherit; font:inherit; font-size:16px; text-align:right; appearance:textfield; }
+.budget-amount input::-webkit-inner-spin-button { appearance:none; }
 .counter { display:grid; align-items:center; grid-template-columns:41px 43px 41px; gap:3px; }
 .counter button, .counter input { width:100%; min-width:0; min-height:43px; padding:0; border:1px solid var(--line); border-radius:9px; background:var(--paper); color:var(--blue); text-align:center; font-weight:700; }
 .counter button { background:var(--ice); font-size:20px; }
@@ -139,8 +145,7 @@ textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:
 .progress span { display:block; width:100%; height:100%; transform:scaleX(var(--filled,0)); transform-origin:left; background:#346dad; transition:transform .23s cubic-bezier(.18,.75,.22,1); }
 .progress[data-over='true'] span { background:#9a493b; }
 .send-note { margin: 0 0 7px; color: var(--muted); font-size: 12px; }
-.venue-qr { display:grid; gap:7px; margin:9px 0; padding:10px; border:1px solid var(--line); border-radius:12px; color:var(--blue); font-size:13px; }
-.venue-qr img { width:180px; height:180px; margin:auto; border:6px solid white; border-radius:8px; }
+.send-note:empty { display:none; }
 .foot-actions { display:flex; gap:7px; }
 button { border:1px solid transparent; background:transparent; color:inherit; cursor:pointer; font:inherit; font-weight:650; transition:background .17s ease, border-color .17s ease, transform .15s ease; }
 button:active:not(:disabled), .primary:active { transform:scale(.975); }

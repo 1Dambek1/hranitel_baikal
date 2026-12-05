@@ -9,7 +9,6 @@
   let builder;
   let gastro;
   let table;
-  let loadingGastro = false;
   let openedLeads = false;
 
   const conference = document.querySelector('.equipment-calculator');
@@ -18,7 +17,7 @@
     if (!conference.open || loadingConference) return;
     loadingConference = true;
     try {
-      const { mountConference } = await import('./conference.js?v=1');
+      const { mountConference } = await import('./conference.js?v=2');
       mountConference(conference, { orderUrl, chatUrl: managerChat });
     } catch { loadingConference = false; }
   });
@@ -28,7 +27,7 @@
     trigger.disabled = true;
     try {
       if (!builder) {
-        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=16');
+        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=17');
         builder ??= mountBanquetBuilder(host, { orderUrl });
       }
       status.hidden = true;
@@ -42,21 +41,9 @@
     }
   }
 
-  async function openGastro(event) {
-    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (loadingGastro) return;
-    loadingGastro = true;
-    const trigger = event.currentTarget;
-    try {
-      await (await getGastro()).open(trigger);
-    } catch { location.assign(trigger.href); }
-    finally { loadingGastro = false; }
-  }
-
   async function getGastro() {
     if (!gastro) {
-      const { mountGastroMenu } = await import('./gastro-menu.js?v=9');
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=10');
       gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
     }
     return gastro;
@@ -65,7 +52,7 @@
   async function openTable(trigger) {
     try {
       if (!table) {
-        const { mountTableReservation } = await import('./table-reservation.js?v=5');
+        const { mountTableReservation } = await import('./table-reservation.js?v=6');
         table ??= mountTableReservation(tableHost, {
           orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
           clearDishes: () => gastro?.clearBasket(),
@@ -84,7 +71,7 @@
     const managerHost = document.createElement('div');
     document.body.append(managerHost);
     try {
-      const { showBanquetLeads } = await import('./banquet-builder.js?v=16');
+      const { showBanquetLeads } = await import('./banquet-builder.js?v=17');
       await showBanquetLeads(managerHost, orderUrl);
     } catch { managerHost.remove(); }
   }
@@ -92,7 +79,6 @@
   for (const button of document.querySelectorAll('[data-banquet]')) {
     button.addEventListener('click', event => { void openBanquet(event.currentTarget); });
   }
-  document.querySelector('[data-gastro-menu]')?.addEventListener('click', openGastro);
   document.querySelector('#gastro-booking')?.addEventListener('click', event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();

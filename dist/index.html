@@ -20,14 +20,14 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=55">
+  <link rel="stylesheet" href="style.css?v=56">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
   <script src="app.js?v=53" defer></script>
   <script src="room-directory.js?v=50" defer></script>
   <script src="concierge.js?v=51" defer></script>
-  <script src="banquet.js?v=69" defer></script>
+  <script src="banquet.js?v=70" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -151,11 +151,10 @@
             <p class="gastro-intro">Завтрак у окна, обед после прогулки или ужин с видом на Байкал</p>
             <p class="gastro-breakfast">Завтрак <strong>500 ₽ за гостя</strong></p>
             <div class="gastro-actions">
-              <a class="button gastro-reserve" data-gastro-menu aria-haspopup="dialog" href="https://hranitelbaikala.myresto.online/" target="_blank" rel="noopener noreferrer">Меню Гастродома <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-              <button type="button" class="button gastro-menu" id="banquet-calculator" data-banquet aria-haspopup="dialog">Банкетное меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
               <a class="button gastro-reserve" id="gastro-booking" href="tel:+79951652878" aria-haspopup="dialog">
-                Забронировать столик <svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg>
+                Забронировать столик <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
               </a>
+              <button type="button" class="button gastro-menu" id="banquet-calculator" data-banquet aria-haspopup="dialog">Банкетное меню <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
               <p id="banquet-launch-status" role="status" hidden></p>
             </div>
           </div>
@@ -188,8 +187,8 @@
               <div id="equipment"></div>
               <p class="equipment-sum"><span>Предварительный итог</span><output id="equipment-total" aria-live="polite">1 500 ₽</output></p>
               <form class="conference-request" hidden>
-                <div class="conference-fields"><label>Дата, если известна<input name="date" type="date"></label><label>Ваш телефон<input name="phone" type="tel" autocomplete="tel" placeholder="+7 999 000-00-00" maxlength="24" required></label></div>
-                <button class="button primary" type="submit">Отправить расчёт</button>
+                <div class="conference-fields"><label>Дата<input name="date" type="date" required></label><label>Время<input name="time" type="time" required></label><label>Ваш телефон<input name="phone" type="tel" autocomplete="tel" placeholder="+7 999 000-00-00" maxlength="24" required></label></div>
+                <button class="button primary" type="submit">Сохранить заявку</button>
                 <p role="status"></p>
                 <div class="conference-manual" hidden><button class="button outline" type="button">Скопировать расчёт</button><a class="button outline" target="_blank" rel="noopener">Открыть чат в MAX</a><textarea aria-label="Текст заявки" rows="4" readonly hidden></textarea></div>
               </form>

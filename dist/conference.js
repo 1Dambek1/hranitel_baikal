@@ -20,10 +20,11 @@ export function conferenceTotal(hours, quantities) {
   return hours * conferenceRate + quantities.reduce((total, count, index) => total + count * equipment[index][1], 0);
 }
 
-export function conferenceText({ hours, quantities, date, phone }) {
+export function conferenceText({ hours, quantities, date, time, phone }) {
   return [
     'Заявка на конференц-зал · «Хранитель Байкала»',
     date && 'Дата — ' + date.split('-').reverse().join('.'),
+    time && 'Время — ' + time + ' по Листвянке',
     'Аренда — ' + hours + ' ч · ' + rubles.format(hours * conferenceRate),
     ...equipment.flatMap(([label, price], index) => quantities[index] ? [label + ' × ' + quantities[index] + ' — ' + rubles.format(price * quantities[index])] : []),
     'Предварительный итог — ' + rubles.format(conferenceTotal(hours, quantities)),
@@ -60,7 +61,12 @@ export function mountConference(root, { orderUrl, chatUrl }) {
     const { hours: duration, quantities } = calculation();
     total.value = rubles.format(conferenceTotal(duration, quantities));
     phone.setCustomValidity('');
-    if (delivered) { delivered = false; submit.disabled = false; }
+    if (delivered) {
+      delivered = false;
+      submit.disabled = false;
+      manual.hidden = true;
+      status.textContent = '';
+    }
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -70,35 +76,36 @@ export function mountConference(root, { orderUrl, chatUrl }) {
     if (digits.length === 11 && digits.startsWith('8') && !phone.value.trim().startsWith('+')) digits = '7' + digits.slice(1);
     phone.setCustomValidity(/^[1-9]\d{9,14}$/.test(digits) ? '' : 'Введите телефон с кодом страны');
     if (!phone.reportValidity()) return;
-    const request = { ...calculation(), date: date.value, phone: '+' + digits };
+    const request = { ...calculation(), date: date.value, time: form.elements.time.value, phone: '+' + digits };
     const fingerprint = JSON.stringify(request);
     if (latest?.fingerprint !== fingerprint) latest = { id: crypto.randomUUID(), fingerprint };
     submit.disabled = true;
     manual.hidden = copy.hidden = true;
-    status.textContent = 'Отправляем расчёт администратору';
+    status.textContent = 'Сохраняем заявку…';
+    copy.value = conferenceText(request);
     try {
       const response = await fetch(orderUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...request, action: 'conference', id: latest.id }), signal: AbortSignal.timeout?.(8000) });
-      if (!response.ok || !(await response.json()).notified) throw new Error('Delivery unavailable');
-      status.textContent = 'Расчёт отправлен. Открываем чат с администратором';
+        body: JSON.stringify({ ...request, action: 'conference', id: latest.id, delivery: 'personal' }), signal: AbortSignal.timeout?.(8000) });
+      const result = await response.json();
+      if (!response.ok || !result.reference) throw new Error('Request not saved');
+      copy.value += '\nЗаявка ' + result.reference;
+      status.textContent = 'Заявка ' + result.reference + ' сохранена. Отправьте расчёт в личный чат администратора';
       delivered = true;
-      manual.hidden = false;
-      manual.querySelector('button').hidden = true;
-      const bridge = window.WebApp;
-      if (bridge?.platform && bridge.platform !== 'web' && typeof bridge.openMaxLink === 'function') {
-        try { bridge.openMaxLink(chatUrl); return; } catch { /* Open the browser link instead. */ }
-      }
-      location.assign(bridge?.platform === 'web' ? chatUrl.replace('https://max.ru/', 'https://web.max.ru/') : chatUrl);
     } catch {
-      status.textContent = 'Расчёт не отправился автоматически. Скопируйте его и отправьте в чат';
-      manual.querySelector('button').hidden = false;
-      manual.hidden = false;
-      copy.value = conferenceText(request);
+      status.textContent = 'Заявка пока не сохранилась. Отправьте расчёт в личный чат';
       submit.disabled = false;
-    }
+    } finally { manual.hidden = false; }
   });
-  manual.querySelector('button').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(copy.value); status.textContent = 'Расчёт скопирован'; }
+  async function copyRequest() {
+    try { await navigator.clipboard.writeText(copy.value); status.textContent = 'Расчёт скопирован. Вставьте его в личный чат MAX'; }
     catch { copy.hidden = false; copy.select(); }
+  }
+  chat.addEventListener('click', event => {
+    void copyRequest();
+    const bridge = window.WebApp;
+    if (!bridge?.platform || bridge.platform === 'web') return;
+    try { if (typeof bridge.openMaxLink === 'function') { bridge.openMaxLink(chatUrl); event.preventDefault(); } }
+    catch { /* Keep the browser link available. */ }
   });
+  manual.querySelector('button').addEventListener('click', copyRequest);
 }
