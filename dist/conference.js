@@ -85,16 +85,19 @@ export function mountConference(root, { orderUrl, chatUrl }) {
     copy.value = conferenceText(request);
     try {
       const response = await fetch(orderUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...request, action: 'conference', id: latest.id, delivery: 'personal' }), signal: AbortSignal.timeout?.(8000) });
+        body: JSON.stringify({ ...request, action: 'conference', id: latest.id, delivery: 'automatic' }), signal: AbortSignal.timeout?.(12000) });
       const result = await response.json();
       if (!response.ok || !result.reference) throw new Error('Request not saved');
       copy.value += '\nЗаявка ' + result.reference;
-      status.textContent = 'Заявка ' + result.reference + ' сохранена. Отправьте расчёт в личный чат администратора';
+      status.textContent = 'Заявка ' + result.reference + (result.notified ? ' отправлена администратору в MAX' :
+        ' сохранена. Доставку сообщения не удалось подтвердить');
+      manual.hidden = result.notified;
       delivered = true;
     } catch {
       status.textContent = 'Заявка пока не сохранилась. Отправьте расчёт в личный чат';
+      manual.hidden = false;
       submit.disabled = false;
-    } finally { manual.hidden = false; }
+    }
   });
   async function copyRequest() {
     try { await navigator.clipboard.writeText(copy.value); status.textContent = 'Расчёт скопирован. Вставьте его в личный чат MAX'; }

@@ -1,4 +1,3 @@
-import { showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=1';
 import { tableRequestText } from './banquet-format.js?v=2';
 
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
@@ -34,7 +33,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
         <ul class="review-dishes"></ul>
         <p class="review-total" hidden></p>
         <p class="feedback" role="status" hidden></p>
-        ${venuePaymentMarkup}
+        <a class="primary online-pay" target="_blank" rel="noopener noreferrer" hidden></a>
         <div class="manual" hidden><button class="secondary copy" type="button">Скопировать заявку</button><a class="secondary admin" target="_blank" rel="noopener noreferrer">Открыть личный чат MAX</a><textarea aria-label="Текст заявки" rows="5" readonly hidden></textarea></div>
         <button class="primary submit" type="button">Забронировать столик</button>
         <div class="review-actions"><button class="secondary edit-menu" type="button">К меню</button><button class="secondary edit-visit" type="button">Изменить дату и время</button></div>
@@ -66,7 +65,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   const admin = view.querySelector('.admin');
   admin.href = chatUrl;
   const editActions = view.querySelector('.review-actions');
-  const paymentPanel = view.querySelector('.venue-qr');
+  const paymentLink = view.querySelector('.online-pay');
   let trigger;
   let choosing = false;
   let pending = false;
@@ -141,7 +140,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     total.textContent = dishes.length ? 'Итого · ' + rubles.format(dishes.reduce((sum, dish) => sum + dish.price * dish.quantity, 0)) : '';
     submit.hidden = editActions.hidden = false;
     submit.textContent = request.table ? 'Забронировать столик' : 'Сохранить заявку';
-    paymentPanel.hidden = true;
+    paymentLink.hidden = true;
     clearFeedback();
     showStep(true);
   }
@@ -182,7 +181,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     try {
       const response = await fetch(orderUrl, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...request, action: 'table', id: delivery.id, delivery: 'personal' }), signal: AbortSignal.timeout?.(20000),
+        body: JSON.stringify({ ...request, action: 'table', id: delivery.id, delivery: 'automatic' }), signal: AbortSignal.timeout?.(25000),
       });
       const result = await response.json();
       if (result.code === 'price_changed') {
@@ -197,18 +196,24 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
         submit.hidden = true;
         return;
       }
-      manual.hidden = false;
+      manual.hidden = result.notified;
       if (result.reservation === 'pending') {
-        report('iiko ожидает подтверждения. Можно проверить статус или написать администратору');
+        report(result.notified ? 'Заявка у администратора. iiko ожидает подтверждения' :
+          'iiko ожидает подтверждения. Доставку сообщения не удалось подтвердить');
         submit.textContent = 'Проверить бронь';
         submit.disabled = false;
         return;
       }
       const confirmed = result.reservation === 'confirmed';
-      report(confirmed ? 'Столик забронирован. Отправьте заказ в личный чат администратора' :
-        'Заявка сохранена. Отправьте её в личный чат, чтобы администратор подтвердил столик');
+      const notice = result.notified ? 'Администратор получил заявку в MAX' :
+        'Заявка сохранена. Доставку сообщения не удалось подтвердить';
+      report(confirmed ? 'Столик забронирован. ' + notice : notice + '. Администратор подтвердит столик');
       submit.hidden = editActions.hidden = true;
-      if (confirmed && result.paymentAmount > 0) showVenuePayment(paymentPanel, 'К оплате за блюда · ' + rubles.format(result.paymentAmount));
+      if (confirmed && result.payment?.url && result.payment.amount > 0) {
+        paymentLink.href = result.payment.url;
+        paymentLink.textContent = 'Оплатить ' + rubles.format(result.payment.amount / 100);
+        paymentLink.hidden = false;
+      }
       clearDishes?.();
       form.reset();
     } catch {

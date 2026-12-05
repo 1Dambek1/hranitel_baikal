@@ -33,7 +33,5 @@ input,select,textarea { display:block; min-width:0; width:100%; min-height:40px;
 .review-actions,.manual { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; }
 .review-actions button { flex:1 1 auto; }
 .call { color:var(--ink); font-size:13px; font-weight:700; text-underline-offset:3px; }
-.venue-qr { display:grid; gap:7px; padding:10px; border:1px solid var(--line); border-radius:12px; font-size:13px; color:var(--ink); }
-.venue-qr img { width:180px; height:180px; margin:auto; border:6px solid white; border-radius:8px; }
 @media (max-width:520px) { dialog { width:100%; max-height:calc(100dvh - 10px); margin:auto auto 0; border-radius:17px 17px 0 0; } }
 @media (prefers-reduced-motion:reduce) { dialog[open] { animation:none; } }

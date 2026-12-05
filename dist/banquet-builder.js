@@ -124,7 +124,7 @@ export function mountBanquetBuilder(host, options = {}) {
           </div>
           <div class="banquet-payment" aria-label="Что дальше">
             <h3>Как оплатить банкет</h3>
-            <ol><li>Сохраните заявку</li><li>Отправьте заказ в личный чат администратора</li><li>Согласуйте дату, меню и оплату</li></ol>
+            <ol><li>Отправьте заявку</li><li>Дождитесь звонка администратора</li><li>Согласуйте дату, меню и оплату</li></ol>
           </div>
           <div class="review-actions"><button type="button" class="secondary" id="copy">Скопировать заказ</button><a id="contact">Позвонить в Гастродом</a></div>
           <p id="share-status" class="note" role="status"></p><textarea id="copy-fallback" aria-label="Текст заказа" rows="6" readonly hidden></textarea>
@@ -485,9 +485,11 @@ export function mountBanquetBuilder(host, options = {}) {
     const canSubmit = canSave && reviewingOrder?.id && !reference;
     send.hidden = step !== 2 || !canSubmit;
     send.disabled = Boolean(pendingOrder);
-    send.textContent = pendingOrder ? 'Сохраняем…' : 'Сохранить заявку';
-    share.hidden = step !== 2 || Boolean(canSubmit);
-    setText('send-note', reference ? 'Заявка ' + reference + ' сохранена. Передайте её в личный чат' : canSubmit ?
+    send.textContent = pendingOrder ? 'Отправляем…' : 'Отправить заявку';
+    share.hidden = step !== 2 || Boolean(canSubmit) || reviewingOrder?.notified === true;
+    const savedMessage = reviewingOrder?.notified ? ' отправлена администратору в MAX' :
+      ' сохранена. Доставку сообщения не удалось подтвердить';
+    setText('send-note', reference ? 'Заявка ' + reference + savedMessage : canSubmit ?
       '' : 'Откройте чат, вставьте скопированный заказ и отправьте его');
     share.firstChild.textContent = 'Открыть чат в MAX ';
     reviewPhone.readOnly = Boolean(reference || pendingOrder);
@@ -668,7 +670,7 @@ export function mountBanquetBuilder(host, options = {}) {
     pendingOrder = order;
     showDelivery();
     try {
-      const data = await submitRequest({ ...order.payload, action: 'menu', id: order.id, leadId: contact.id, phone, delivery: 'personal' });
+      const data = await submitRequest({ ...order.payload, action: 'menu', id: order.id, leadId: contact.id, phone, delivery: 'automatic', initData: maxInitData() });
       if (!data.reference) {
         if (data.code === 'price_changed') {
           menuCache.clear();
@@ -684,6 +686,7 @@ export function mountBanquetBuilder(host, options = {}) {
       }
       order.reference = data.reference;
       order.phone = phone;
+      order.notified = data.notified === true;
       contact.menuDate = order.payload.eventDate;
       if (reviewingOrder === order && step === 2) setText('share-status', '');
     } catch {
@@ -727,19 +730,22 @@ export function mountBanquetBuilder(host, options = {}) {
   };
 }
 
-function paymentForm(orderUrl, leadId) {
+function paymentForm(orderUrl, lead) {
   const section = document.createElement('details');
   section.className = 'payment-form';
   section.innerHTML = `
     <summary>Ссылка на оплату</summary>
     <form>
       <label>Согласованная сумма, ₽ <input name="amount" inputmode="decimal" maxlength="10" required></label>
-      <label>Что оплачивает гость <select name="kind" required><option value="">Выберите</option><option value="deposit">Предоплата</option><option value="full">Вся сумма</option></select></label>
+      <label>Что оплачивает гость <select name="kind" required><option value="full">Вся сумма</option><option value="deposit">Предоплата</option></select></label>
       <button class="secondary" type="submit">Подготовить ссылку</button>
     </form>
     <div class="payment-form-link" hidden><input readonly aria-label="Ссылка на оплату"><button type="button" class="secondary">Скопировать ссылку</button></div>
     <p class="note" role="status"></p>`;
   const form = section.querySelector('form');
+  if (lead.total && Object.hasOwn(rates, lead.period)) {
+    form.elements.amount.value = estimate(Number(lead.total), rates[lead.period]).total;
+  }
   const status = section.querySelector('[role=status]');
   const result = section.querySelector('.payment-form-link');
   const input = result.querySelector('input');
@@ -752,7 +758,7 @@ function paymentForm(orderUrl, leadId) {
     try {
       const response = await fetch(orderUrl, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'issue_payment', leadId, amount: data.get('amount').trim(), kind: data.get('kind'), initData: maxInitData() }),
+        body: JSON.stringify({ action: 'issue_payment', leadId: lead.id, amount: data.get('amount').trim(), kind: data.get('kind'), initData: maxInitData() }),
         signal: AbortSignal.timeout?.(8000),
       });
       const body = await response.json();
@@ -825,7 +831,7 @@ export async function showBanquetLeads(host, orderUrl) {
           order.append(item);
         }
         details.append(order);
-        if (checkoutEnabled) details.append(paymentForm(orderUrl, lead.id));
+        if (checkoutEnabled) details.append(paymentForm(orderUrl, lead));
       }
       row.append(details, phone);
       list.append(row);
