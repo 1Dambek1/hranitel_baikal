@@ -20,12 +20,12 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=57">
+  <link rel="stylesheet" href="style.css?v=58">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
   <script src="app.js?v=54" defer></script>
-  <script src="room-directory.js?v=51" defer></script>
+  <script src="room-directory.js?v=52" defer></script>
   <script src="concierge.js?v=52" defer></script>
   <script src="banquet.js?v=74" defer></script>
 </head>
@@ -236,9 +236,11 @@
   <dialog class="sheet booking-sheet room-catalog" id="room-catalog" aria-labelledby="room-catalog-title">
     <header class="room-catalog-header">
       <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть список номеров"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-      <h2 id="room-catalog-title">Выбрать номер</h2>
+      <h2 id="room-catalog-title">Выберите номер</h2>
       <div class="catalog-dates">
-        <button class="stay-secondary" id="catalog-dates" type="button" data-stay-search aria-haspopup="dialog" aria-label="Изменить даты"></button>
+        <button id="catalog-dates" type="button" data-stay-search aria-haspopup="dialog" aria-label="Изменить даты">
+          <svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg><span></span>
+        </button>
         <button class="floor-filter" id="catalog-filter" type="button" aria-pressed="false" aria-controls="room-catalog-list" hidden>Только свободные</button>
       </div>
       <p class="catalog-availability" id="catalog-availability" role="status" hidden></p>

@@ -67,7 +67,7 @@ const { setViewerActions, showRoom } = (() => {
     const floors = Object.entries(roomNumbers).map(([floor, numbers]) => [floor,
       freeOnly ? numbers.filter(number => available.includes(number)) : numbers]);
     const dates = stayLabel(stayRange);
-    catalogDates.textContent = dates;
+    catalogDates.querySelector('span').textContent = dates;
     catalogDates.setAttribute('aria-label', 'Изменить даты, ' + dates);
     catalogAvailability.hidden = false;
     catalogFilter.hidden = !available.length || available.length === hotelRoomNumbers.length;
