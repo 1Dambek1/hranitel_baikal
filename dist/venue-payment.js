@@ -1,10 +1,8 @@
-const restaurantQr = new URL('./photos/hotel-payment-qr.webp', import.meta.url).href;
-const restaurantBank = 'https://qr.nspk.ru/BS2A006TNLB13KOU8QHAAMPCD6HAFMS2';
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', minimumFractionDigits: 0 });
 
 export const venuePaymentMarkup = `
   <section class="venue-payment" aria-label="Оплата заказа" hidden>
-    <strong>Оплата по СБП</strong>
+    <strong>Оплата через ЮKassa</strong>
     <p class="venue-payment-amount" hidden></p>
     <img width="176" height="176" alt="QR-код оплаты заказа" hidden>
     <p class="note"></p>
@@ -12,21 +10,18 @@ export const venuePaymentMarkup = `
     <a class="primary venue-paid">Я оплатил</a>
   </section>`;
 
-export function showVenuePayment(panel, { chatUrl, payment, amount, hint }) {
+export function showVenuePayment(panel, { chatUrl, payment }) {
   const bank = panel.querySelector('.venue-bank');
   const image = panel.querySelector('img');
   const total = panel.querySelector('.venue-payment-amount');
   const paid = panel.querySelector('.venue-paid');
-  const checkout = payment?.amount > 0 && payment.url;
-  const visibleAmount = checkout ? payment.amount / 100 : amount;
-  total.hidden = !(visibleAmount > 0);
-  total.textContent = total.hidden ? '' : 'За блюда · ' + rubles.format(visibleAmount);
-  const imageUrl = checkout ? payment.qr : restaurantQr;
-  image.hidden = checkout && !imageUrl?.startsWith('data:image/gif;base64,');
-  if (!image.hidden) image.src = imageUrl;
-  panel.querySelector('.note').textContent = checkout ? 'Наведите камеру на QR-код или откройте страницу оплаты' : hint;
-  bank.href = checkout || restaurantBank;
-  bank.textContent = checkout ? 'Перейти к оплате' : 'Открыть банк';
+  total.hidden = false;
+  total.textContent = 'За блюда · ' + rubles.format(payment.amount / 100);
+  image.hidden = !payment.qr?.startsWith('data:image/gif;base64,');
+  if (!image.hidden) image.src = payment.qr;
+  panel.querySelector('.note').textContent = image.hidden ? '' : 'Отсканируйте QR-код или откройте страницу оплаты';
+  bank.href = payment.url;
+  bank.textContent = 'Перейти к оплате';
   paid.href = chatUrl;
   paid.onclick = openVenueChat;
   panel.hidden = false;

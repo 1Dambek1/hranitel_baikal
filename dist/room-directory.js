@@ -30,7 +30,6 @@ const { setViewerActions, showRoom } = (() => {
   const calendarArrival = document.querySelector('#calendar-arrival');
   const calendarDeparture = document.querySelector('#calendar-departure');
   const freeLegend = document.querySelector('#calendar-legend [data-night="free"]');
-  const busyLegend = document.querySelector('#calendar-legend [data-night="busy"]');
   let unitSelection;
   let calendarContext;
   let currentMonth;
@@ -254,7 +253,7 @@ const { setViewerActions, showRoom } = (() => {
   function dateProblem(time, state, checkout) {
     if (calendarLoading) return 'Проверяем наличие. Подождите немного';
     if (time < firstNight) return 'Эта дата уже прошла. Выберите день начиная с сегодняшнего';
-    if (calendarContext && isUnderMaintenance(calendarContext.number)) return 'Занято';
+    if (calendarContext && isUnderMaintenance(calendarContext.number)) return 'Бронь';
     if (checkout !== null) {
       if (time <= dayStart) return 'Выезд должен быть позже заезда';
       if (time > checkout) return 'На весь этот период нет свободного номера. Выберите более ранний выезд или другой заезд';
@@ -262,7 +261,7 @@ const { setViewerActions, showRoom } = (() => {
     }
     if (!calendarContext && canArrive(time)) return '';
     if (state === 'unknown') return 'Нет данных на эту дату';
-    if (state === 'busy') return calendarContext ? 'На эту дату номер занят. Выберите другой день' : 'На эту дату нет свободных номеров';
+    if (state === 'busy') return calendarContext ? 'На эту дату уже есть бронь. Выберите другой день' : 'На эту дату нет свободных номеров';
     if (!canArrive(time)) return 'На эту дату заезд недоступен';
     return '';
   }
@@ -316,7 +315,6 @@ const { setViewerActions, showRoom } = (() => {
     const checkout = editingDate === 'departure' ? lastCheckout() : null;
     const roomCheckout = calendarContext && checkout !== null;
     freeLegend.textContent = roomCheckout ? 'Можно выехать' : 'Свободно';
-    busyLegend.textContent = roomCheckout ? 'Недоступно' : 'Бронь';
     const contents = document.createDocumentFragment();
     for (let i = 0; i < offset; i++) contents.append(document.createElement('span'));
     for (let time = currentMonth; time < end; time += oneDay) {

@@ -34,7 +34,7 @@
   --display: Cormorant, Georgia, serif;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-bottom: 90px; scrollbar-color: #a9afa0 var(--paper); }
+html { overflow-x: clip; overscroll-behavior-x: none; scroll-behavior: smooth; scroll-padding-bottom: 90px; scrollbar-color: #a9afa0 var(--paper); }
 body { margin: 0; min-width: 0; min-height: 100vh; min-height: 100svh; color: var(--ink); background: var(--paper); font: 400 16px/1.5 var(--body); }
 body:has(dialog[open]) { overflow: hidden; }
 [hidden] { display: none !important; }
@@ -79,7 +79,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 600 clamp(21px, 2.8vw, 28px)/.95 var(--display); letter-spacing: -.02em; }
 .brand-mark { width: 40px; height: 40px; border-radius: 6px; object-fit: contain; }
 .header-row nav { display: flex; gap: clamp(14px, 3vw, 40px); font-size: 14px; color: #e8eadf; }
-.header-row nav a { padding-block: 10px; }
+.header-row nav :is(a, button) { padding-block: 10px; }
 .header-controls { display: flex; align-items: center; gap: 7px; }
 .header-controls .icon-button { color: var(--white); background: #fff2; }
 .header-chat { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 12px; border-radius: 24px; border: 1px solid #ffffff54; color: var(--white); font-size: 13px; font-weight: 600; }
@@ -385,7 +385,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 
 .bottom-nav {
   position: fixed; z-index: 5; bottom: max(10px, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
-  display: grid; grid-template-columns: repeat(3, 1fr) 1.1fr; align-items: stretch; gap: 3px;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: 3px;
   width: min(100% - 24px, 410px); padding: 5px; border: 1px solid #d9dace; border-radius: 24px;
   background: var(--white); box-shadow: 0 4px 26px #121d2630;
 }
@@ -663,6 +663,7 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
   .booking-portal-header { padding: 13px 15px; }
 }
 @media (max-width: 355px) {
+  .bottom-nav > * { font-size: 11px; }
   .header-chat .icon { display: none; }
   .hero h1 { font-size: 53px; }
   .floor-header h2 { font-size: 39px; }

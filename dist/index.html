@@ -20,14 +20,14 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=58">
+  <link rel="stylesheet" href="style.css?v=59">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
   <script src="app.js?v=54" defer></script>
-  <script src="room-directory.js?v=52" defer></script>
+  <script src="room-directory.js?v=53" defer></script>
   <script src="concierge.js?v=52" defer></script>
-  <script src="banquet.js?v=74" defer></script>
+  <script src="banquet.js?v=75" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -39,6 +39,7 @@
     <symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 19V8m18 11v-4a4 4 0 0 0-4-4h-7v5M3 16h18M4 11h3a2 2 0 0 1 2 2v3"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.3-4.2A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.6 11.5h.1m3.7 0h.1m3.7 0h.1"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-11 4h.1m3.8 0h.1m3.7 0h.1"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 3h7a3 3 0 0 1 3 3v15a4 4 0 0 0-3-1H4V3Zm10 3a3 3 0 0 1 3-3h3v17h-3a4 4 0 0 0-3 1M7 8h4m-4 4h4"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 17 5-5 3 3 3-4 7 6m-6-9h.1"/></symbol>
     <symbol id="i-route" viewBox="0 0 24 24"><path d="m4 11 16-7-7 16-2-7Z"/></symbol>
     <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4m-4 12h4v-4M8 20H4v-4"/></symbol>
@@ -50,7 +51,7 @@
   <header class="site-header" id="home">
     <div class="section header-row">
       <a class="brand" href="#home"><img class="brand-mark" src="photos/brand-blue.webp" width="42" height="42" alt=""><span>Хранитель Байкала<small lang="en">Guardian of Baikal</small></span></a>
-      <nav aria-label="Разделы отеля"><a href="#rooms">Номера</a><a href="#gallery">Фото</a><a href="#map">Как добраться</a></nav>
+      <nav aria-label="Разделы отеля"><a href="#rooms">Номера</a><a href="#gallery">Фото</a><button type="button" data-gastro-menu aria-haspopup="dialog">Меню</button><a href="#map">Как добраться</a></nav>
       <div class="header-controls">
         <button class="icon-button" type="button" id="fullscreen" aria-label="На весь экран" hidden><svg class="icon"><use href="#i-full"/></svg></button>
         <a class="header-chat" id="hotel-reception" data-reception href="tel:+79953235878" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span>Написать нам</span></a>
@@ -151,6 +152,7 @@
             <p class="gastro-intro">Завтрак у окна, обед после прогулки или ужин с видом на Байкал</p>
             <p class="gastro-breakfast">Завтрак <strong>500 ₽ за гостя</strong></p>
             <div class="gastro-actions">
+              <button type="button" class="button gastro-reserve" data-gastro-menu aria-haspopup="dialog">Посмотреть меню <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
               <a class="button gastro-reserve" id="gastro-booking" href="tel:+79951652878" aria-haspopup="dialog">
                 Забронировать столик <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
               </a>
@@ -228,6 +230,7 @@
 
   <nav class="bottom-nav" aria-label="Быстрая навигация">
     <a href="#rooms"><svg class="icon"><use href="#i-bed"/></svg>Номера</a>
+    <button type="button" data-gastro-menu aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>Меню</button>
     <a href="#map"><svg class="icon"><use href="#i-map"/></svg>Карта</a>
     <button type="button" data-help><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>Вопросы</button>
     <button class="tab-book" type="button" data-stay-search aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Бронь</button>
@@ -259,8 +262,9 @@
         <button class="booking-edit" id="booking-edit" type="button" hidden>Изменить даты</button>
         <a class="booking-edit" id="booking-external" data-external-link target="_blank" rel="noopener">Открыть форму отдельно</a>
         <a class="booking-edit" data-reception href="tel:+79953235878" target="_blank" rel="noopener">Написать администратору</a>
+        <button class="booking-edit" type="button" data-payment aria-haspopup="dialog">Оплатить бронь по QR</button>
       </div>
-      <details class="payment-terms"><summary>Оплата и возврат</summary><p>В отеле принимают наличные, карты «Мир», Visa International и Mastercard Worldwide, а также оплату через СБП</p><button class="booking-edit" type="button" data-payment aria-haspopup="dialog">Оплатить подтверждённую бронь</button><p>Заявление на возврат нужно подать не позднее чем за 7 дней до заезда. Деньги вернутся на банковский счёт в течение 5–30 рабочих дней. Срок зависит от банка</p></details>
+      <details class="payment-terms"><summary>Оплата и возврат</summary><p>В отеле принимают наличные, карты «Мир», Visa International и Mastercard Worldwide, а также оплату через СБП</p><p>Заявление на возврат нужно подать не позднее чем за 7 дней до заезда. Деньги вернутся на банковский счёт в течение 5–30 рабочих дней. Срок зависит от банка</p></details>
     </header>
     <div class="booking-portal-body">
       <p class="booking-portal-status" id="booking-status" role="status">Открываем форму отеля</p>
@@ -310,7 +314,7 @@
       <div class="calendar-grid" aria-hidden="true"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
       <div class="calendar-grid" id="calendar-days" role="group" aria-label="Дни месяца"></div>
       <div class="calendar-tools">
-        <div class="calendar-legend" id="calendar-legend"><span data-night="free">Свободно</span><span data-night="busy">Занято</span><span data-night="unknown">Нет данных</span></div>
+        <div class="calendar-legend" id="calendar-legend"><span data-night="free">Свободно</span><span data-night="busy">Бронь</span><span data-night="unknown">Нет данных</span></div>
         <button id="calendar-free-only" class="calendar-filter" type="button" aria-pressed="false" aria-controls="calendar-days">Свободные дни</button>
       </div>
     </div>

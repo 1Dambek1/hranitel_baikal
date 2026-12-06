@@ -1,5 +1,5 @@
 import { tableRequestText } from './banquet-format.js?v=2';
-import { openVenueChat, showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=2';
+import { openVenueChat, showVenuePayment, venuePaymentMarkup } from './venue-payment.js?v=3';
 
 const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', dateStyle: 'short' });
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 2, minimumFractionDigits: 0 });
@@ -251,12 +251,12 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
       report(confirmed ? 'Столик забронирован. ' + notice : notice + '. Администратор подтвердит столик');
       submit.hidden = editActions.hidden = true;
       const amount = dishesTotal(request.dishes);
-      if (result.notified && amount > 0) {
-        showVenuePayment(paymentPanel, { chatUrl, payment: result.payment, amount,
-          hint: confirmed ? 'Введите сумму в банке. Администратор проверит перевод' :
-            'После подтверждения столика введите сумму в банке. Перевод проверит администратор' });
+      if (result.payment?.url && result.payment.amount > 0) {
+        showVenuePayment(paymentPanel, { chatUrl, payment: result.payment });
         admin.hidden = true;
         feedback.scrollIntoView({ block: 'start' });
+      } else if (amount > 0) {
+        report(feedback.textContent + '. Вопросы по оплате предзаказа можно обсудить с администратором в MAX');
       }
       clearDishes?.();
       form.reset();

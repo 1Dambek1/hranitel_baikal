@@ -27,7 +27,7 @@
     trigger.disabled = true;
     try {
       if (!builder) {
-        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=19');
+        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=20');
         builder ??= mountBanquetBuilder(host, { orderUrl });
       }
       status.hidden = true;
@@ -43,14 +43,14 @@
 
   async function getGastro() {
     if (!gastro) {
-      const { mountGastroMenu } = await import('./gastro-menu.js?v=11');
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=12');
       gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
     }
     return gastro;
   }
 
   function getTable() {
-    tableLoading ??= import('./table-reservation.js?v=10').then(({ mountTableReservation }) =>
+    tableLoading ??= import('./table-reservation.js?v=11').then(({ mountTableReservation }) =>
       mountTableReservation(tableHost, {
         orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
         clearDishes: () => gastro?.clearBasket(),
@@ -77,13 +77,29 @@
     const managerHost = document.createElement('div');
     document.body.append(managerHost);
     try {
-      const { showBanquetLeads } = await import('./banquet-builder.js?v=19');
+      const { showBanquetLeads } = await import('./banquet-builder.js?v=20');
       await showBanquetLeads(managerHost, orderUrl);
     } catch { managerHost.remove(); }
   }
 
   for (const button of document.querySelectorAll('[data-banquet]')) {
     button.addEventListener('click', event => { void openBanquet(event.currentTarget); });
+  }
+  for (const button of document.querySelectorAll('[data-gastro-menu]')) {
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const menu = await getGastro();
+        await menu.open(button);
+        status.hidden = true;
+      } catch {
+        status.textContent = 'Меню пока не открылось. Попробуйте ещё раз';
+        status.hidden = false;
+        status.scrollIntoView({ block: 'center' });
+      } finally {
+        button.disabled = false;
+      }
+    });
   }
   const bookingButton = document.querySelector('#gastro-booking');
   for (const event of ['pointerenter', 'pointerdown', 'focusin']) {
