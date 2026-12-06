@@ -9,8 +9,8 @@
   <meta name="description" content="Хранитель Байкала — отель на берегу озера в Листвянке">
   <meta name="robots" content="noindex">
   <title>Хранитель Байкала · Отель в Листвянке</title>
-  <link rel="preload" as="image" href="photos/winter-mobile.webp" media="(max-width: 680px)">
-  <link rel="preload" as="image" href="photos/winter-cover.webp" media="(min-width: 681px)">
+  <link rel="preload" as="image" type="image/avif" href="photos/winter-mobile.avif" media="(max-width: 680px)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/avif" href="photos/winter-cover.avif" media="(min-width: 681px)" fetchpriority="high">
   <link rel="preload" as="font" href="fonts/cormorant-cyr.woff2" type="font/woff2" crossorigin>
   <link rel="icon" href="photos/brand-blue.webp" type="image/webp">
   <link rel="preconnect" href="https://ecvi.rt.ru">
@@ -24,10 +24,10 @@
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=54" defer></script>
+  <script src="app.js?v=55" defer></script>
   <script src="room-directory.js?v=53" defer></script>
   <script src="concierge.js?v=52" defer></script>
-  <script src="banquet.js?v=78" defer></script>
+  <script src="banquet.js?v=79" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -63,6 +63,8 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-media" id="hero-media">
         <picture>
+          <source type="image/avif" media="(max-width: 680px)" srcset="photos/winter-mobile.avif">
+          <source type="image/avif" srcset="photos/winter-cover.avif">
           <source media="(max-width: 680px)" srcset="photos/winter-mobile.webp">
           <img class="hero-photo is-active" src="photos/winter-cover.webp" width="1024" height="740" alt="Зимний фасад отеля на берегу Байкала" fetchpriority="high" decoding="async">
         </picture>

@@ -22,17 +22,22 @@
     } catch { loadingConference = false; }
   });
 
+  async function getBanquet() {
+    if (!builder) {
+      const { mountBanquetBuilder } = await import('./banquet-builder.js?v=24');
+      builder ??= mountBanquetBuilder(host, { orderUrl });
+    }
+    return builder;
+  }
+
   async function openBanquet(trigger) {
     if (trigger.disabled) return;
     trigger.disabled = true;
     try {
-      if (!builder) {
-        const { mountBanquetBuilder } = await import('./banquet-builder.js?v=23');
-        builder ??= mountBanquetBuilder(host, { orderUrl });
-      }
+      const planner = await getBanquet();
       status.hidden = true;
       trigger.disabled = false;
-      await builder.open(trigger);
+      await planner.open(trigger);
     } catch {
       status.hidden = false;
       status.textContent = 'Меню пока не открылось. Попробуйте ещё раз';
@@ -43,7 +48,7 @@
 
   async function getGastro() {
     if (!gastro) {
-      const { mountGastroMenu } = await import('./gastro-menu.js?v=12');
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=13');
       gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
     }
     return gastro;
@@ -64,9 +69,9 @@
 
   async function openTable(trigger) {
     try {
+      void getGastro().then(menu => menu.prepare()).catch(() => {});
       const table = await getTable();
       await table.open(trigger);
-      void getGastro().then(menu => menu.prepare()).catch(() => {});
     } catch { location.assign('tel:+79951652878'); }
   }
 
@@ -77,15 +82,23 @@
     const managerHost = document.createElement('div');
     document.body.append(managerHost);
     try {
-      const { showBanquetLeads } = await import('./banquet-builder.js?v=23');
+      const { showBanquetLeads } = await import('./banquet-builder.js?v=24');
       await showBanquetLeads(managerHost, orderUrl);
     } catch { managerHost.remove(); }
   }
 
+  function prepareOnIntent(button, load) {
+    const prepare = () => { void load().then(panel => panel.prepare()).catch(() => {}); };
+    button.addEventListener('pointerenter', prepare, { once: true, passive: true });
+    button.addEventListener('pointerdown', prepare, { once: true, passive: true });
+  }
+
   for (const button of document.querySelectorAll('[data-banquet]')) {
+    prepareOnIntent(button, getBanquet);
     button.addEventListener('click', event => { void openBanquet(event.currentTarget); });
   }
   for (const button of document.querySelectorAll('[data-gastro-menu]')) {
+    prepareOnIntent(button, getGastro);
     button.addEventListener('click', async () => {
       button.disabled = true;
       try {

@@ -5,7 +5,8 @@ import { menuGroups } from './gastro-menu-data.js?v=1';
 
 const restaurant = 'https://hranitelbaikala.myresto.online/';
 const menuEndpoint = new URL('api/v1/menu', restaurant);
-const menuRelay = 'https://hranitel-baikala.vercel.app/api/gastro-menu';
+const menuRelay = document.documentElement.hasAttribute('data-website') ? '/api/gastro-menu' :
+  'https://hranitel-baikala.vercel.app/api/gastro-menu';
 const menuSnapshot = new URL('./gastro-menu-data.json', import.meta.url);
 const snapshotFreshFor = 90 * 60 * 1000;
 const basketKey = 'baikal-gastro-basket-v1';
@@ -404,17 +405,16 @@ export function mountGastroMenu(host, openBanquet, openTable) {
       status.hidden = false;
     }
     loading = (async () => {
-      if (!cached) {
-        const snapshot = await readMenu(menuSnapshot, 2600).catch(() => null);
-        if (snapshot) {
-          const age = Date.now() - Date.parse(snapshot.checkedAt);
-          const fresh = age >= 0 && age < snapshotFreshFor;
-          applyMenu(snapshot.data, !fresh);
-          if (fresh && !force) return;
-        }
-      }
-      const { data } = await readMenu(menuRelay + '?compact=1', 5000)
-        .catch(() => readMenu(menuEndpoint, 4000));
+      const candidates = [readMenu(menuRelay + '?compact=1', 5000)];
+      let foundFresh = false;
+      if (!cached && !force) candidates.push(readMenu(menuSnapshot, 2600).then(snapshot => {
+        const age = Date.now() - Date.parse(snapshot.checkedAt);
+        if (age >= 0 && age < snapshotFreshFor) return snapshot;
+        if (!foundFresh) applyMenu(snapshot.data, true);
+        throw new Error('Stored menu is out of date');
+      }));
+      const { data } = await Promise.any(candidates).catch(() => readMenu(menuEndpoint, 4000));
+      foundFresh = true;
       applyMenu(data, false);
     })().catch(() => {
         if (!groups.length) status.textContent = reservation ? 'Меню пока не загрузилось. Можно забронировать столик без блюд' :

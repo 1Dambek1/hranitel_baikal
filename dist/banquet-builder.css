@@ -22,9 +22,6 @@ h2 { margin:0; font:400 clamp(29px, 5.2vw, 46px)/1.07 Georgia,serif; letter-spac
 .banquet-planner h2 { font-size:clamp(23px, 5.8vw, 32px); }
 h2:focus { outline:none; }
 .close { display:grid; place-items:center; width:44px; height:44px; border:1px solid #ffffff3b; border-radius:100%; background:#ffffff14; color:inherit; font:27px/1 system-ui,sans-serif; }
-.steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; list-style:none; margin:5px 0 0; padding:0; }
-.steps button { display:flex; width:100%; justify-content:center; align-items:center; gap:5px; min-height:40px; padding:3px; border:1px solid #ffffff36; border-radius:9px; color:#e2edfb; background:transparent; font-size:13px; white-space:nowrap; }
-.steps button[aria-current='step'] { color:#173159; background:#f5f8ff; border-color:#f5f8ff; }
 
 .planner-body { flex:1; min-height:0; overflow:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable; }
 .planner-body > section { padding:16px 21px 23px; }
@@ -86,7 +83,6 @@ legend, .setting label { margin-bottom:8px; font-weight:700; font-size:15px; }
 .menu-tools { position:sticky; top:0; z-index:1; margin-inline:-2px; padding:6px 2px 5px; background:var(--paper); }
 [data-step='dishes'] .planner-head { padding:8px 14px; }
 [data-step='dishes'] .headline { align-items:center; }
-[data-step='dishes'] .steps { display:none; }
 [data-step='dishes'] h2 { font-size:clamp(24px, 3.8vw, 36px); }
 .dish-back { display:grid; place-items:center; flex:none; width:40px; height:40px; padding:0; border:1px solid #ffffff36; border-radius:10px; background:#ffffff14; color:inherit; font-size:29px; line-height:1; }
 .search { display:flex; align-items:center; flex:1; max-width:340px; min-width:0; margin-inline-start:auto; gap:6px; padding:0 9px; border:1px solid var(--line); border-radius:9px; background:var(--cream); color:var(--blue); }
@@ -162,7 +158,6 @@ button:disabled { opacity:.43; cursor:default; }
   .planner-body > section { padding-inline:12px; }
   .planner-foot { padding-inline:12px; }
   [data-step='conditions'] .planner-head { padding-block:8px 6px; }
-  [data-step='conditions'] .steps { margin-top:6px; }
   [data-step='conditions'] #conditions { padding-block:8px 10px; }
   [data-step='conditions'] .event-date { margin-bottom:8px; }
   [data-step='conditions'] .date-toggle { min-height:49px; }

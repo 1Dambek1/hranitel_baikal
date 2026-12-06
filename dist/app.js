@@ -158,11 +158,15 @@ function stayLabel(range) {
 function refreshAvailability() {
   if (availabilityRequest) return availabilityRequest;
   if (currentAvailability()) return Promise.resolve();
-  availabilityRequest = (async () => {
-    const snapshot = await readAvailability('./availability.json', 3500);
-    availabilityData = snapshot ??
-      await readAvailability('https://hranitel-baikala.vercel.app/api/room-availability', 11000);
-  })()
+  const liveUrl = document.documentElement.hasAttribute('data-website') ? '/api/room-availability' :
+    'https://hranitel-baikala.vercel.app/api/room-availability';
+  const reads = [readAvailability('./availability.json', 3500), readAvailability(liveUrl, 11000)];
+  availabilityRequest = Promise.any(reads.map(async read => {
+    const snapshot = await read;
+    if (!snapshot) throw new Error('Calendar unavailable');
+    return snapshot;
+  })).then(snapshot => { availabilityData = snapshot; })
+    .catch(() => { availabilityData = null; })
     .finally(() => { availabilityRequest = null; });
   return availabilityRequest;
 }
@@ -338,8 +342,10 @@ const galleryFilters = document.querySelector('#gallery-filters');
 const morePhotos = document.querySelector('#gallery-more');
 const hotelPhotos = new Set(hotelGallery.map(([file]) => file));
 let galleryPhotos = hotelGallery;
+let galleryObserver;
 
 function showMorePhotos() {
+  galleryObserver?.disconnect();
   const start = gallery.childElementCount;
   gallery.insertAdjacentHTML('beforeend', galleryPhotos.slice(start, start + 7).map(([file, caption], index) =>
     '<button class="gallery-item" type="button" data-photo="' + (start + index) + '" aria-label="Открыть фото: ' +
@@ -358,7 +364,14 @@ galleryFilters.addEventListener('click', event => {
   showMorePhotos();
 });
 morePhotos.addEventListener('click', showMorePhotos);
-showMorePhotos();
+if ('IntersectionObserver' in window) {
+  galleryObserver = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting) && !gallery.childElementCount) showMorePhotos();
+  }, { rootMargin: '220px 0px' });
+  galleryObserver.observe(gallery.closest('.gallery-section'));
+} else {
+  showMorePhotos();
+}
 
 function openViewer(collection, index, context = null) {
   viewedPhotos = collection;

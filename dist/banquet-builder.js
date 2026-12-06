@@ -9,7 +9,6 @@ const rates = {
 };
 const privateHallMinimum = 120000;
 const maxAverage = 6500;
-const steps = ['Условия', 'Блюда', 'Заказ'];
 const headings = ['Банкет у Байкала', 'Соберите меню', 'Ваш заказ'];
 const defaultGuests = 15;
 const maxGuests = 50;
@@ -48,7 +47,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=17', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=18', import.meta.url).href}">
     <dialog class="banquet-planner" aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -57,7 +56,6 @@ export function mountBanquetBuilder(host, options = {}) {
           <label class="search" id="dish-search-box" hidden><span aria-hidden="true">⌕</span><input id="dish-search" type="search" placeholder="Найти блюдо" aria-label="Найти блюдо"></label>
           <button class="close" type="button" aria-label="Закрыть банкетное меню">×</button>
         </div>
-        <ol class="steps" aria-label="Шаги заказа">${steps.map((label, index) => '<li><button type="button" data-step="' + index + '">' + label + '</button></li>').join('')}</ol>
       </header>
       <main class="planner-body">
         <section id="conditions">
@@ -159,7 +157,6 @@ export function mountBanquetBuilder(host, options = {}) {
   const callbackSubmit = find('callback-submit');
   const menuStatus = find('menu-status');
   const panels = [find('conditions'), find('dishes'), find('review')];
-  const stepButtons = [...view.querySelectorAll('[data-step]')];
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const quantityByDish = new Map();
   const menuUrl = options.menuUrl ?? new URL('./banquet-menu.json', import.meta.url);
@@ -270,7 +267,6 @@ export function mountBanquetBuilder(host, options = {}) {
     find('progress').style.setProperty('--filled', Math.min(1, total / target));
     find('progress').dataset.over = String(remaining < 0);
     find('next').disabled = step === 1 && !portions;
-    stepButtons[2].disabled = !portions;
   }
 
   function updateConditions() {
@@ -494,10 +490,6 @@ export function mountBanquetBuilder(host, options = {}) {
     step = next;
     dialog.dataset.step = ['conditions', 'dishes', 'review'][step];
     panels.forEach((panel, index) => { panel.hidden = index !== step; });
-    stepButtons.forEach((button, index) => {
-      if (index === step) button.setAttribute('aria-current', 'step');
-      else button.removeAttribute('aria-current');
-    });
     setText('banquet-heading', headings[step]);
     find('next').firstChild.textContent = step === 0 ? 'Выбрать блюда ' : 'Проверить заказ ';
     find('next').hidden = step === 2;
@@ -552,7 +544,6 @@ export function mountBanquetBuilder(host, options = {}) {
     budgetAmount.value = average;
     updateConditions();
   });
-  for (const button of stepButtons) button.addEventListener('click', () => showStep(Number(button.dataset.step)));
   find('next').addEventListener('click', () => showStep(step + 1));
   find('back').addEventListener('click', () => showStep(step - 1));
   find('dish-back').addEventListener('click', () => showStep(0));
@@ -700,6 +691,7 @@ export function mountBanquetBuilder(host, options = {}) {
   renderPresets();
 
   return {
+    prepare: prepareMenu,
     async open(from) {
       prepareMenu();
       await styled;
@@ -729,9 +721,7 @@ function paymentForm(orderUrl, lead) {
     <div class="payment-form-link" hidden><input readonly aria-label="Ссылка на оплату"><button type="button" class="secondary">Скопировать ссылку</button></div>
     <p class="note" role="status"></p>`;
   const form = section.querySelector('form');
-  if (lead.total && Object.hasOwn(rates, lead.period)) {
-    form.elements.amount.value = estimate(Number(lead.total), rates[lead.period]).total;
-  }
+  if (lead.total) form.elements.amount.value = lead.total;
   const status = section.querySelector('[role=status]');
   const result = section.querySelector('.payment-form-link');
   const input = result.querySelector('input');

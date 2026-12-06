@@ -12,7 +12,7 @@ for (const font of (await readdir(new URL('fonts/', dist))).sort()) {
   if (/^(cormorant|onest)(\.|-)/.test(font)) names.push('fonts/' + font);
 }
 for (const photo of (await readdir(new URL('photos/', dist))).sort()) {
-  if (photo.endsWith('.webp')) names.push('photos/' + photo);
+  if (/\.(webp|avif)$/.test(photo)) names.push('photos/' + photo);
 }
 const files = Object.fromEntries(await Promise.all(names.map(async name => [
   '/' + name, (await readFile(new URL(name, dist))).toString('base64'),
