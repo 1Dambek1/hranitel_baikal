@@ -3,10 +3,11 @@ import { connectMenuSections } from './menu-sections.js?v=1';
 import { createMenuCache } from './menu-cache.js?v=1';
 
 const rates = {
-  weekday: { label: 'Будни', minimum: 60000, free: 80000, rent: 20000, perGuest: 3500 },
-  weekend: { label: 'Выходные', minimum: 90000, free: 120000, rent: 30000, perGuest: 4000 },
-  season: { label: 'Праздничные дни', minimum: 115000, free: 150000, rent: 35000, perGuest: 5000 },
+  weekday: { label: 'Будни', perGuest: 3500 },
+  weekend: { label: 'Выходные', perGuest: 4000 },
+  season: { label: 'Праздничные дни', perGuest: 5000 },
 };
+const privateHallMinimum = 120000;
 const maxAverage = 6500;
 const steps = ['Условия', 'Блюда', 'Заказ'];
 const headings = ['Банкет у Байкала', 'Соберите меню', 'Ваш заказ'];
@@ -30,12 +31,6 @@ function normalizedPhone(value) {
   if (digits.length === 10 && !value.trim().startsWith('+')) digits = '7' + digits;
   if (digits.length === 11 && digits.startsWith('8') && !value.trim().startsWith('+')) digits = '7' + digits.slice(1);
   return /^[1-9]\d{9,14}$/.test(digits) ? '+' + digits : '';
-}
-
-function estimate(food, rate) {
-  const missing = Math.max(0, rate.minimum - food);
-  const rent = Math.min(rate.rent, Math.max(0, rate.free - food));
-  return { missing, rent, total: food + rent };
 }
 
 async function loadMenu(url) {
@@ -90,7 +85,12 @@ export function mountBanquetBuilder(host, options = {}) {
             </div>
           </fieldset>
           <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до ${maxGuests} гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="${maxGuests}" inputmode="numeric" value="${defaultGuests}"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
-          <details class="rules"><summary>Условия закрытия зала</summary><p id="venue-estimate"></p><p id="venue-rules"></p><p id="private-service">От 30 гостей Гастродом обслуживает только вашу компанию</p><p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия</p></details>
+          <details class="rules">
+            <summary>Условия закрытия зала</summary>
+            <p>Закрытие зала на 6 часов при заказе блюд от ${money(privateHallMinimum)}.</p>
+            <p id="venue-estimate"></p>
+            <p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия.</p>
+          </details>
           <details class="callback" id="callback" hidden>
             <summary>Попросить перезвонить</summary>
             <form id="callback-form" class="contact-form">
@@ -115,7 +115,7 @@ export function mountBanquetBuilder(host, options = {}) {
         <section id="review" hidden aria-label="Ваш заказ">
           <div class="review-date"><div><span>Дата банкета</span><strong id="review-date"></strong></div><button type="button" class="secondary" id="change-event-date">Изменить</button></div>
           <p id="review-intro"></p><ul id="order-lines" class="order-lines"></ul>
-          <dl class="receipt"><div><dt>Блюда</dt><dd id="review-total"></dd></div><div><dt>На гостя</dt><dd id="review-per-guest"></dd></div><div id="review-rent-row"><dt>Закрытие зала</dt><dd id="review-rent"></dd></div><div id="review-full-row"><dt>Ориентировочный итог</dt><dd id="review-full"></dd></div></dl>
+          <dl class="receipt"><div><dt>Блюда</dt><dd id="review-total"></dd></div><div><dt>На гостя</dt><dd id="review-per-guest"></dd></div></dl>
           <p id="review-note" class="note"></p>
           <div class="contact-form review-contact">
             <label for="review-phone">Ваш телефон</label>
@@ -274,12 +274,9 @@ export function mountBanquetBuilder(host, options = {}) {
   }
 
   function updateConditions() {
-    const rate = rates[period];
-    const quote = estimate(draftBudget(), rate);
-    setText('venue-estimate', quote.missing ? 'Для закрытия зала нужно ещё ' + money(quote.missing) + ' к заказу' :
-      'С закрытием зала ≈ ' + money(quote.total));
-    setText('venue-rules', 'Закрытие на 6 часов. Минимальный заказ ' + money(rate.minimum) + '. Бесплатное закрытие от ' + money(rate.free));
-    find('private-service').hidden = guests < 30;
+    const missing = privateHallMinimum - draftBudget();
+    setText('venue-estimate', missing > 0 ? 'До суммы закрытия зала по вашему бюджету не хватает ' + money(missing) + '.' :
+      'Ваш бюджет на блюда подходит для закрытия зала.');
     find('guest-minus').disabled = guests === 8;
     find('guest-plus').disabled = guests === maxGuests;
     for (const button of find('presets').children) button.setAttribute('aria-pressed', String(Number(button.dataset.amount) === average));
@@ -445,16 +442,13 @@ export function mountBanquetBuilder(host, options = {}) {
 
   function renderReview() {
     const rate = rates[period];
-    const quote = estimate(total, rate);
+    const missing = privateHallMinimum - total;
     setText('review-date', selectedDateLabel(eventDate));
     setText('review-intro', rate.label + ' · ' + guests + ' гостей');
     setText('review-total', money(total));
     setText('review-per-guest', money(total / guests));
-    setText('review-rent', quote.rent ? money(quote.rent) : 'Бесплатно');
-    setText('review-full', money(quote.total));
-    find('review-rent-row').hidden = find('review-full-row').hidden = Boolean(quote.missing);
-    const note = quote.missing ? 'Для закрытия зала нужно ещё ' + money(quote.missing) + ' к заказу. Меню можно отправить на согласование' :
-      'Дата, меню и итоговая стоимость согласуются с Гастродомом';
+    const note = missing > 0 ? 'Для закрытия зала добавьте блюда ещё на ' + money(missing) + '. Текущий заказ можно отправить на согласование.' :
+      'Сумма заказа подходит для закрытия зала. Дату и меню подтвердит администратор.';
     setText('review-note', note);
     const lines = [...quantityByDish].map(([dish, qty]) => ({ name: dish.name, qty, subtotal: qty * dish.price }));
     const payload = { eventDate, guests, average, period, total, dishes: lines.map(({ name, qty }) => ({ name, qty })) };
