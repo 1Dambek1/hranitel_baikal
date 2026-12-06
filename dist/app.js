@@ -117,6 +117,8 @@ const roomFloor = number => Object.keys(roomNumbers).find(floor => roomNumbers[f
 const roomKeyLabel = number => roomFloor(number) + String(number).padStart(2, '0');
 const roomsUnderMaintenance = new Set(['201', '306', '411', '412', '515', '516']);
 const isUnderMaintenance = number => roomsUnderMaintenance.has(roomKeyLabel(number));
+// The hotel reported full occupancy for this night.
+const soldOutNights = new Set(['2026-12-06']);
 const isRoomPhoto = file => typeof file === 'string' && /^[a-z0-9_-]+\.webp$/i.test(file);
 function installRoomDirectory(metadata) {
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return;
@@ -192,18 +194,21 @@ function currentAvailability() {
 }
 
 function nightAvailability(day, snapshot = currentAvailability()) {
-  const free = snapshot?.nights[new Date(day).toISOString().slice(0, 10)];
+  const date = new Date(day).toISOString().slice(0, 10);
+  if (soldOutNights.has(date)) return [];
+  const free = snapshot?.nights[date];
   return Array.isArray(free) ? free : null;
 }
 
 function rangeRoomStatus(start, end, number, snapshot = currentAvailability()) {
   if (isUnderMaintenance(number)) return 'busy';
-  if (!snapshot?.rooms[number] || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'unknown';
-  let unknown = false;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'unknown';
+  const knownRoom = Boolean(snapshot?.rooms[number]);
+  let unknown = !knownRoom;
   for (let day = start; day < end; day += oneDay) {
     const free = nightAvailability(day, snapshot);
     if (!free) unknown = true;
-    else if (!free.includes(number)) return 'busy';
+    else if (!free.length || (knownRoom && !free.includes(number))) return 'busy';
   }
   return unknown ? 'unknown' : 'free';
 }
@@ -214,8 +219,8 @@ function stayRoomStatus(range, number) {
 
 function floorRow({ title, description, photo, attributes, status }) {
   const image = photo ? '<span class="floor-room-photo"><img src="photos/' + photo + '" alt="" width="92" height="66" loading="lazy" decoding="async"></span>' : '';
-  const badge = status && status !== 'unknown' ? '<small class="floor-row-status" data-night="' + status + '">' +
-    (status === 'free' ? 'Свободен' : 'Занят') + '</small>' : '';
+  const statusLabel = { free: 'Свободен', busy: 'Бронь', unknown: 'Нет данных' }[status];
+  const badge = statusLabel ? '<small class="floor-row-status" data-night="' + status + '">' + statusLabel + '</small>' : '';
   return '<li><button type="button" class="floor-room" ' + attributes + '>' + image + '<span class="floor-room-copy">' +
     '<span class="floor-room-heading"><strong>' + title + '</strong>' + badge + '</span>' +
     (description ? '<small>' + description + '</small>' : '') + '</span>' + icon('next') + '</button></li>';
@@ -446,7 +451,7 @@ onHorizontalSwipe(document.querySelector('.hero'), direction =>
 
 function setStayRange(range) {
   stayRange = range;
-  freeOnly = Boolean(range);
+  freeOnly = false;
   stayReset.hidden = !range;
   stayPicker.querySelector('strong').textContent = range ? stayLabel(range) : 'Найти по датам';
   stayPicker.querySelector('small').textContent = range ? 'Изменить даты' : 'Заезд и выезд';

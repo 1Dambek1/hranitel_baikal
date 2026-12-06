@@ -513,7 +513,7 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .floor-row-status[data-night="free"] { background: var(--stay-free); color: var(--stay-free-ink); }
 .floor-row-status[data-night="busy"], .calendar-grid button[data-night="busy"] { background: var(--stay-busy); color: var(--stay-busy-ink); }
 .calendar-grid button[data-night="free"] { background: var(--stay-free); color: var(--stay-free-ink); }
-.calendar-grid button[data-night="unknown"] { color: #766f62; background: #f2efe9; }
+.floor-row-status[data-night="unknown"], .calendar-grid button[data-night="unknown"] { color: #766f62; background: #f2efe9; }
 .calendar-grid button[aria-disabled="true"] { opacity: .52; }
 .calendar-grid button[data-night="busy"][aria-disabled="true"]:not([aria-pressed="true"]) { text-decoration: line-through; opacity: 1; }
 .calendar-grid button[data-problem] { outline: 2px solid #883938; outline-offset: -2px; opacity: 1; }

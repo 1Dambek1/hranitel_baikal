@@ -127,8 +127,7 @@
       else if (/^room-\d{1,3}$/.test(target)) {
         const label = target.slice(5);
         const roomNumber = hotelRoomNumbers.find(number => String(number) === label || roomKeyLabel(number) === label);
-        roomPicker.click();
-        if (roomNumber) document.querySelector('#room-catalog [data-unit="' + roomNumber + '"]')?.click();
+        if (roomNumber) showRoom(roomNumber);
       } else if (target === 'arrival') go('map', true);
       else if (Object.hasOwn(canned, target) && canned[target].destination) go(canned[target].destination, true);
     });

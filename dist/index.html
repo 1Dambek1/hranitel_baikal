@@ -20,13 +20,13 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=56">
+  <link rel="stylesheet" href="style.css?v=57">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=53" defer></script>
-  <script src="room-directory.js?v=50" defer></script>
-  <script src="concierge.js?v=51" defer></script>
+  <script src="app.js?v=54" defer></script>
+  <script src="room-directory.js?v=51" defer></script>
+  <script src="concierge.js?v=52" defer></script>
   <script src="banquet.js?v=74" defer></script>
 </head>
 <body>
@@ -72,7 +72,7 @@
           <h1 id="hero-title">Хранитель<br>Байкала</h1>
           <p>Отель между лесом и озером</p>
           <div class="hero-actions">
-            <button type="button" class="button gold" data-room-catalog aria-haspopup="dialog">Выбрать номер <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button type="button" class="button gold" data-stay-search aria-haspopup="dialog">Выбрать даты <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
             <a class="button hero-gallery" href="#gallery">Фото отеля</a>
           </div>
         </div>
@@ -135,7 +135,7 @@
         <button type="button" data-gallery="all" aria-pressed="false">Все фото</button>
       </div>
       <div class="gallery-grid" id="gallery-grid" aria-label="Фотографии отеля"></div>
-      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><button class="button primary" type="button" data-room-catalog aria-haspopup="dialog">Выбрать номер <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+      <div class="gallery-actions"><button class="button outline gallery-more" type="button" id="gallery-more">Ещё фото</button><button class="button primary" type="button" data-stay-search aria-haspopup="dialog">Выбрать даты <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
     </section>
 
     <section class="section events" id="events" aria-label="Гастродом и конференц-зал">
@@ -230,7 +230,7 @@
     <a href="#rooms"><svg class="icon"><use href="#i-bed"/></svg>Номера</a>
     <a href="#map"><svg class="icon"><use href="#i-map"/></svg>Карта</a>
     <button type="button" data-help><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>Вопросы</button>
-    <button class="tab-book" type="button" data-room-catalog aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Бронь</button>
+    <button class="tab-book" type="button" data-stay-search aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Бронь</button>
   </nav>
 
   <dialog class="sheet booking-sheet room-catalog" id="room-catalog" aria-labelledby="room-catalog-title">
@@ -238,9 +238,8 @@
       <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть список номеров"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
       <h2 id="room-catalog-title">Выбрать номер</h2>
       <div class="catalog-dates">
-        <button class="stay-secondary" id="catalog-dates" type="button" data-stay-search aria-haspopup="dialog">Найти по датам</button>
+        <button class="stay-secondary" id="catalog-dates" type="button" data-stay-search aria-haspopup="dialog" aria-label="Изменить даты"></button>
         <button class="floor-filter" id="catalog-filter" type="button" aria-pressed="false" aria-controls="room-catalog-list" hidden>Только свободные</button>
-        <button class="stay-reset" id="catalog-reset" type="button" hidden>Сбросить</button>
       </div>
       <p class="catalog-availability" id="catalog-availability" role="status" hidden></p>
       <div class="room-catalog-floors" id="room-catalog-floors" role="group" aria-label="Перейти к этажу"></div>
