@@ -87,9 +87,9 @@ export function mountBanquetBuilder(host, options = {}) {
           <div class="setting"><div><label for="guest-count">Количество гостей</label><p>От 8 до ${maxGuests} гостей</p></div><div class="counter"><button id="guest-minus" type="button" aria-label="Убрать гостя">−</button><input id="guest-count" type="number" min="8" max="${maxGuests}" inputmode="numeric" value="${defaultGuests}"><button id="guest-plus" type="button" aria-label="Добавить гостя">+</button></div></div>
           <details class="rules">
             <summary>Условия закрытия зала</summary>
-            <p>Закрытие зала на 5 часов при заказе блюд от ${money(privateHallMinimum)}.</p>
+            <p>Закрытие зала на 5 часов при заказе блюд от ${money(privateHallMinimum)}. Каждый следующий час — 10 000 ₽.</p>
             <p id="venue-estimate"></p>
-            <p>Напитки, продление и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия.</p>
+            <p>Напитки и допуслуги оплачиваются отдельно. На 31 декабря действуют особые условия.</p>
           </details>
           <details class="callback" id="callback" hidden>
             <summary>Попросить перезвонить</summary>
