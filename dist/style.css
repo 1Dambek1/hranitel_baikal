@@ -692,3 +692,21 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .booking-portal-header h2 { font-size:clamp(24px,5vw,34px); padding-right:40px; }
 .booking-portal-links {display:flex;flex-wrap:wrap;gap:6px 12px;}
 .booking-portal-header [data-payment] {padding:4px 10px;border-radius:8px;background:#e1e7eb;text-decoration:none;}
+
+/* Keep booking controls readable and leave room for the hotel form. */
+.booking-portal-header { max-height: 45dvh; overflow-y: auto; overflow-wrap: anywhere; }
+.booking-portal-header .booking-edit[hidden] { display: none; }
+.booking-portal-header .close-dialog { z-index: 1; }
+.booking-portal-selection, .booking-room-note { padding-right: 42px; line-height: 1.4; }
+.booking-portal-links { gap: 4px 12px; }
+.booking-portal-header .booking-edit { text-align: left; }
+.qr-payment { overflow-y: auto; max-height: calc(100dvh - 24px); }
+.qr-payment h2 { padding-right: 48px; }
+@media (max-width: 380px) {
+  .booking-portal-header { padding: 10px 12px 8px; }
+  .booking-portal-header h2 { font-size: 24px; line-height: 1.15; padding-right: 50px; }
+  .booking-portal-selection, .booking-room-note { font-size: 12px; }
+  .booking-portal-links { gap: 2px 8px; }
+  .booking-portal-header .booking-edit { min-height: 36px; }
+  .qr-payment { padding: 18px; }
+}
