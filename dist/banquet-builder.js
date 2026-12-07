@@ -714,6 +714,7 @@ function paymentForm(orderUrl, lead) {
   section.innerHTML = `
     <summary>Ссылка на оплату</summary>
     <form>
+      <label>Идентификатор банкета в iiko <input name="reserveId" required maxlength="36" placeholder="UUID брони с заказом"></label>
       <label>Согласованная сумма, ₽ <input name="amount" inputmode="decimal" maxlength="10" required></label>
       <label>Что оплачивает гость <select name="kind" required><option value="full">Вся сумма</option><option value="deposit">Предоплата</option></select></label>
       <button class="secondary" type="submit">Подготовить ссылку</button>
@@ -734,7 +735,7 @@ function paymentForm(orderUrl, lead) {
     try {
       const response = await fetch(orderUrl, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'issue_payment', leadId: lead.id, amount: data.get('amount').trim(), kind: data.get('kind'), initData: maxInitData() }),
+        body: JSON.stringify({ action: 'issue_payment', reserveId: data.get('reserveId').trim(), leadId: lead.id, amount: data.get('amount').trim(), kind: data.get('kind'), initData: maxInitData() }),
         signal: AbortSignal.timeout?.(8000),
       });
       const body = await response.json();
@@ -745,7 +746,7 @@ function paymentForm(orderUrl, lead) {
       } else {
         result.hidden = true;
         status.textContent = body.code === 'payment_started' ? 'По этой заявке уже начали оплату. Сумму менять нельзя' :
-          body.code === 'invalid_payment' ? 'Проверьте сумму платежа' : 'Ссылка пока недоступна. Попробуйте ещё раз';
+          body.code === 'reserve_id_required' ? 'Проверьте идентификатор банкета в iiko' : body.code === 'invalid_payment' ? 'Проверьте сумму платежа' : 'Ссылка пока недоступна. Попробуйте ещё раз';
       }
     } catch { status.textContent = 'Ссылка пока недоступна. Попробуйте ещё раз'; }
     finally { submit.disabled = false; }
