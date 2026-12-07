@@ -23,7 +23,8 @@ export function menuGroups(data) {
       const name = item.name.trim().replace(/[,\s]+\d+\s*(?:г(?:р)?|мл)\.?$/iu, '');
       const unit = size.measureUnitType === 'MILLILITER' ? 'мл' : 'г';
       const id = JSON.stringify([item.id ?? item.itemId ?? [group.name, item.name], size.id ?? size.itemSizeId ?? size.portionWeightGrams]);
-      return [{ id, name, price, portion: size.portionWeightGrams > 0 ? portionNumber.format(size.portionWeightGrams) + ' ' + unit : '',
+      return [{ id, productId: item.itemId, productSizeId: size.sizeId ?? null,
+        name, price, portion: size.portionWeightGrams > 0 ? portionNumber.format(size.portionWeightGrams) + ' ' + unit : '',
         description: typeof item.description === 'string' ? item.description.trim() : '',
         thumbnail: safePhoto(image?.['254x196x100.webp']) || safePhoto(image?.src),
         photo: safePhoto(image?.src),
