@@ -98,7 +98,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
 
   function tableLabel(table) {
     const title = table.name && !/^(?:стол(?:ик)?\s*)?№?\s*\d+$/iu.test(table.name) ? table.name : '';
-    return ['№ ' + table.number, title, table.section, table.seats > 0 && 'мест: ' + table.seats].filter(Boolean).join(' · ');
+    return ['Столик № ' + table.number, title, table.section].filter(Boolean).join(' · ');
   }
 
   function setTables(data) {
@@ -165,7 +165,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     request = { ...visit, dishes };
     const table = availability?.tables?.find(item => item.id === request.tableId);
     view.querySelector('.review-summary').textContent = [request.date.split('-').reverse().join('.'), request.time,
-      'гостей: ' + request.guests, request.phone, table && 'Столик ' + tableLabel(table), request.seating].filter(Boolean).join(' · ');
+      'гостей: ' + request.guests, request.phone, table && tableLabel(table), request.seating].filter(Boolean).join(' · ');
     view.querySelector('.review-dishes').replaceChildren(...(dishes.length ? dishes : [{ name: 'Блюда выберем в Гастродоме' }]).map(({ name, quantity, price }) => {
       const row = document.createElement('li');
       row.textContent = quantity ? name + ' × ' + quantity + ' — ' + rubles.format(price * quantity) : name;
