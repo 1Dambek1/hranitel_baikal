@@ -110,8 +110,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     if (data?.status === 'loading') placeholder = 'Проверяем…';
     if (data?.status === 'unavailable') placeholder = 'Подберёт администратор';
     tableField.replaceChildren(new Option(placeholder, ''));
-    for (const table of tables) tableField.add(new Option(tableLabel(table), String(table.number)));
-    tableField.value = tables.some(table => String(table.number) === selectedTable) ? selectedTable : '';
+    for (const table of tables) tableField.add(new Option(tableLabel(table), table.id));
+    tableField.value = tables.some(table => table.id === selectedTable) ? selectedTable : '';
     if (live) selectedTable = tableField.value;
     tableField.required = live && tables.length > 0;
     tableField.disabled = !tableField.required;
@@ -161,7 +161,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
 
   function showReview(dishes) {
     request = { ...visit, dishes };
-    const table = availability?.tables?.find(item => item.number === request.table);
+    const table = availability?.tables?.find(item => item.id === request.tableId);
     view.querySelector('.review-summary').textContent = [request.date.split('-').reverse().join('.'), request.time,
       'гостей: ' + request.guests, request.phone, table && 'Столик ' + tableLabel(table), request.seating].filter(Boolean).join(' · ');
     view.querySelector('.review-dishes').replaceChildren(...(dishes.length ? dishes : [{ name: 'Блюда выберем в Гастродоме' }]).map(({ name, quantity, price }) => {
@@ -205,9 +205,10 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     const contact = normalizePhone(String(values.get('phone') ?? '').trim());
     phoneField.setCustomValidity(contact ? '' : 'Введите телефон с кодом страны');
     if (!phoneField.reportValidity()) return;
+    const table = availability.tables?.find(item => item.id === values.get('table'));
     visit = {
       date: String(values.get('date')), time: String(values.get('time')), guests: Number(values.get('guests')),
-      phone: contact, table: Number(values.get('table')) || null, seating: String(values.get('seating')).trim(),
+      phone: contact, table: table?.number ?? null, tableId: table?.id, seating: String(values.get('seating')).trim(),
     };
     openMenu();
   });
