@@ -26,6 +26,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
           <label>Телефон<input type="tel" name="phone" autocomplete="tel" maxlength="24" placeholder="+7 999 000-00-00" required></label>
         </div>
         <div class="table-picker">
+          <label hidden>Выберите столик<select name="table" aria-describedby="table-availability"></select></label>
           <p class="table-status" id="table-availability" role="status">Укажите дату, время и число гостей</p>
           <button type="button" class="table-retry" hidden>Обновить столики</button>
         </div>
@@ -61,6 +62,9 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   const dateField = form.elements.namedItem('date');
   const timeField = form.elements.namedItem('time');
   const guestField = form.elements.namedItem('guests');
+  const tableField = form.elements.namedItem('table');
+  let selectedId = '';
+  tableField.addEventListener('change', () => { selectedId = tableField.value; });
   const tableStatus = form.querySelector('.table-status');
   const retryTables = form.querySelector('.table-retry');
   const next = form.querySelector('.continue');
@@ -93,10 +97,16 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     availability = data;
     const live = data?.status === 'live';
     const tables = live ? data.tables : [];
+    tableField.replaceChildren(new Option('Выберите столик', ''), ...tables.map(table => new Option(tableLabel(table), table.id)));
+    tableField.disabled = !tables.length;
+    tableField.required = Boolean(tables.length);
+    tableField.parentElement.hidden = !tables.length;
+    if (live && !tables.some(table => table.id === selectedId)) selectedId = '';
+    tableField.value = selectedId;
     next.disabled = !data || data.status === 'loading' || (live && !tables.length);
     retryTables.hidden = data?.status !== 'unavailable';
     tableStatus.textContent = !data ? 'Укажите дату, время и число гостей' : data.status === 'loading' ? 'Запрашиваем столики в iiko…' :
-      live ? (tables.length ? 'Есть свободный столик. Подберём его автоматически.' : 'На это время нет свободных столиков для вашей компании. Выберите другое время.') :
+      live ? (tables.length ? 'Выберите свободный столик на это время.' : 'На это время нет свободных столиков для вашей компании. Выберите другое время.') :
       data.reason === 'capacity_unknown' ? 'Администратор подберёт столик на ваше число гостей. Можно перейти к выбору блюд.' :
       'Свободные столики из iiko пока недоступны. Можно оставить заявку администратору';
   }
@@ -185,7 +195,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     phoneField.setCustomValidity(contact ? '' : 'Введите телефон с кодом страны');
     if (!phoneField.reportValidity()) return;
     const tables = availability.tables ?? [];
-    const table = tables[Math.floor(Math.random() * tables.length)];
+    const table = tables.find(item => item.id === values.get('table'));
+    if (availability.status === 'live' && !table) { tableField.reportValidity(); return; }
     visit = {
       date: String(values.get('date')), time: String(values.get('time')), guests: Number(values.get('guests')),
       phone: contact, table: table?.number ?? null, tableId: table?.id, seating: '',
@@ -241,6 +252,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
       }
       clearDishes?.();
       form.reset();
+      selectedId = '';
     } catch {
       report('Заявку пока не удалось сохранить. Её можно отправить в личный чат или позвонить');
       manual.hidden = false;
