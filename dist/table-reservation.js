@@ -119,6 +119,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     retryTables.hidden = data?.status !== 'unavailable';
     tableStatus.textContent = !data ? 'Укажите дату, время и число гостей' : data.status === 'loading' ? 'Запрашиваем столики в iiko…' :
       live ? (tables.length ? 'Свободных столиков по данным iiko: ' + tables.length : 'На это время нет свободных столиков для вашей компании. Выберите другое время.') :
+      data.reason === 'capacity_unknown' ? 'Администратор подберёт столик на ваше число гостей. Можно перейти к выбору блюд.' :
       'Свободные столики из iiko пока недоступны. Можно оставить заявку администратору';
   }
 
@@ -150,7 +151,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
           tableStatus.textContent = 'Выберите время позже текущего';
           return;
         }
-        setTables(response.ok && result.status === 'live' && Array.isArray(result.tables) ? result : { status: 'unavailable' });
+        setTables(response.ok && (result.status === 'unavailable' || (result.status === 'live' && Array.isArray(result.tables)))
+          ? result : { status: 'unavailable' });
       } catch {
         if (availabilityRequest === request) setTables({ status: 'unavailable' });
       } finally {

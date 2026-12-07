@@ -55,7 +55,7 @@
   }
 
   function getTable() {
-    tableLoading ??= import('./table-reservation.js?v=12').then(({ mountTableReservation }) =>
+    tableLoading ??= import('./table-reservation.js?v=13').then(({ mountTableReservation }) =>
       mountTableReservation(tableHost, {
         orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
         clearDishes: () => gastro?.clearBasket(),
