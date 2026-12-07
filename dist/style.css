@@ -710,3 +710,5 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
   .booking-portal-header .booking-edit { min-height: 36px; }
   .qr-payment { padding: 18px; }
 }
+
+.hotel-qr summary { cursor: pointer; min-height: 40px; padding-block: 8px; font-size: 14px; }

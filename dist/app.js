@@ -590,7 +590,9 @@ booking.addEventListener('close', () => {
 const hotelPayment = document.querySelector('#hotel-payment');
 
 function showHotelPayment() {
-  if (!hotelPayment.open) hotelPayment.showModal();
+  if (hotelPayment.open) return;
+  hotelPayment.querySelector('.hotel-qr').open = window.matchMedia('(min-width: 640px)').matches;
+  hotelPayment.showModal();
 }
 
 document.addEventListener('click', (event) => {
