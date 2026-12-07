@@ -48,14 +48,14 @@
 
   async function getGastro() {
     if (!gastro) {
-      const { mountGastroMenu } = await import('./gastro-menu.js?v=13');
+      const { mountGastroMenu } = await import('./gastro-menu.js?v=14');
       gastro ??= mountGastroMenu(gastroHost, openBanquet, openTable);
     }
     return gastro;
   }
 
   function getTable() {
-    tableLoading ??= import('./table-reservation.js?v=18').then(({ mountTableReservation }) =>
+    tableLoading ??= import('./table-reservation.js?v=19').then(({ mountTableReservation }) =>
       mountTableReservation(tableHost, {
         orderUrl, phone: 'tel:+79951652878', chatUrl: managerChat,
         clearDishes: () => gastro?.clearBasket(),
@@ -67,11 +67,11 @@
     return tableLoading;
   }
 
-  async function openTable(trigger) {
+  async function openTable(trigger, dishes) {
     try {
       void getGastro().then(menu => menu.prepare()).catch(() => {});
       const table = await getTable();
-      await table.open(trigger);
+      await table.open(trigger, dishes);
     } catch { location.assign('tel:+79951652878'); }
   }
 

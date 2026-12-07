@@ -196,6 +196,10 @@ export function mountGastroMenu(host, openBanquet, openTable) {
     return lines;
   }
 
+  function orderDishes(lines) {
+    return lines.map(({ dish, quantity }) => ({ id: dish.id, name: dish.name, quantity, portion: dish.portion, price: dish.price }));
+  }
+
   function updateBasketButton() {
     const total = selectedDishes().reduce((sum, { quantity }) => sum + quantity, 0);
     const badge = view.querySelector('.basket-count');
@@ -435,10 +439,19 @@ export function mountGastroMenu(host, openBanquet, openTable) {
     dialog.close();
     openBanquet(entry);
   });
-  view.querySelector('.menu-table').addEventListener('click', () => {
+  function continueToTable() {
+    const lines = selectedDishes();
+    if (lines.length > 32 || (basket.size && !dishes.size)) {
+      if (!basketSheet.open) openBasket(view.querySelector('.menu-basket'));
+      view.querySelector('.basket-status').textContent = lines.length > 32
+        ? 'Для одной заявки можно выбрать до 32 разных блюд' : 'Дождитесь загрузки меню и проверьте корзину';
+      return;
+    }
+    if (basketSheet.open) basketSheet.close();
     dialog.close();
-    openTable(entry);
-  });
+    openTable(entry, orderDishes(lines));
+  }
+  view.querySelector('.menu-table').addEventListener('click', continueToTable);
   for (const sheet of [dishSheet, basketSheet]) {
     sheet.querySelector('.sheet-close').addEventListener('click', () => sheet.close());
     sheet.addEventListener('click', event => {
@@ -466,11 +479,7 @@ export function mountGastroMenu(host, openBanquet, openTable) {
   });
   basketSheet.addEventListener('close', () => basketTrigger?.focus({ preventScroll: true }));
   const tableButton = view.querySelector('.basket-table:not(.basket-review)');
-  tableButton.addEventListener('click', () => {
-    basketSheet.close();
-    dialog.close();
-    openTable(entry);
-  });
+  tableButton.addEventListener('click', continueToTable);
   view.querySelector('.basket-review').addEventListener('click', () => {
     if (!reservation) return;
     const lines = selectedDishes();
@@ -479,7 +488,7 @@ export function mountGastroMenu(host, openBanquet, openTable) {
     reservation = undefined;
     basketSheet.close();
     dialog.close();
-    onReview(lines.map(({ dish, quantity }) => ({ id: dish.id, name: dish.name, quantity, portion: dish.portion, price: dish.price })));
+    onReview(orderDishes(lines));
   });
   dialog.addEventListener('close', () => {
     const previous = reservation;

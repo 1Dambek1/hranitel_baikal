@@ -79,6 +79,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   let pending = false;
   let delivery;
   let visit;
+  let chosenDishes;
   let request;
   let availability;
   let availabilityRequest;
@@ -150,6 +151,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   }
 
   function showReview(dishes) {
+    chosenDishes = dishes;
+    next.textContent = 'Проверить заявку';
     request = { ...visit, dishes };
     const table = availability?.tables?.find(item => item.id === request.tableId);
     view.querySelector('.review-summary').textContent = [request.date.split('-').reverse().join('.'), request.time,
@@ -201,7 +204,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
       date: String(values.get('date')), time: String(values.get('time')), guests: Number(values.get('guests')),
       phone: contact, table: table?.number ?? null, tableId: table?.id, seating: '',
     };
-    openMenu();
+    if (chosenDishes) showReview(chosenDishes);
+    else openMenu();
   });
   submit.addEventListener('click', async () => {
     if (pending || !request) return;
@@ -302,10 +306,12 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
     dialog.scrollTop = 0;
   }
 
-  async function open(from) {
+  async function open(from, dishes) {
     await styled;
     if (dialog.open || pending) return;
     trigger = from;
+    chosenDishes = dishes;
+    next.textContent = dishes ? 'Проверить заявку' : 'Перейти к меню';
     dateField.min = localDay.format(new Date());
     if (!dateField.value || dateField.value < dateField.min) dateField.value = dateField.min;
     showStep(false);
