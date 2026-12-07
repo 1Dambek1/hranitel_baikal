@@ -98,7 +98,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
 
   function tableLabel(table) {
     const title = table.name && !/^(?:стол(?:ик)?\s*)?№?\s*\d+$/iu.test(table.name) ? table.name : '';
-    return ['№ ' + table.number, title, table.section, 'мест: ' + table.seats].filter(Boolean).join(' · ');
+    return ['№ ' + table.number, title, table.section, table.seats > 0 && 'мест: ' + table.seats].filter(Boolean).join(' · ');
   }
 
   function setTables(data) {
