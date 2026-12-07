@@ -206,7 +206,7 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
   submit.addEventListener('click', async () => {
     if (pending || !request) return;
     const body = JSON.stringify(request);
-    if (body !== delivery?.body) delivery = { id: crypto.randomUUID(), body };
+    if (body !== delivery?.body) delivery = { id: crypto.randomUUID(), body, checks: 0 };
     clearFeedback();
     pending = submit.disabled = true;
     report(request.table ? 'Подтверждаем столик в iiko…' : 'Сохраняем заявку…');
@@ -224,7 +224,8 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
       if (!response.ok || !result.reference) throw new Error('Could not save request');
       delivery.reference = result.reference;
       if (result.reservation === 'unavailable') {
-        report('Этот столик уже недоступен. Выберите другое время или столик');
+        report('iiko не подтвердил бронь. Можно выбрать другой столик или связаться с Гастродомом');
+        admin.hidden = call.hidden = false;
         submit.hidden = true;
         return;
       }
@@ -233,6 +234,13 @@ export function mountTableReservation(host, { orderUrl, phone, chatUrl, chooseDi
       if (result.reservation === 'pending') {
         report(result.notified ? 'Заявка у администратора. iiko ожидает подтверждения' :
           'iiko ожидает подтверждения. Доставку сообщения не удалось подтвердить');
+        if (delivery.checks < 3) {
+          const attempt = delivery;
+          attempt.checks++;
+          window.setTimeout(() => {
+            if (delivery === attempt && dialog.open && !review.hidden && !submit.hidden && !submit.disabled && submit.textContent === 'Проверить бронь') submit.click();
+          }, 3000 * attempt.checks);
+        }
         submit.textContent = 'Проверить бронь';
         submit.disabled = false;
         return;
