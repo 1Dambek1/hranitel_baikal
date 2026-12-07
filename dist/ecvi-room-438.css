@@ -1,4 +1,4 @@
-@import url("ecvi-widget.css?v=35");
+@import url("ecvi-widget.css?v=36");
 
 body #rooms-section .avaliable-item:not([data-resourcetypeid="438"]) { display: none !important; }
 body #rooms-section:has(.avaliable-item):not(:has(.avaliable-item[data-resourcetypeid="438"]))::before {

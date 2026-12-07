@@ -688,3 +688,7 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 .gastro-actions [data-banquet] { background: var(--brand-blue); }
 .gastro-actions [data-banquet]:hover { background: #254e80; }
 #banquet-launch-status { flex: 1 1 100%; color: var(--gastro-muted); font-size: 13px; }
+
+.booking-portal-header h2 { font-size:clamp(24px,5vw,34px); padding-right:40px; }
+.booking-portal-links {display:flex;flex-wrap:wrap;gap:6px 12px;}
+.booking-portal-header [data-payment] {padding:4px 10px;border-radius:8px;background:#e1e7eb;text-decoration:none;}

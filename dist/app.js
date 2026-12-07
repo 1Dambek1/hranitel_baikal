@@ -562,7 +562,7 @@ function openBooking(context = null, range = null, editCalendar) {
   bookingUrl = new URL(ecviForm);
   bookingUrl.search = new URLSearchParams({
     ...ecviFormSettings, filterOnly: String(!range),
-    cssPath: new URL((ecviType ? 'ecvi-room-' + ecviType : 'ecvi-widget') + '.css?v=35', document.baseURI).href,
+    cssPath: new URL((ecviType ? 'ecvi-room-' + ecviType : 'ecvi-widget') + '.css?v=36', document.baseURI).href,
     ...(range && { startDate: range.arrival, endDate: range.departure, startTime: '14:00:00', endTime: '12:00:00' }),
   });
   if (!booking.open) booking.showModal();

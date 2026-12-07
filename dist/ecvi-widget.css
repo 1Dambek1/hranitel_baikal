@@ -92,3 +92,6 @@ body #payment-type-info .confirm-text { color: #46546a; }
   body #payment-type-info .booking_details .header { font-size: 13px; }
   body #payment-type-info .payment-info { font-size: 12px; }
 }
+
+/* ECVI opens step four after it receives a reservation number. */
+body .step4::after { content:"Оплата проживания по СБП. Проверьте сумму по подтверждению отеля."; display:block; max-width:32em; margin:12px auto; padding:164px 10px 12px; background:url("./photos/hotel-payment-qr.webp") center top / auto 154px no-repeat; text-align:center; font:14px/1.4 system-ui,sans-serif; }
