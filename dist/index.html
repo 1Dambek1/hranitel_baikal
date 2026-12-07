@@ -20,12 +20,12 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=59">
+  <link rel="stylesheet" href="style.css?v=60">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
   <script src="app.js?v=55" defer></script>
-  <script src="room-directory.js?v=53" defer></script>
+  <script src="room-directory.js?v=54" defer></script>
   <script src="concierge.js?v=52" defer></script>
   <script src="banquet.js?v=79" defer></script>
 </head>
@@ -93,11 +93,14 @@
       <div class="section floor-inner">
         <div class="floor-header">
           <h2 id="floor-title">Номера по этажам</h2>
-          <button type="button" class="stay-picker" data-stay-search aria-haspopup="dialog">
-            <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg></span>
-            <span class="stay-picker-text"><strong>Найти по датам</strong><small>Заезд и выезд</small></span>
-            <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
-          </button>
+          <div class="stay-search">
+            <p class="stay-hint" id="stay-search-hint">Определить свободные номера на вашу дату</p>
+            <button type="button" class="stay-picker" data-stay-search aria-haspopup="dialog" aria-describedby="stay-search-hint">
+              <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg></span>
+              <span class="stay-picker-text"><strong>Найти по датам</strong><small>Заезд и выезд</small></span>
+              <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+            </button>
+          </div>
         </div>
         <div class="floor-toolbar" id="floor-picker">
           <h3 id="floor-picker-title"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>Выберите этаж</h3>
@@ -303,6 +306,7 @@
     <button class="icon-button close-dialog" type="button" data-close aria-label="Закрыть календарь"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
     <p class="stay-mode" id="calendar-context">Бронирование</p>
     <h2 id="calendar-title">Даты проживания</h2>
+    <p class="stay-hint calendar-hint" id="calendar-hint">Выберите даты заезда и выезда, чтобы увидеть свободные номера.</p>
     <div class="calendar-range" role="group" aria-label="Какую дату изменить">
       <button id="calendar-arrival" type="button" aria-pressed="true"><span>Заезд</span><strong>Выберите дату</strong></button>
       <button id="calendar-departure" type="button" aria-pressed="false" disabled><span>Выезд</span><strong>Выберите дату</strong></button>

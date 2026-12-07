@@ -20,6 +20,7 @@ const { setViewerActions, showRoom } = (() => {
   const calendarAction = document.querySelector('#calendar-action');
   const calendarFooter = calendar.querySelector('.calendar-footer');
   const calendarLabel = document.querySelector('#calendar-context');
+  const calendarHint = document.querySelector('#calendar-hint');
   const calendarBody = calendar.querySelector('.calendar-body');
   const calendarSuggestion = document.querySelector('#calendar-suggestion');
   const calendarRetry = document.querySelector('#calendar-retry');
@@ -393,6 +394,9 @@ const { setViewerActions, showRoom } = (() => {
     onlyFreeDays = false;
     calendarFilter.setAttribute('aria-pressed', 'false');
     calendarLabel.textContent = context ? 'Номер ' + roomKeyLabel(context.number) : 'Бронирование номеров';
+    calendarHint.hidden = Boolean(context);
+    if (context) calendar.removeAttribute('aria-describedby');
+    else calendar.setAttribute('aria-describedby', calendarHint.id);
     restoreDates(initial, dates);
     showMonth();
     if (!calendar.open) calendar.showModal();
