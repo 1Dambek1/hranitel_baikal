@@ -215,7 +215,7 @@ export function mountBanquetBuilder(host, options = {}) {
   find('share-draft').addEventListener('click', async () => {
     const items = [...quantityByDish].map(([dish, qty]) => [dishKey(dish.name), qty]);
     const data = [eventDate, period, guests, average, items];
-    const url = new URL('https://hranitel-baikala.vercel.app/');
+    const url = new URL('https://1dambek1.github.io/hranitel_baikal/');
     url.hash = 'banquet=' + encodeURIComponent(JSON.stringify(data));
     if (navigator.share) {
       try { await navigator.share({ title: 'Банкетное меню · Хранитель Байкала', url: url.href }); return; }
