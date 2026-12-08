@@ -712,3 +712,6 @@ dialog::backdrop { background: #101f1bd0; animation: fade-in .22s var(--ease) bo
 }
 
 .hotel-qr summary { cursor: pointer; min-height: 40px; padding-block: 8px; font-size: 14px; }
+
+#stay-search-hint { font-weight: 700; color: var(--stay-accent); }
+.events > :is(#banquet-menu-builder, #gastro-menu-browser, #gastro-table-reservation) { display: contents; }

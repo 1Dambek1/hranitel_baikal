@@ -20,14 +20,14 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=63">
+  <link rel="stylesheet" href="style.css?v=64">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
   <script src="app.js?v=57" defer></script>
   <script src="room-directory.js?v=54" defer></script>
   <script src="concierge.js?v=52" defer></script>
-  <script src="banquet.js?v=88" defer></script>
+  <script src="banquet.js?v=89" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -94,7 +94,7 @@
         <div class="floor-header">
           <h2 id="floor-title">Номера по этажам</h2>
           <div class="stay-search">
-            <p class="stay-hint" id="stay-search-hint">Определить свободные номера на вашу дату</p>
+            <p class="stay-hint" id="stay-search-hint">Найти свободный номер на даты вашего отдыха</p>
             <button type="button" class="stay-picker" data-stay-search aria-haspopup="dialog" aria-describedby="stay-search-hint">
               <span class="stay-picker-icon"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg></span>
               <span class="stay-picker-text"><strong>Найти по датам</strong><small>Заезд и выезд</small></span>
@@ -181,14 +181,14 @@
       <div id="banquet-menu-builder"></div>
       <div id="gastro-menu-browser"></div>
       <div id="gastro-table-reservation"></div>
-      <details class="event-card" id="conference">
+      <details class="event-card" id="conference" open>
         <summary>
           <img src="photos/album-conf-1.webp" alt="" loading="lazy" decoding="async">
           <div><h2>Конференц-зал</h2><p>40 мест · 1 500 ₽ в час</p></div><svg class="icon"><use href="#i-next"/></svg>
         </summary>
         <div class="event-content">
-          <p>Зал для встреч и презентаций с выходом на панорамную веранду</p>
-          <details class="equipment-calculator"><summary>Рассчитать зал и оборудование <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></summary>
+          <p>Зал с видом на Байкал и выходом на панорамную террасу</p>
+          <details class="equipment-calculator" open><summary>Рассчитать конференц-зал <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></summary>
             <div class="equipment-calc-body">
               <label class="equipment-hours">Часов аренды <input id="equipment-hours" type="number" min="1" max="168" step="1" value="1" inputmode="numeric"></label>
               <div id="equipment"></div>

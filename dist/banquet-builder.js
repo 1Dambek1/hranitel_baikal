@@ -20,6 +20,28 @@ const hotelDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Irkutsk', da
 const monthName = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const dayLabels = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
+// Short, stable links keep working when the menu is reordered or repriced.
+function dishKey(name) {
+  let hash = 2166136261;
+  for (const char of name) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return (hash >>> 0).toString(36);
+}
+
+function sharedDraft() {
+  if (!location.hash.startsWith('#banquet=') || location.hash.length > 6000) return null;
+  try {
+    const data = JSON.parse(decodeURIComponent(location.hash.slice(8)));
+    if (!Array.isArray(data) || data.length !== 5) return null;
+    const [day, rate, count, budget, items] = data;
+    if (!Object.hasOwn(rates, rate) || !Number.isInteger(count) || count < 8 || count > maxGuests ||
+        !Number.isInteger(budget) || budget < rates[rate].perGuest || budget > maxAverage ||
+        typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+        new Date(day).toISOString().slice(0, 10) !== day || !Array.isArray(items) || !items.length ||
+        items.some(([key, qty]) => typeof key !== 'string' || !Number.isInteger(qty) || qty < 1 || qty > 200)) return null;
+    return { day, rate, count, budget, items: new Map(items) };
+  } catch { return null; }
+}
+
 function maxInitData() {
   return window.WebApp?.initData || new URLSearchParams(window.location.hash.slice(1)).get('WebAppData');
 }
@@ -114,6 +136,8 @@ export function mountBanquetBuilder(host, options = {}) {
           <div class="review-date"><div><span>Дата банкета</span><strong id="review-date"></strong></div><button type="button" class="secondary" id="change-event-date">Изменить</button></div>
           <p id="review-intro"></p><ul id="order-lines" class="order-lines"></ul>
           <dl class="receipt"><div><dt>Блюда</dt><dd id="review-total"></dd></div><div><dt>На гостя</dt><dd id="review-per-guest"></dd></div></dl>
+          <button type="button" class="secondary" id="share-draft">Поделиться</button>
+          <p id="draft-status" class="note" role="status"></p><input id="draft-link" aria-label="Ссылка на меню" readonly hidden>
           <p id="review-note" class="note"></p>
           <div class="contact-form review-contact">
             <label for="review-phone">Ваш телефон</label>
@@ -161,6 +185,7 @@ export function mountBanquetBuilder(host, options = {}) {
   const quantityByDish = new Map();
   const menuUrl = options.menuUrl ?? new URL('./banquet-menu.json', import.meta.url);
   const menuCache = createMenuCache(menuUrl, 'banquet-1');
+  let incoming = sharedDraft();
   let groups;
   let menuSnapshot;
   let menuRequest;
@@ -186,6 +211,27 @@ export function mountBanquetBuilder(host, options = {}) {
   const draftBudget = () => guests * average;
   const budgetRange = find('budget-range');
   const budgetAmount = find('budget-amount');
+
+  find('share-draft').addEventListener('click', async () => {
+    const items = [...quantityByDish].map(([dish, qty]) => [dishKey(dish.name), qty]);
+    const data = [eventDate, period, guests, average, items];
+    const url = new URL('https://hranitel-baikala.vercel.app/');
+    url.hash = 'banquet=' + encodeURIComponent(JSON.stringify(data));
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Банкетное меню · Хранитель Байкала', url: url.href }); return; }
+      catch (error) { if (error.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setText('draft-status', 'Ссылка скопирована. Отправьте её в чат MAX.');
+    } catch {
+      const field = find('draft-link');
+      field.hidden = false;
+      field.value = url.href;
+      field.select();
+      setText('draft-status', 'Скопируйте ссылку и отправьте в чат MAX.');
+    }
+  });
 
   function renderEventCalendar() {
     const today = hotelDay.format(new Date());
@@ -386,6 +432,20 @@ export function mountBanquetBuilder(host, options = {}) {
       if (groups && (step === 2 || pendingOrder)) return;
       const selected = new Map([...quantityByDish].map(([dish, qty]) => [dish.name, qty]));
       const currentDishes = new Map(data.flatMap(group => group.dishes.map(dish => [dish.name, dish])));
+      if (incoming) {
+        for (const dish of currentDishes.values()) {
+          const qty = incoming.items.get(dishKey(dish.name));
+          if (qty) selected.set(dish.name, qty);
+        }
+        period = incoming.rate;
+        average = incoming.budget;
+        guestsInput.value = guests = incoming.count;
+        view.querySelector('input[name="period"][value="' + period + '"]').checked = true;
+        renderPresets();
+        if (incoming.day >= hotelDay.format(new Date())) selectEventDate(incoming.day);
+        if (selected.size < incoming.items.size) message = 'Некоторых блюд больше нет в меню';
+        incoming = null;
+      }
       const before = total;
       const previousPortions = portions;
       quantityByDish.clear();
@@ -405,8 +465,8 @@ export function mountBanquetBuilder(host, options = {}) {
       if (step === 1) renderDishes();
       body.scrollTop = scrollTop;
       updateFooter();
-      if (previousPortions !== portions) message = 'Некоторые выбранные блюда больше недоступны';
-      else if (before !== total) message = 'Цены обновились. Сумма пересчитана';
+      if (previousPortions && previousPortions !== portions) message = 'Некоторые выбранные блюда больше недоступны';
+      else if (previousPortions && before !== total) message = 'Цены обновились. Сумма пересчитана';
     }
     menuStatus.hidden = !message;
     menuStatus.textContent = message;
@@ -437,6 +497,8 @@ export function mountBanquetBuilder(host, options = {}) {
   }
 
   function renderReview() {
+    find('draft-link').hidden = true;
+    setText('draft-status', '');
     const rate = rates[period];
     const missing = privateHallMinimum - total;
     setText('review-date', selectedDateLabel(eventDate));
@@ -693,12 +755,14 @@ export function mountBanquetBuilder(host, options = {}) {
   return {
     prepare: prepareMenu,
     async open(from) {
+      const fromLink = Boolean(incoming) || (location.hash.startsWith('#banquet=') && !opener);
       prepareMenu();
+      if (fromLink) await menuRequest;
       await styled;
       if (dialog.open) return;
       opener = from;
       dialog.showModal();
-      showStep(step, true);
+      showStep(fromLink && eventDate ? 1 : step, true);
       if (options.orderUrl) {
         void fetch(options.orderUrl, { cache: 'no-store', signal: AbortSignal.timeout?.(3000) })
           .then(response => response.ok ? response.json() : null)

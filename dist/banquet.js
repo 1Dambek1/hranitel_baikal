@@ -13,18 +13,20 @@
 
   const conference = document.querySelector('.equipment-calculator');
   let loadingConference = false;
-  conference?.addEventListener('toggle', async () => {
+  async function loadConference() {
     if (!conference.open || loadingConference) return;
     loadingConference = true;
     try {
       const { mountConference } = await import('./conference.js?v=3');
       mountConference(conference, { orderUrl, chatUrl: managerChat });
     } catch { loadingConference = false; }
-  });
+  }
+  conference?.addEventListener('toggle', loadConference);
+  if (conference?.open) void loadConference();
 
   async function getBanquet() {
     if (!builder) {
-      const { mountBanquetBuilder } = await import('./banquet-builder.js?v=25');
+      const { mountBanquetBuilder } = await import('./banquet-builder.js?v=26');
       builder ??= mountBanquetBuilder(host, { orderUrl });
     }
     return builder;
@@ -82,7 +84,7 @@
     const managerHost = document.createElement('div');
     document.body.append(managerHost);
     try {
-      const { showBanquetLeads } = await import('./banquet-builder.js?v=25');
+      const { showBanquetLeads } = await import('./banquet-builder.js?v=26');
       await showBanquetLeads(managerHost, orderUrl);
     } catch { managerHost.remove(); }
   }
@@ -124,5 +126,6 @@
     void openTable(event.currentTarget);
   });
   window.addEventListener('max-bridge-ready', openManagerLink, { once: true });
+  if (location.hash.startsWith('#banquet=')) void openBanquet(document.querySelector('[data-banquet]'));
   void openManagerLink();
 }
