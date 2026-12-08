@@ -28,16 +28,30 @@ function dishKey(name) {
 }
 
 function sharedDraft() {
-  if (!location.hash.startsWith('#banquet=') || location.hash.length > 6000) return null;
+  const maxData = window.WebApp?.initDataUnsafe?.start_param ||
+    new URLSearchParams(window.WebApp?.initData || '').get('start_param') ||
+    new URLSearchParams(location.hash.slice(1)).get('WebAppStartParam') ||
+    new URLSearchParams(location.search).get('WebAppStartParam');
+  const maxPayload = typeof maxData === 'string' && /^banquet_[A-Za-z0-9_-]{1,504}$/.test(maxData) ? maxData : '';
+  const legacy = location.hash.startsWith('#banquet=') && location.hash.length <= 6000;
+  if (!maxPayload && !legacy) return null;
   try {
-    const data = JSON.parse(decodeURIComponent(location.hash.slice('#banquet='.length)));
+    const data = maxPayload ? (() => {
+      const [tag, day, shortRate, count, budget, ...items] = maxPayload.split('_');
+      const rate = { w: 'weekday', e: 'weekend', s: 'season' }[shortRate];
+      if (tag !== 'banquet' || !rate) return null;
+      return [day, rate, Number(count), Number(budget), items.map(item => {
+        const [key, qty] = item.split('-');
+        return [key, Number(qty)];
+      })];
+    })() : JSON.parse(decodeURIComponent(location.hash.slice('#banquet='.length)));
     if (!Array.isArray(data) || data.length !== 5) return null;
     const [day, rate, count, budget, items] = data;
     if (!Object.hasOwn(rates, rate) || !Number.isInteger(count) || count < 8 || count > maxGuests ||
         !Number.isInteger(budget) || budget < rates[rate].perGuest || budget > maxAverage ||
         typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
         new Date(day).toISOString().slice(0, 10) !== day || !Array.isArray(items) || !items.length ||
-        items.some(([key, qty]) => typeof key !== 'string' || !Number.isInteger(qty) || qty < 1 || qty > 200)) return null;
+        items.some(([key, qty]) => !/^[a-z0-9]{1,8}$/.test(key) || !Number.isInteger(qty) || qty < 1 || qty > 200)) return null;
     return { day, rate, count, budget, items: new Map(items) };
   } catch { return null; }
 }
@@ -69,7 +83,7 @@ async function loadMenu(url) {
 export function mountBanquetBuilder(host, options = {}) {
   const view = host.attachShadow({ mode: 'open' });
   view.innerHTML = `
-    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=18', import.meta.url).href}">
+    <link rel="stylesheet" href="${new URL('./banquet-builder.css?v=19', import.meta.url).href}">
     <dialog class="banquet-planner" aria-labelledby="banquet-heading">
       <header class="planner-head">
         <div class="headline">
@@ -214,22 +228,28 @@ export function mountBanquetBuilder(host, options = {}) {
 
   find('share-draft').addEventListener('click', async () => {
     const items = [...quantityByDish].map(([dish, qty]) => [dishKey(dish.name), qty]);
-    const data = [eventDate, period, guests, average, items];
-    const url = new URL('https://1dambek1.github.io/hranitel_baikal/');
-    url.hash = 'banquet=' + encodeURIComponent(JSON.stringify(data));
+    const shortRate = { weekday: 'w', weekend: 'e', season: 's' }[period];
+    const payload = ['banquet', eventDate, shortRate, guests, average,
+      ...items.map(([key, qty]) => key + '-' + qty)].join('_');
+    if (!eventDate || !items.length || payload.length > 512) {
+      setText('draft-status', 'Выберите дату и блюда. Для очень большого заказа отправьте заявку администратору.');
+      return;
+    }
+    const url = new URL('https://max.ru/id3812997183_bot');
+    url.searchParams.set('startapp', payload);
     if (navigator.share) {
       try { await navigator.share({ title: 'Банкетное меню · Хранитель Байкала', url: url.href }); return; }
       catch (error) { if (error.name === 'AbortError') return; }
     }
     try {
       await navigator.clipboard.writeText(url.href);
-      setText('draft-status', 'Ссылка скопирована. Отправьте её в чат MAX.');
+      setText('draft-status', 'Ссылка на приложение MAX скопирована. Отправьте её в чат.');
     } catch {
       const field = find('draft-link');
       field.hidden = false;
       field.value = url.href;
       field.select();
-      setText('draft-status', 'Скопируйте ссылку и отправьте в чат MAX.');
+      setText('draft-status', 'Скопируйте ссылку на приложение MAX и отправьте её в чат.');
     }
   });
 
@@ -517,9 +537,24 @@ export function mountBanquetBuilder(host, options = {}) {
       const item = document.createElement('li');
       const name = document.createElement('span');
       const price = document.createElement('strong');
+      const remove = document.createElement('button');
       name.textContent = line.name + ' × ' + line.qty;
       price.textContent = money(line.subtotal);
-      item.append(name, price);
+      remove.type = 'button';
+      remove.className = 'remove-dish';
+      remove.textContent = 'Убрать';
+      remove.setAttribute('aria-label', 'Убрать ' + line.name + ' из заказа');
+      remove.addEventListener('click', () => {
+        const dish = [...quantityByDish.keys()].find(value => value.name === line.name);
+        if (!dish) return;
+        quantityByDish.delete(dish);
+        portions -= line.qty;
+        total -= line.subtotal;
+        populateDishes();
+        updateFooter();
+        renderReview();
+      });
+      item.append(name, price, remove);
       return item;
     }));
     orderSummary = { eventDate, periodLabel: rate.label, guests, average, dishes: lines, total };

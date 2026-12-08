@@ -147,6 +147,7 @@ let freeOnly = false;
 const availabilityLifetime = 2 * 60 * 60_000;
 let availabilityData = parseAvailability(JSON.parse(document.querySelector('#hotel-availability').textContent));
 let availabilityRequest;
+const monthRequests = new Map();
 
 function stayLabel(range) {
   const start = Date.parse(range.arrival);
@@ -169,6 +170,22 @@ function refreshAvailability() {
     .catch(() => { availabilityData = null; })
     .finally(() => { availabilityRequest = null; });
   return availabilityRequest;
+}
+
+function refreshAvailabilityMonth(month) {
+  const key = new Date(month).toISOString().slice(0, 7);
+  if (monthRequests.has(key)) return monthRequests.get(key);
+  const liveUrl = document.documentElement.hasAttribute('data-website') ? '/api/room-availability' :
+    'https://hranitel-baikala.vercel.app/api/room-availability';
+  const request = readAvailability(liveUrl + '?month=' + key, 11000).then(snapshot => {
+    if (!snapshot) return false;
+    const previous = currentAvailability();
+    availabilityData = { ...snapshot, nights: { ...(previous?.nights ?? {}), ...snapshot.nights },
+      rooms: { ...(previous?.rooms ?? {}), ...snapshot.rooms } };
+    return true;
+  }).finally(() => monthRequests.delete(key));
+  monthRequests.set(key, request);
+  return request;
 }
 
 async function readAvailability(url, timeout) {
@@ -207,12 +224,11 @@ function nightAvailability(day, snapshot = currentAvailability()) {
 function rangeRoomStatus(start, end, number, snapshot = currentAvailability()) {
   if (isUnderMaintenance(number)) return 'busy';
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'unknown';
-  const knownRoom = Boolean(snapshot?.rooms[number]);
-  let unknown = !knownRoom;
+  let unknown = false;
   for (let day = start; day < end; day += oneDay) {
     const free = nightAvailability(day, snapshot);
     if (!free) unknown = true;
-    else if (!free.length || (knownRoom && !free.includes(number))) return 'busy';
+    else if (!free.includes(number)) return 'busy';
   }
   return unknown ? 'unknown' : 'free';
 }

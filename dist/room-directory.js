@@ -42,6 +42,7 @@ const { setViewerActions, showRoom } = (() => {
   let onlyFreeDays = false;
   let calendarLoading = false;
   let calendarOpenId = 0;
+  const attemptedMonths = new Set();
 
   const isoDay = timestamp => new Date(timestamp).toISOString().slice(0, 10);
   const monthStart = timestamp => Date.parse(isoDay(timestamp).slice(0, 7) + '-01');
@@ -209,13 +210,21 @@ const { setViewerActions, showRoom } = (() => {
     if (!free) return 'unknown';
     if (!calendarContext) return free.some(number => hotelRoomNumbers.includes(number) && !isUnderMaintenance(number)) ? 'free' : 'busy';
     if (!free.length) return 'busy';
-    if (!snapshot.rooms[calendarContext.number]) return 'unknown';
     return free.includes(calendarContext.number) ? 'free' : 'busy';
   }
 
   function canStay(start, end) {
     if (!Number.isFinite(start) || !Number.isFinite(end) || start < firstNight || end <= start || end > lastDay) return false;
-    return !calendarContext || rangeRoomStatus(start, end, calendarContext.number) === 'free';
+    if (calendarContext) return rangeRoomStatus(start, end, calendarContext.number) === 'free';
+    let shared;
+    for (let day = start; day < end; day += oneDay) {
+      const available = nightAvailability(day);
+      if (!available) return false;
+      shared = shared ? shared.filter(number => available.includes(number)) :
+        available.filter(number => hotelRoomNumbers.includes(number) && !isUnderMaintenance(number));
+      if (!shared.length) return false;
+    }
+    return true;
   }
 
   function canArrive(time) {
@@ -226,7 +235,7 @@ const { setViewerActions, showRoom } = (() => {
     const ready = !calendarLoading && canStay(dayStart, dayEnd);
     const closed = calendarContext && isUnderMaintenance(calendarContext.number);
     const snapshot = currentAvailability();
-    const canOpenForm = !closed && (!snapshot || (calendarContext && !snapshot.rooms[calendarContext.number]));
+    const canOpenForm = !closed && !snapshot;
     calendarAction.hidden = !ready && (calendarLoading || !canOpenForm);
     calendarAction.textContent = ready ? (calendarContext ? 'Перейти к бронированию' : 'Показать номера') : 'Проверить даты в форме отеля';
     calendarFilter.hidden = Boolean(closed || canOpenForm || calendarLoading);
@@ -358,9 +367,6 @@ const { setViewerActions, showRoom } = (() => {
     if (calendarLoading) return 'Проверяем наличие';
     const snapshot = currentAvailability();
     if (!snapshot && lastDay <= firstNight) return 'Не удалось загрузить даты';
-    if (calendarContext && !snapshot?.rooms[calendarContext.number]) {
-      return calendarContext.roomId ? 'Даты доступны в форме отеля по категории' : 'Проверьте даты в форме отеля';
-    }
     if (canStay(dayStart, dayEnd)) return '';
     if (editingDate === 'departure') return 'Выберите день выезда';
     if (calendarDays.querySelector('button:not([aria-disabled])')) return 'Выберите день заезда';
@@ -370,8 +376,7 @@ const { setViewerActions, showRoom } = (() => {
   }
 
   function restoreDates(snapshot, dates) {
-    const nights = [...Object.keys(snapshot?.nights ?? {}), ...soldOutNights].map(date => Date.parse(date)).filter(Number.isFinite);
-    lastDay = Math.max(firstNight, ...nights.map(night => night + oneDay));
+    lastDay = firstNight + 366 * oneDay;
     const requestedStart = Date.parse(dates?.arrival);
     const requestedEnd = Date.parse(dates?.departure);
     dayStart = canArrive(requestedStart) ? requestedStart : null;
@@ -401,11 +406,32 @@ const { setViewerActions, showRoom } = (() => {
     showMonth();
     if (!calendar.open) calendar.showModal();
     calendarBody.scrollTop = 0;
-    if (!calendarLoading) return;
+    if (!calendarLoading) { void ensureCalendarMonth(); return; }
     await refreshAvailability();
     if (!calendar.open || openId !== calendarOpenId) return;
     calendarLoading = false;
     restoreDates(currentAvailability(), dates);
+    showMonth();
+    void ensureCalendarMonth();
+  }
+
+  async function ensureCalendarMonth() {
+    const month = isoDay(currentMonth).slice(0, 7);
+    if (attemptedMonths.has(month)) return;
+    const today = Date.parse(localHotelDay.format(new Date()));
+    const end = Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1);
+    const snapshot = currentAvailability();
+    let complete = true;
+    for (let day = Math.max(today, currentMonth); day < end; day += oneDay) {
+      if (!Object.hasOwn(snapshot?.nights ?? {}, isoDay(day))) { complete = false; break; }
+    }
+    if (complete) return;
+    attemptedMonths.add(month);
+    calendarLoading = true;
+    showMonth();
+    await refreshAvailabilityMonth(currentMonth);
+    if (!calendar.open) return;
+    calendarLoading = false;
     showMonth();
   }
 
@@ -460,6 +486,7 @@ const { setViewerActions, showRoom } = (() => {
       const date = new Date(currentMonth);
       currentMonth = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + Number(step.dataset.monthStep), 1);
       showMonth();
+      void ensureCalendarMonth();
       if (!reducedMotion.matches) calendarDays.animate?.([
         { opacity: .4, transform: 'translateX(' + Number(step.dataset.monthStep) * 8 + 'px)' },
         { opacity: 1, transform: 'translateX(0)' },

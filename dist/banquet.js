@@ -17,7 +17,7 @@
     if (!conference.open || loadingConference) return;
     loadingConference = true;
     try {
-      const { mountConference } = await import('./conference.js?v=3');
+      const { mountConference } = await import('./conference.js?v=4');
       mountConference(conference, { orderUrl, chatUrl: managerChat });
     } catch { loadingConference = false; }
   }
@@ -26,7 +26,7 @@
 
   async function getBanquet() {
     if (!builder) {
-      const { mountBanquetBuilder } = await import('./banquet-builder.js?v=28');
+      const { mountBanquetBuilder } = await import('./banquet-builder.js?v=29');
       builder ??= mountBanquetBuilder(host, { orderUrl });
     }
     return builder;
@@ -126,6 +126,18 @@
     void openTable(event.currentTarget);
   });
   window.addEventListener('max-bridge-ready', openManagerLink, { once: true });
-  if (location.hash.startsWith('#banquet=')) void openBanquet(document.querySelector('[data-banquet]'));
+  let openedSharedDraft = false;
+  function openSharedDraft() {
+    const raw = window.WebApp?.initDataUnsafe?.start_param ||
+      new URLSearchParams(window.WebApp?.initData || '').get('start_param') ||
+      new URLSearchParams(location.hash.slice(1)).get('WebAppStartParam') ||
+      new URLSearchParams(location.search).get('WebAppStartParam');
+    if (openedSharedDraft || !(location.hash.startsWith('#banquet=') ||
+        (typeof raw === 'string' && raw.startsWith('banquet_')))) return;
+    openedSharedDraft = true;
+    void openBanquet(document.querySelector('[data-banquet]'));
+  }
+  window.addEventListener('max-bridge-ready', openSharedDraft, { once: true });
+  openSharedDraft();
   void openManagerLink();
 }

@@ -20,14 +20,14 @@
       if (platform === 'ios' || platform === 'android') document.documentElement.classList.add('max-mobile');
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=64">
+  <link rel="stylesheet" href="style.css?v=65">
   <script src="https://st.max.ru/js/max-web-app.js" async></script>
   <script id="hotel-availability" type="application/json">null</script>
   <script id="hotel-room-directory" type="application/json">null</script>
-  <script src="app.js?v=57" defer></script>
-  <script src="room-directory.js?v=54" defer></script>
+  <script src="app.js?v=58" defer></script>
+  <script src="room-directory.js?v=55" defer></script>
   <script src="concierge.js?v=52" defer></script>
-  <script src="banquet.js?v=91" defer></script>
+  <script src="banquet.js?v=92" defer></script>
 </head>
 <body>
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -190,7 +190,7 @@
           <p>Зал с видом на Байкал и выходом на панорамную террасу</p>
           <details class="equipment-calculator" open><summary>Рассчитать конференц-зал <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></summary>
             <div class="equipment-calc-body">
-              <label class="equipment-hours">Часов аренды <input id="equipment-hours" type="number" min="1" max="168" step="1" value="1" inputmode="numeric"></label>
+              <div class="equipment-hours"><label for="equipment-hours">Часов аренды</label><span class="equipment-counter"><button type="button" class="equipment-minus" aria-label="Уменьшить часы аренды">−</button><input id="equipment-hours" type="number" min="1" max="168" step="1" value="1" inputmode="numeric"><button type="button" class="equipment-plus" aria-label="Увеличить часы аренды">+</button></span></div>
               <div id="equipment"></div>
               <p class="equipment-sum"><span>Предварительный итог</span><output id="equipment-total" aria-live="polite">1 500 ₽</output></p>
               <form class="conference-request" hidden>

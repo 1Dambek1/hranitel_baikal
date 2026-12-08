@@ -49,13 +49,24 @@ export function mountConference(root, { orderUrl, chatUrl }) {
   let delivered = false;
 
   equip.innerHTML = equipment.map(([label, price, unit = 'день'], index) =>
-    '<label class="equipment-item"><span>' + label + '<small>' + rubles.format(price) + ' / ' + unit + '</small></span>' +
-    '<input type="number" min="0" max="1000" step="1" value="0" inputmode="numeric" aria-label="' + label + '" data-equipment="' + index + '"></label>').join('');
+    '<div class="equipment-item"><span>' + label + '<small>' + rubles.format(price) + ' / ' + unit + '</small></span>' +
+    '<span class="equipment-counter"><button type="button" class="equipment-minus" aria-label="Уменьшить: ' + label + '">−</button>' +
+    '<input type="number" min="0" max="1000" step="1" value="0" inputmode="numeric" aria-label="' + label + '" data-equipment="' + index + '">' +
+    '<button type="button" class="equipment-plus" aria-label="Увеличить: ' + label + '">+</button></span></div>').join('');
   const counts = [...equip.querySelectorAll('input')];
   const readNumber = input => Math.min(Number(input.max), Math.max(Number(input.min), Math.floor(input.valueAsNumber || 0)));
   const calculation = () => ({ hours: readNumber(hours), quantities: counts.map(readNumber) });
   date.min = localDay.format(new Date());
   form.hidden = false;
+
+  root.addEventListener('click', event => {
+    const button = event.target.closest('.equipment-minus, .equipment-plus');
+    if (!button || !root.contains(button)) return;
+    const input = button.parentElement.querySelector('input[type="number"]');
+    input.value = Math.min(Number(input.max), Math.max(Number(input.min),
+      readNumber(input) + (button.classList.contains('equipment-plus') ? 1 : -1)));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 
   root.addEventListener('input', () => {
     const { hours: duration, quantities } = calculation();
