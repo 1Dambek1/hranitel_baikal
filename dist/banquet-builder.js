@@ -30,7 +30,7 @@ function dishKey(name) {
 function sharedDraft() {
   if (!location.hash.startsWith('#banquet=') || location.hash.length > 6000) return null;
   try {
-    const data = JSON.parse(decodeURIComponent(location.hash.slice(8)));
+    const data = JSON.parse(decodeURIComponent(location.hash.slice('#banquet='.length)));
     if (!Array.isArray(data) || data.length !== 5) return null;
     const [day, rate, count, budget, items] = data;
     if (!Object.hasOwn(rates, rate) || !Number.isInteger(count) || count < 8 || count > maxGuests ||
